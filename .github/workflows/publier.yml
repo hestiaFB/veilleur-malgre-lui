@@ -5,6 +5,8 @@ name: Publier
 # - Or by hand (Actions > Publier > Run workflow), to retry a publication.
 # Title and notes come from the CHANGELOG.md section "## <version> — <title>".
 # A version with a letter (1.2.0b1) goes out as a pre-release, otherwise as the latest stable.
+# Exception, on Frank's request: with the label "release-normale" (or the box "normale" by hand),
+# a beta keeps its letter but goes out as a normal release, so HACS offers it without any option.
 # Each release carries hestia_keeper.zip (the custom_components/hestia_keeper folder, files at
 # the root of the zip), which HACS installs and counts (hacs.json: zip_release). After each green
 # Validate on main, the latest stable and the latest pre-release get that zip if they lack it.
@@ -15,6 +17,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      normale:
+        description: "Bêta en release normale (pas en pre-release)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,10 +46,14 @@ jobs:
         run: |
           set -eu
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "normale=${{ inputs.normale }}" >> "$GITHUB_OUTPUT"; exit 0
           fi
           labels=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null) | .labels[].name] | join(",")')
           echo "Étiquettes de la PR fusionnée : ${labels:-aucune}"
+          case ",$labels," in
+            *,release-normale,*) echo "normale=true" >> "$GITHUB_OUTPUT" ;;
+          esac
           case ",$labels," in
             *,publier,*) echo "go=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "go=false" >> "$GITHUB_OUTPUT"; echo "Pas d'étiquette « publier » : rien n'est publié." >> "$GITHUB_STEP_SUMMARY" ;;
@@ -92,6 +103,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PUBLIER_TOKEN }}
           VERSION: ${{ steps.v.outputs.version }}
+          NORMALE: ${{ steps.pr.outputs.normale }}
         run: |
           set -eu
           sha=$(git rev-parse HEAD)
@@ -100,6 +112,7 @@ jobs:
             *[a-z]*) kind="--prerelease" ;;
             *) kind="--latest" ;;
           esac
+          if [ "$NORMALE" = "true" ]; then kind="--latest"; fi
           gh release create "v$VERSION" --repo "${{ github.repository }}" --target "$sha" \
             --title "$(cat "$RUNNER_TEMP/titre.txt")" --notes-file "$RUNNER_TEMP/notes.md" $kind \
             "$RUNNER_TEMP/hestia_keeper.zip"

@@ -38,8 +38,8 @@ Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, n
 1. Ajoutez le dépôt avec ce bouton.
 
    [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=hestiaFB&repository=veilleur-malgre-lui&category=integration)
-2. **Tant que le Veilleur est en bêta**, demandez les préversions, sinon l'installation échoue : sur sa page, menu ⋮ → **Inclure les versions préliminaires** (dans HACS, avant Home Assistant 2026.11 : au téléchargement, choisissez la dernière version bêta).
-3. Installez-le : la version proposée doit commencer par « v1.0.0b ». Puis redémarrez Home Assistant.
+2. Installez-le : sur sa page, **Télécharger**. Pendant la bêta, la version proposée commence par « v1.0.0b ».
+3. Redémarrez Home Assistant.
 4. **Paramètres → Appareils et services → Ajouter une intégration → Veilleur malgré lui.**
 5. Sur un tableau de bord : **Ajouter une carte → Veilleur malgré lui**. La carte est fournie par l'intégration : rien d'autre à installer.
 
