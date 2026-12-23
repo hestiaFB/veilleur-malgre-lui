@@ -163,6 +163,8 @@ pub struct Monde {
     dernier_rale: usize,
     /// Secondes de calme qui restent avant le prochain ennui. Il tombe à zéro n'importe quand.
     reste: f32,
+    /// Le vide entre deux événements : combien de temps il dure, et quand il tourne la tête. `patient` : le prochain ennui attendra ce vide, au lieu de couper son geste.
+    vide: (f32, f32), patient: bool,
     /// L'occupation que le dernier ennui a coupée : il la reprend souvent après.
     coupee: Option<(usize, Vec<Etape>)>,
     /// Ce qu'il porte dans les bras.
@@ -223,6 +225,8 @@ pub struct Monde {
     rng: Rng,
 }
 
+/// Entre deux événements, rien : de une à dix secondes, tirées au hasard.
+const VIDE: (f32, f32) = (1.0, 10.0);
 /// Une bulle reste au moins le temps d'être lue.
 fn duree_bulle(s: f32) -> f32 { s.max(1.3) }
 
@@ -231,7 +235,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
@@ -454,6 +458,7 @@ impl Monde {
         self.derive += 137.0;
         self.iris = self.rng.n(4) > 0;
         (self.reste, self.coupee, self.echarpe) = (0.0, None, false);
+        (self.vide, self.patient) = ((0.12, 0.0), false);
         use Morceau::*;
         let v: Vec<Morceau> = match autour {
             // Choisie au menu : elle passe tout de suite, puis une chute.
@@ -645,10 +650,10 @@ impl Monde {
         }[self.rng.n(8) as usize];
         let mut v: Vec<f32> = (0..=pannes).map(|_| self.attente()).collect();
         if let Some(d) = duree {
-            // Une panne et sa réparation prennent environ 12 secondes ; la chute, le rideau et la fin d'un geste, 16.
-            let libre = (d - 16.0 - 12.0 * pannes as f32).max(9.0 * v.len() as f32);
+            // Une panne, sa réparation et le vide qui suit prennent environ 22 secondes ; la chute, le rideau et la fin d'un geste, 32.
+            let libre = (d - 32.0 - 22.0 * pannes as f32).max(3.0 * v.len() as f32);
             // Chacun garde un minimum, le reste se partage au hasard.
-            let (mini, total) = (9.0, v.iter().sum::<f32>());
+            let (mini, total) = (3.0, v.iter().sum::<f32>());
             let plus = libre - mini * v.len() as f32;
             for c in &mut v { *c = mini + plus * *c / total; }
         }
@@ -725,6 +730,15 @@ impl Monde {
         self.courante = None;
         self.chrono = 0.0;
         self.ranger();
+        // Une panne appelle sa réparation. Après tout le reste, il ne se passe rien pendant un moment, jamais le même.
+        self.vide = (0.12, 0.0);
+        if self.phare.panne.is_none() {
+            let mut u = || self.rng.n(1000) as f32 / 1000.0;
+            let (d, q) = (VIDE.0 + (VIDE.1 - VIDE.0) * u(), u());
+            self.vide = (d, d * (0.3 + q));
+            self.patient = self.rng.n(2) == 0;
+            if !self.heros.haut { self.heros.pose = [Pose::Debout, Pose::Morose, Pose::Debout, Pose::Croise, Pose::Morose, Pose::Debout][self.rng.n(6) as usize]; }
+        }
     }
 
     pub fn avancer(&mut self, dt: f32) {
@@ -785,15 +799,17 @@ impl Monde {
         }
         if self.rideau == Rideau::Ferme { self.chrono += dt; return; }
         if self.courante.is_none() {
-            self.chrono += dt;
-            if self.chrono > 0.12 { match self.choisir() { Some(n) => self.commencer(n), None => { self.programme.clear(); self.tomber(true); } } }
+            // Le vide compte dans le calme d'avant la prochaine panne.
+            let avant = self.chrono; self.chrono += dt; self.reste -= dt;
+            if avant < self.vide.1 && self.chrono >= self.vide.1 { self.heros.gauche = !self.heros.gauche; }
+            if self.chrono > self.vide.0 { match self.choisir() { Some(n) => self.commencer(n), None => { self.programme.clear(); self.tomber(true); } } }
             return;
         }
         if self.calme() {
             self.reste -= dt;
             // L'ennui n'attend pas la fin de ce qu'il fait. Seulement qu'il soit redescendu du phare.
             let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && !self.effets.iter().any(|e| e.2 > 8.0) && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
-            if self.reste <= 0.0 && libre && !self.programme.is_empty() {
+            if self.reste <= 0.0 && libre && !self.patient && !self.programme.is_empty() {
                 let avant = &self.etapes[..self.etape.min(self.etapes.len())];
                 let mut suite: Vec<Etape> = avant.iter().rev().find(|e| matches!(e, Etape::Marcher(_))).cloned().into_iter().collect();
                 suite.extend(avant.iter().rev().find(|e| matches!(e, Etape::Regarder(_))).cloned());
@@ -1105,15 +1121,17 @@ mod tests {
             let dt = 1.0 / 30.0;
             // Pour chaque scénette : les cartes jouées, et le temps passé dans chacune.
             let (mut tous, mut un, mut avant): (Vec<Vec<(String, Role, f32)>>, Vec<(String, Role, f32)>, _) = (vec![], vec![], None);
+            // Le vide entre deux événements compte avec le calme qu'il suit, ou qu'il précède.
+            let calme = |r: Role| matches!(r, Role::Vie | Role::Travail); let mut rien = 0.0;
             while tous.len() < 120 {
                 m.avancer(dt);
-                if let Some(s) = m.scene() { if m.courante != avant { un.push((s.nom.clone(), s.role, 0.0)); } un.last_mut().unwrap().2 += dt; }
+                if let Some(s) = m.scene() { if m.courante != avant { un.push((s.nom.clone(), s.role, if calme(s.role) { std::mem::take(&mut rien) } else { 0.0 })); } un.last_mut().unwrap().2 += dt; }
+                else if m.rideau == Rideau::Ouvert { match un.last_mut() { Some(u) if calme(u.1) => u.2 += dt, _ => rien += dt } }
                 avant = m.courante;
                 if m.rideau == Rideau::Noir && !un.is_empty() { tous.push(std::mem::take(&mut un)); avant = None; }
             }
             println!("\n{h} h {me:?}");
             for l in &tous[..4] { println!("  {}", l.iter().map(|c| format!("{} {:.0}", c.0, c.2)).collect::<Vec<_>>().join(" > ")); }
-            let calme = |r: Role| matches!(r, Role::Vie | Role::Travail);
             let (mut nombres, mut attentes, mut t) = ([0; 7], vec![], [0.0f32; 3]);
             for l in &tous {
                 assert!(calme(l[0].1), "{l:?}");
@@ -1203,6 +1221,23 @@ mod tests {
     }
 
     /// De 1 à 5 minutes : la durée voulue est tenue, avec toujours une panne au moins et une seule catastrophe.
+    /// Entre deux événements, il ne se passe rien pendant une à dix secondes, et ce n'est jamais pareil.
+    #[test]
+    fn des_moments_de_rien() {
+        let (mut vides, mut v, mut tout) = (vec![], 0.0f32, 0.0);
+        for graine in 1..6 {
+            let mut m = monde(14.0, Meteo::Clair, graine);
+            for _ in 0..36_000 {
+                m.avancer(1.0 / 30.0);
+                if m.rideau != Rideau::Ouvert { v = 0.0; continue; }
+                tout += 1.0 / 30.0;
+                if m.courante.is_none() { v += 1.0 / 30.0; assert!(m.bulle.is_none() && m.effets.is_empty()); } else if v > 0.0 { if v > 0.3 { vides.push(v); } v = 0.0; }
+            }
+        }
+        let (mini, maxi, somme) = (vides.iter().copied().fold(99.0, f32::min), vides.iter().copied().fold(0.0, f32::max), vides.iter().sum::<f32>());
+        println!("{} vides, de {mini:.1} à {maxi:.1} s, {:.1} s en moyenne, {:.0} % du temps", vides.len(), somme / vides.len() as f32, 100.0 * somme / tout);
+        assert!(mini > 0.9 && maxi < 10.3 && maxi - mini > 7.0 && somme / tout > 0.12);
+    }
     #[test]
     fn la_duree_choisie() {
         for d in [60.0f32, 120.0, 180.0, 240.0, 300.0] {

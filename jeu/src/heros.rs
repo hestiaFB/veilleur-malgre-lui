@@ -585,6 +585,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         for i in 0..4 { let k = (t * 0.5 + i as f32 / 4.0).fract(); rond(ct.x + (k * 8.0 + i as f32 * 2.0).sin() * 3.0, ct.y - 7.0 - k * 16.0, 1.0 + k * 2.2, alpha(hex(0x8a8c98), 0.55 * (1.0 - k))); }
     }
     objet_tenu(m, l, pose, mains, ep, t, false);
+    crate::canne::tenue(m, l, mains, ECH);
     if m.charge == Some(Charge::Seau) { match pose { Pose::Puise => crate::seau::puiser(m, l, mains, ECH), Pose::Verse => crate::seau::verser(m, l, mains, ECH), _ => { let o = (mains[0] + mains[1]) * 0.5; avec(en(o.x, o.y - 1.4), || crate::seau::porte(m, l, ECH)); } } }
     else if let Some(q) = m.charge { let o = if q == Charge::Lanterne { mains[0] + v2(0.0, 1.8) } else { (mains[0] + mains[1]) * 0.5 }; avec(en(o.x, o.y - 1.4), || crate::visiteurs::charge(m, l, q)); }
     membre(ep + v2(1.4, 1.2), mains[1], BRAS, BRAS, 1.0, 4.4, 3.5, l.o(0xe0962e));
@@ -719,13 +720,6 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
     let g = mains[1];
     let bois = l.c(0xb8825a);
     match (p, dessus) {
-        (Pose::Peche, false) => {
-            let bout = g + vec2(19.0, -15.0);
-            courbe(g + vec2(-4.0, 3.0), g + vec2(9.0, -6.0), bout, 1.2, 0.4, bois);
-            let b = (223.0 - m.heros.y) / 1.06 + (t * 2.0).sin() * 1.1;
-            courbe(bout, bout + vec2(1.5, (b - bout.y) * 0.5), vec2(bout.x, b), 0.22, 0.22, alpha(l.c(0xffffff), 0.75));
-            rond(bout.x, b, 1.5, l.c(0xfff6ea)); coupe(f32::MAX, || trace_bouchon(bout.x, b, l));
-        }
         (Pose::Hache, false) => { let u = (g - ep).normalize_or_zero(); let k = g + u * 7.6; trait_(mains[0] - u * 2.0, k, 1.2, bois); avec(en(k.x, k.y) * rot(u.y.atan2(u.x)), || { trace("M-2 -0.800L1.600 -0.800L2.600 5C0.600 6 -1.600 6 -3 5Z", l.c(0xb4bcc8)); trace("M-2.700 4L2.400 4L2.600 5C0.600 6 -1.600 6 -3 5Z", l.c(0xe8eef4)); }); }
         (Pose::Marteau, false) => { let k = g + vec2(3.6, -5.6); trait_(g, k, 1.2, bois); avec(en(k.x, k.y) * rot(0.6), || { arrondi(-3.0, -1.7, 6.4, 3.2, 0.8, l.c(0xb4bcc8)); arrondi(1.4, -1.7, 2.0, 3.2, 0.6, l.o(0x9aa4b4)); }); }
         (Pose::Peint, false) => { let k = g + vec2(3.4, -4.2); trait_(g, k, 1.1, bois); avec(en(k.x, k.y) * rot(0.65), || { arrondi(-1.6, -1.0, 3.2, 1.6, 0.3, l.c(0xb4bcc8)); trace("M-1.500 -1L1.500 -1L1.800 -4.500C1 -5.600 -1 -5.600 -1.700 -4.500Z", l.c(0xe0705c)); }); }
@@ -851,5 +845,4 @@ avec(en(10.4, 1.2) * ech(1.0 / ECH, 1.0 / ECH), || { crate::seau::trace_seau(l, 
         _ => {}
     }
 }
-fn trace_bouchon(x: f32, y: f32, l: &Lumiere) { avec(en(x, y), || trace("M-1.500 0C-1.500 -2 1.500 -2 1.500 0Z", l.c(0xe8604c))); }
 fn couleur(m: &Monde) -> u32 { if m.phare.panne == Some(Panne::Ampoule) { 0xf4efd8 } else { 0xfff0b0 } }

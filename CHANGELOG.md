@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 1.1.0 — Des bulles qui parlent, et des moments où il ne se passe rien
+
+- **De nouvelles bulles, un peu plus petites.** La forme dit l'humeur d'un coup d'œil : ronde quand il parle, en éclats quand il crie, en nuage quand il pense, bleu nuit quand il rêve, rose quand il aime. Et certaines choses s'envolent sans bulle : les cœurs, les notes, les ronflements.
+- **Des bulles bien plus variées.** Une même idée se dit de plusieurs façons, jamais deux fois de suite la même : un volcan, un « GRRR! », un nuage noir, un sablier, un mouton qui saute la barrière. La mouette a son propre vocabulaire, surtout pour se moquer.
+- **De vrais moments de calme.** Entre deux événements, il ne se passe rien pendant une à dix secondes, au hasard. Il regarde la mer, il croise les bras, il attend. La durée choisie pour les histoires reste la même.
+- **Sa canne à pêche ne disparaît plus.** Elle a sa place sur l'île, contre le banc, et il la garde en main quand il tire : dans « Le bouchon », elle plie en deux.
+
 ## 1.0.2 — Le format respecté, et les poissons à l'endroit
 
 - **Le réglage « Format » de la carte marche partout.** Sur un tableau de bord large, en vue panneau ou avec un nombre de lignes choisi, la carte gardait toujours la même forme. Panoramique, Photo et Carré sont maintenant respectés : la carte se rétrécit et se centre.

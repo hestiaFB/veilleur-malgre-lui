@@ -20,6 +20,8 @@ pub fn bouchon(l: &Lumiere) {
     trace("M-9 -2.400L-7 3.400C-4 5.200 4 5.200 7 3.400L9 -2.400Z", l.o(0x34384a)); ovale(0.0, -2.4, 9.0, 3.0, l.o(0x59606e)); ovale(0.0, -2.8, 6.4, 1.8, l.o(0x747c8c));
     ligne(0.0, -3.0, 0.0, -5.6, 1.6, l.c(0xc8d2de)); for i in 0..12 { let (a, b) = (i as f32 * 0.5236, (i + 1) as f32 * 0.5236); trait_(vec2(a.cos() * 2.2, -7.4 + a.sin() * 2.2), vec2(b.cos() * 2.2, -7.4 + b.sin() * 2.2), 0.8, l.c(0xc8d2de)); }
 }
+/// Ce qui dépasse de la chaînette, au-dessus du bouchon.
+pub const CHAINE: f32 = 11.0;
 /// La chaînette, d'un point à l'autre.
 fn chainette(l: &Lumiere, a: Vec2, b: Vec2, mou: f32) { let n = ((a.distance(b) + mou) / 3.0).max(2.0) as i32; let c = (a + b) * 0.5 + vec2(0.0, mou); for i in 0..=n { let k = i as f32 / n as f32; let p = a * (1.0 - k) * (1.0 - k) + c * 2.0 * k * (1.0 - k) + b * k * k; rond(p.x, p.y, 1.0, if i % 2 == 0 { l.c(0xc8d2de) } else { l.o(0x9aa4b4) }); } }
 
@@ -313,8 +315,8 @@ pub fn medaille(l: &Lumiere) { trace("M-3.600 -11L-0.600 -11L1.600 -3L-1.600 -3Z
 pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     match o {
         Objet::Bouchon => {
-            let (hx, hy) = (m.heros.x + if m.heros.gauche { -11.0 } else { 11.0 }, m.heros.y - 21.0);
-            if m.heros.pose == Pose::Tire || !a.arrive() { chainette(l, vec2(hx, hy), vec2(a.x, a.y - 8.0), if a.arrive() { 0.0 } else { 8.0 }); }
+            // Le bout de sa chaînette. C'est elle qui a mordu à l'hameçon.
+            if m.heros.pose == Pose::Tire { chainette(l, vec2(a.x, a.y - 8.0 - CHAINE), vec2(a.x, a.y - 8.0), 0.0); }
             if a.y < 236.0 { avec(en(a.x, a.y) * ech(0.85, 0.85), || bouchon(l)); } else { ecume(m, l, a.x, 238.0, 22.0 + (m.t * 9.0).sin() * 4.0); }
         }
         Objet::CaisseFusees => avec(en(a.x, a.y - 4.6), || caisse_de_fusees(l)),

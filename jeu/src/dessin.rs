@@ -137,6 +137,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     memoire::traces(m, l);
     crate::huissier::collees(m, l);
     crate::seau::pose(m, l);
+    crate::canne::posee(m, l);
     fins::saisie(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
