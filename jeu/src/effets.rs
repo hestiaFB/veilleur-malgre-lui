@@ -50,11 +50,11 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
 /// Le décalage de l'image et son zoom pendant un choc : fort d'abord, puis il s'éteint.
 pub fn tremblement(m: &Monde) -> (Vec2, f32) {
     let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2),
-        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Gant => coup(1.6, 0.5, *t, 0.3), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
+        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
         Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
     // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
     let p = m.phare.depuis;
-    let f = f.max(match m.phare.panne { Some(Panne::Ecroule) => if p < 1.05 { 1.0 } else { coup(3.6, 1.05, p, 0.8) }, Some(Panne::Casse) => coup(3.2, 0.75, p, 0.6), Some(Panne::TombeG | Panne::TombeD) => if p < 1.0 { 0.5 } else { coup(5.0, 1.0, p, 1.0) }, Some(Panne::Envole) => coup(4.6, 0.0, p, 0.6), _ => 0.0 });
+    let f = f.max(match m.phare.panne { Some(Panne::Ecroule) => if p < 1.05 { 1.0 } else { coup(3.6, 1.05, p, 0.8) }, Some(Panne::Casse) => coup(3.2, 0.75, p, 0.6), Some(Panne::TombeG | Panne::TombeD) => if p < 1.0 { 0.5 } else { coup(5.0, 1.0, p, 1.0) }, Some(Panne::Explose) => coup(6.4, 0.0, p, 1.3).max(coup(2.0, 2.3, p, 0.35)), _ => 0.0 });
     (vec2((m.t * 43.0).sin(), (m.t * 57.0 + 1.0).sin() * 0.8) * f, 1.0 + 0.009 * f)
 }
 /// Un coup de force `f` à l'instant `a`, qui dure `d`.
@@ -153,25 +153,33 @@ pub fn extinction(m: &Monde, l: &Lumiere, v: &Vue) {
         for i in 0..26 { let k = (t * (0.5 + hasard(i) * 0.3) + hasard(i + 30)).fract(); if k > (t - 5.1) * 1.4 { continue; } rond(mer.x + (hasard(i + 9) - 0.5) * 40.0 + (k * 5.0 + i as f32).sin() * 5.0, 226.0 - k * (70.0 + hasard(i + 12) * 50.0), 3.0 + k * 10.0, alpha(l.c(0xffffff), 0.62 * f * (1.0 - k))); }
     }
 }
-/// Un gant de boxe au bout d'un ressort. Le premier coup est pour le phare, le second pour le gardien.
-fn gant(m: &Monde, l: &Lumiere, t: f32) {
-    let Some(n) = m.objets.get(&Objet::PhareNeuf) else { return };
-    let phare = m.phare.panne != Some(Panne::Envole) || m.phare.depuis < 1.6;
-    let a = vec2(n.x - 6.0, n.y - 56.0);
-    let b = if phare { vec2(324.0, 148.0) } else { vec2(256.0, 184.0) };
-    // Il sort un peu, prend son temps, puis part d'un coup.
-    let k = if t < 0.4 { 0.12 * lisse(t / 0.2) } else if t < 0.5 { 0.12 + 0.88 * ((t - 0.4) / 0.1) } else if t < 0.8 { 1.0 } else { 1.0 - lisse((t - 0.8) / 0.6) };
-    if k <= 0.0 { return; }
-    arrondi(a.x - 1.4, a.y - 5.5, 5.0, 11.0, 0.8, l.o(0x34384a));
-    let p = a.lerp(b, k); let u = (b - a).normalize(); let w = vec2(-u.y, u.x);
-    let v: Vec<(Vec2, f32)> = (0..=18).map(|i| { let q = i as f32 / 18.0; (a.lerp(p, q) + w * if i == 0 || i == 18 { 0.0 } else if i % 2 == 0 { 3.6 } else { -3.6 }, 1.3) }).collect();
-    ruban(&v, l.o(0x7c8698));
-    avec(en(p.x, p.y) * rot(u.y.atan2(-u.x) * -1.0) * ech(1.25, 1.25), || {
-        arrondi(3.0, -5.0, 6.0, 10.0, 1.4, l.c(0xfff6e8)); rect(5.4, -5.0, 1.6, 10.0, l.c(0xe0705c));
-        trace("M4 -7C-3 -10 -12 -8 -12 0C-12 8 -3 9.500 4 7Z", l.c(0xe2483e)); trace("M4 7C-3 9.500 -10 8 -11.600 2.600C-7 5.500 -1 5 4 2.600Z", l.o(0xc43a36));
-        trace("M2 -6C-2 -11 -8 -10 -8 -6.500C-8 -4 -4 -3.600 1 -3Z", l.c(0xf0645a)); ovale(-7.6, -2.6, 1.8, 1.2, alpha(WHITE, 0.55));
-    });
-    if (0.5..0.75).contains(&t) && !phare { let q = (t - 0.5) / 0.25; eclat(p.x - 12.0, p.y, 22.0 * (1.0 - q), alpha(hex(0xfff6b0), 1.0 - q)); }
+/// La bouche du canon de l'île neuve.
+const CANON: Vec2 = Vec2::new(355.0, 165.0);
+/// Le boulet monte très haut, et grossit en venant vers nous.
+fn boulet(m: &Monde, l: &Lumiere, t: f32) {
+    if t < 1.3 { return; }
+    // La fumée du départ.
+    let k = (t - 1.3) / 1.4;
+    if k < 1.0 { for i in 0..16 { let d = lisse(k * 0.8 + 0.2) * (6.0 + hasard(i) * 22.0); let a = -2.4 + (hasard(i + 20) - 0.5) * 2.0; rond(CANON.x + a.cos() * d, CANON.y + a.sin() * d - k * 8.0, 2.0 + 5.0 * k, alpha(l.c(0xffffff), 0.8 * (1.0 - k))); } }
+    if t < 1.45 { eclat(CANON.x, CANON.y, 16.0 * (1.0 - (t - 1.3) / 0.15), hex(0xffe08a)); }
+    let q = (t - 1.3) / 1.1;
+    if q >= 1.0 { return; }
+    let but = if m.phare.panne == Some(Panne::Explose) && m.phare.depuis > 1.2 { vec2(m.heros.x, m.heros.y - 20.0) } else { vec2(PHARE_X, 150.0) };
+    let p = |q: f32| CANON.lerp(but, q) - vec2(26.0 * (q * 3.1416).sin(), (q * 3.1416).sin() * 128.0);
+    let r = |q: f32| 2.4 + 9.0 * q * q;
+    for i in 1..12 { let k = q - i as f32 * 0.035; if k < 0.0 { break; } let c = p(k); rond(c.x, c.y, r(k) * (0.9 - i as f32 * 0.04), alpha(l.c(0xf4f0ec), 0.42 * (1.0 - i as f32 / 12.0))); }
+    let (c, r) = (p(q), r(q));
+    rond(c.x, c.y, r, P::V(c.y - r, l.o(0x5a5c70), c.y + r, l.o(0x20202c))); ovale(c.x - r * 0.35, c.y - r * 0.4, r * 0.28, r * 0.2, alpha(WHITE, 0.6));
+}
+/// La boule de feu, la fumée noire, les briques jusque dans le ciel.
+fn explosion(l: &Lumiere, v: &Vue, t: f32) {
+    let c = vec2(PHARE_X, 156.0);
+    if t < 0.3 { rect(v.x0 - 8.0, v.y0 - 8.0, v.x1 - v.x0 + 16.0, v.y1 - v.y0 + 16.0, alpha(hex(0xfff2cc), 0.55 * (1.0 - t / 0.3))); }
+    let k = t / 2.4;
+    if k < 1.0 { for i in 0..46 { let a = hasard(i) * 6.2832; let d = lisse(k * 0.6 + 0.4 * (t / 0.35).min(1.0)) * (12.0 + hasard(i + 50) * 62.0); let r = (6.0 + hasard(i + 70) * 12.0) * (0.5 + 0.9 * lisse(t / 0.6)); rond(c.x + a.cos() * d, c.y + a.sin() * d * 0.8 - 46.0 * k * k, r, alpha(mix(l.o(0x4a4654), l.c(0xb8a89c), hasard(i + 5)), 0.85 * (1.0 - k))); } }
+    if t < 0.8 { let k = t / 0.8; for (n, (h, e)) in [(0xf0642c, 1.0), (0xffa83c, 0.74), (0xffe48a, 0.48), (0xffffff, 0.26)].into_iter().enumerate() { for i in 0..12 { let a = i as f32 * 0.5236 + n as f32; let d = 34.0 * e * lisse(t / 0.25); rond(c.x + a.cos() * d, c.y + a.sin() * d * 1.15 - 10.0 * k, 20.0 * e * lisse(t / 0.12) * (1.0 - k * k), alpha(hex(h), 1.0 - k * k)); } } lueur(c.x, c.y, 170.0, 130.0, hex(0xffb050), 0.8 * (1.0 - k)); }
+    if t < 0.55 { let k = t / 0.55; for i in 0..18 { let a = i as f32 * 0.349 + 0.1; let u = vec2(a.cos(), a.sin()); trait_(c + u * (30.0 + 60.0 * k), c + u * (46.0 + 120.0 * k), 4.0 * (1.0 - k), alpha(hex(0xffe9a0), 1.0 - k)); } }
+    if t < 1.8 { for i in 0..44 { let (vx, vy) = ((hasard(i + 100) - 0.5) * 330.0, -40.0 - hasard(i + 150) * 190.0); let p = c + vec2(vx * t, vy * t + 120.0 * t * t); if p.y > 226.0 { continue; } let e = 1.0 + hasard(i + 200) * 1.2; avec(en(p.x, p.y) * rot(t * 11.0 + i as f32), || arrondi(-2.2 * e, -1.4 * e, 4.4 * e, 2.8 * e, 0.4, [l.c(0xe0705c), l.c(0xf0e4cc), l.o(0xb87c62)][i as usize % 3])); } }
 }
 
 /// Quelqu'un, là-bas, en ciré et chapeau. Ou presque.
@@ -270,14 +278,10 @@ pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
         });
     }
     if let Some(k) = m.effet(Effet::Echouage) { echouage(l, k); }
-    if let Some(k) = m.effet(Effet::Gant) { gant(m, l, k); }
+    if let Some(k) = m.effet(Effet::Canon) { boulet(m, l, k); }
     if let Some(x) = m.barque() { corde(m, l, x); }
     if m.phare.panne.is_some_and(|p| p.tombe()) { fracas(m, l); }
-    if m.phare.panne == Some(Panne::Envole) && m.phare.depuis < 1.2 {
-        let k = m.phare.depuis / 1.2;
-        for i in 0..24 { let a = i as f32 * 0.7; let d = 10.0 + 46.0 * lisse(k * 0.7 + 0.2) * hasard(i + 3); rond(PHARE_X + a.cos() * d, 198.0 + a.sin() * d * 0.35 - k * 10.0, 4.0 + 7.0 * k, alpha(l.c(0xf0e4cc), 0.8 * (1.0 - k))); }
-        if k < 0.25 { let q = k / 0.25; eclat(316.0, 148.0, 34.0 * (1.0 - q * 0.6), alpha(hex(0xfff6b0), 1.0 - q)); }
-    }
+    if m.phare.panne == Some(Panne::Explose) { explosion(l, v, m.phare.depuis); }
     if let Some(k) = m.effet(Effet::Avalanche) { avalanche(l, k); }
     if let Some(k) = m.effet(Effet::Disco) { disco(m, l, k); }
     if m.phare.panne == Some(Panne::Ecroule) && m.phare.depuis < 2.6 {

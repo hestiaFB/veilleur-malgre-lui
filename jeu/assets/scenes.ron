@@ -289,10 +289,12 @@
       [Aller(Goeland, 262, 152, 60), Parler(Inspecteur, Etoile, 1), Parler(Goeland, Coeur, 0.9), Pose(JetteCap, 1.6)],
     ]),
   ]),
-  // Le remplaçant sort de l'eau, impeccable. Il fait de la place.
+  // Une île neuve sort de l'eau. Elle n'a pas besoin de voisins.
   (nom: "le_remplacant", titre: "Le remplaçant", role: Chute, poids: 2, etapes: [
-    Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.6), Montrer(PhareNeuf, 388, 338), Effet(Secousse, 0.6), Aller(PhareNeuf, 388, 206, 80), Attendre(0.6), Pose(Surprise, 0.7), Rejoindre(PhareNeuf), Parler(PhareNeuf, Note, 0.9), Aller(Goeland, 388, 97, 110), Pose(Croise, 0.8),
-    Effet(Gant, 1.5), Attendre(0.5), Casser(Envole), Regarder(Gauche), Pose(Surprise, 1.7), Regarder(Droite), Pose(Poing, 0.3), Penser(Juron, 1), Parler(PhareNeuf, Points, 0.7), Effet(Gant, 1.5), Attendre(0.5), Effet(Secousse, 0.4), Glisser(-50, 60, 430, Vole), Attendre(0.4), Parler(PhareNeuf, Coeur, 1.2), Parler(Goeland, Coeur, 0.9),
+    Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.5), Montrer(PhareNeuf, 384, 268), Effet(Secousse, 0.9), Aller(PhareNeuf, 384, 184, 60), Pose(Surprise, 0.7), Pose(Longuevue, 0.5), Rejoindre(PhareNeuf), Parler(PhareNeuf, Note, 0.8), Pose(Coucou, 0.3),
+    Effet(Canon, 2.8), Pose(Coucou, 0.9), Pose(Surprise, 1.5), Casser(Explose), Pose(Carbonise, 2.6), Aller(Goeland, 387, 113, 80), Pose(Carbonise, 0.5), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.1), Pose(Poing, 0.2), Penser(Juron, 1.1),
+    // Le rideau tombe avant le second boulet. De justesse.
+    Effet(Canon, 2.8), Pose(Surprise, 0.9),
   ]),
   // La mouette a trouvé l'interrupteur. Lui, il tape un peu fort.
   (nom: "l_interrupteur", titre: "L'interrupteur", role: Chute, etapes: [

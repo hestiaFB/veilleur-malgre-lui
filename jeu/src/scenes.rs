@@ -99,8 +99,8 @@ pub enum Effet {
     Tampon,
     /// Le soleil s'éteint avec la lampe, se balance, tombe sur le phare (3,1 s) et rebondit dans la mer (5,1 s).
     Extinction,
-    /// Le phare neuf sort un gant de boxe. Il touche après 0,5 s.
-    Gant,
+    /// L'île neuve pointe son canon, allume la mèche et tire (1,3 s). Le boulet arrive à 2,4 s : sur le phare, puis sur le gardien.
+    Canon,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
@@ -108,8 +108,8 @@ pub enum Effet {
 pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule,
     /// Il bascule d'un bloc, à gauche sur le camp ou à droite sur la maison. Il touche le sol après une seconde.
     TombeG, TombeD,
-    /// Il s'envole au loin, d'un coup de poing.
-    Envole,
+    /// Un boulet de canon. Il n'en reste que la lanterne, qui retombe dans le trou.
+    Explose,
 }
 impl Panne { pub fn tombe(self) -> bool { matches!(self, Panne::TombeG | Panne::TombeD) } }
 

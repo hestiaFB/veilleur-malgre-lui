@@ -601,7 +601,7 @@ impl Monde {
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
             Panne::Penche => { self.phare.vise = -0.045; self.phare.etai = true; }
             Panne::Casse => self.phare.pansement = true,
-            Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Envole => {
+            Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose => {
                 let f = self.phare;
                 self.phare = Phare { refait: true, compte: f.compte, teinte: f.teinte, scotch: f.scotch, ..Phare::neuf() };
             }

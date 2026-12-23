@@ -7,13 +7,13 @@ use crate::scenes::*;
 use macroquad::prelude::*;
 
 /// Ce qui se dessine derrière le rocher.
-pub const DERRIERE: [Objet; 7] = [Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
+pub const DERRIERE: [Objet; 8] = [Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
 
 /// Où accrocher la bulle d'un objet.
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
         Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
-        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (-4.0, -108.0), Objet::Navire => (-10.0, -28.0), _ => (0.0, -10.0),
+        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), _ => (0.0, -10.0),
     }
 }
 
@@ -159,19 +159,34 @@ fn meteore(m: &Monde, l: &Lumiere, a: &Acteur) {
 }
 fn casserole(l: &Lumiere) { avec(en(0.0, 21.0), || crate::decor::dome(l, 1)); }
 /// Le remplaçant : lisse, automatique, impeccable.
+/// Une île toute neuve, au loin, avec son phare, son canon et pas de gardien.
 fn phare_neuf(m: &Monde, l: &Lumiere, a: &Acteur) {
-    coupe(224.0, || avec(en(a.x, a.y), || {
-        trace("M-9 22L-6 -86L6 -86L9 22Z", l.c(0xf8fcff)); trace("M2 22L1.600 -86L6 -86L9 22Z", l.o(0xd8e4f0));
-        for y in [-60.0, -30.0, 0.0] { rect(-7.0 - (y + 86.0) * 0.027, y, 14.0 + (y + 86.0) * 0.054, 3.0, l.c(0x58c0d8)); }
-        arrondi(-10.0, -89.0, 20.0, 4.0, 1.6, l.c(0xe4eef8)); arrondi(-6.0, -103.0, 12.0, 14.0, 2.0, hex(0xe8fcff)); arrondi(-7.4, -107.0, 14.8, 4.6, 2.2, l.c(0x58c0d8));
-        rond(0.0, -30.0 + 15.0, 1.6, if (m.t * 1.6).fract() < 0.5 { hex(0x7cf09a) } else { l.o(0x59606e) });
-        // Il a de très bons yeux, et l'air content de lui.
-        let ferme = m.phare.panne == Some(Panne::Envole) || (m.t * 0.3).fract() < 0.04;
-        for x in [-3.6, 0.6] { if ferme { courbe(vec2(x - 1.3, -73.4), vec2(x, -76.0), vec2(x + 1.3, -73.4), 0.8, 0.8, l.o(0x2a3450)); } else { ovale(x, -74.4, 1.0, 1.7, l.o(0x2a3450)); } }
-        courbe(vec2(-3.6, -69.6), vec2(-1.5, -67.4), vec2(0.8, -69.6), 0.8, 0.8, l.o(0x2a3450));
+    const E: f32 = 0.6;
+    let eau = 186.0;
+    let tir = m.effet(Effet::Canon);
+    let recul = tir.map_or(0.0, |t| if t < 1.3 { 0.0 } else { (-(t - 1.3) * 5.0).exp() });
+    coupe(eau, || avec(en(a.x, a.y) * ech(E, E), || {
+        trace("M-44 14L-40 -3L-30 -9L-12 -11L8 -12L26 -9L38 -2L43 14Z", l.c(0xdfe6ee)); trace("M8 -12L26 -9L38 -2L43 14L12 14L16 0Z", l.o(0xb9c6d6)); trace("M-40 -3L-30 -9L-12 -11L8 -12L26 -9L38 -2C20 -5 -20 -5 -40 -3Z", l.c(0x8fc98a));
+        avec(en(4.0, -10.0), || {
+            trace("M-9 2L-6 -86L6 -86L9 2Z", l.c(0xf8fcff)); trace("M2 2L1.600 -86L6 -86L9 2Z", l.o(0xd8e4f0));
+            for y in [-60.0, -34.0, -10.0] { rect(-7.0 - (y + 86.0) * 0.027, y, 14.0 + (y + 86.0) * 0.054, 4.0, l.c(0x58c0d8)); }
+            arrondi(-10.0, -89.0, 20.0, 4.0, 1.6, l.c(0xe4eef8)); arrondi(-6.0, -103.0, 12.0, 14.0, 2.0, hex(0xe8fcff)); arrondi(-7.4, -107.0, 14.8, 4.6, 2.2, l.c(0x58c0d8));
+            // De très bons yeux, qu'il plisse pour viser. Après, il est content.
+            let (n, vise) = (l.o(0x2a3450), tir.is_some_and(|t| t < 2.4));
+            for (i, x) in [-3.6, 0.8].into_iter().enumerate() { if vise && i == 1 || (m.t * 0.3).fract() < 0.04 { ligne(x - 1.6, -74.4, x + 1.6, -74.4, 1.1, n); } else if m.phare.panne == Some(Panne::Explose) && !vise { courbe(vec2(x - 1.7, -73.2), vec2(x, -77.0), vec2(x + 1.7, -73.2), 1.1, 1.1, n); } else { ovale(x, -74.4, 1.3, 2.2, n); } }
+            courbe(vec2(-4.0, -69.6), vec2(-1.4, if vise { -69.6 } else { -66.4 }), vec2(1.2, -69.6), 1.1, 1.1, n);
+        });
+        // Le canon : il se lève, la mèche brûle, il recule.
+        let leve = tir.map_or(0.0, |t| lisse(t / 0.6));
+        avec(en(-24.0 + recul * 6.0, -15.0), || {
+            avec(rot(0.12 + 0.72 * leve), || { arrondi(-30.0, -5.0, 36.0, 10.0, 3.0, l.o(0x4a4e62)); arrondi(-32.0, -6.2, 6.0, 12.4, 2.0, l.o(0x5c6078)); arrondi(-28.0, -3.8, 28.0, 2.4, 1.2, alpha(WHITE, 0.25)); rond(7.0, 0.0, 2.6, l.o(0x34384a));
+                if let Some(t) = tir { if t < 1.3 { ligne(2.0, -5.0, 5.0, -11.0 + 5.0 * t / 1.3, 1.0, l.c(0xe8d0a0)); eclat(5.0, -11.0 + 5.0 * t / 1.3, 6.0 + (m.t * 30.0).sin() * 2.0, hex(0xffd060)); } } });
+            rond(2.0, 5.0, 6.4, l.o(0x8a5c40)); rond(2.0, 5.0, 4.2, l.o(0xa87450)); rond(2.0, 5.0, 1.4, l.o(0x4a3a38));
+        });
     }));
-    if a.y == a.ty { let (x, y) = (a.x, a.y - 96.0); let f = 0.55 + 0.45 * l.nuit; lueur(x, y, 60.0, 60.0, hex(0xd8f8ff), 0.9 * f); for s in [1.0, -1.0] { let c = (m.t * 1.3).cos() * s; let w = 8.0 + 14.0 * c.abs(); poly(&[vec2(x, y - 2.0), vec2(x + 400.0 * c, y - w), vec2(x + 400.0 * c, y + w), vec2(x, y + 2.0)], P::H(x, alpha(hex(0xe0faff), 0.6 * f), x + 400.0 * c, alpha(hex(0xe0faff), 0.0))); } }
-    ecume(m, l, a.x, 224.0, 22.0);
+    if a.y == a.ty { let (x, y) = (a.x + 2.4, a.y - 64.0); let f = 0.5 + 0.5 * l.nuit; lueur(x, y, 34.0, 34.0, hex(0xd8f8ff), 0.9 * f); for s in [1.0, -1.0] { let c = (m.t * 1.3).cos() * s; let w = 4.0 + 7.0 * c.abs(); poly(&[vec2(x, y - 1.0), vec2(x + 220.0 * c, y - w), vec2(x + 220.0 * c, y + w), vec2(x, y + 1.0)], P::H(x, alpha(hex(0xe0faff), 0.55 * f), x + 220.0 * c, alpha(hex(0xe0faff), 0.0))); } }
+    else { for i in 0..16 { let k = (m.t * 1.3 + hasard(i)).fract(); rond(a.x + (hasard(i + 9) - 0.5) * 60.0, eau - (k * 3.1416).sin() * (4.0 + hasard(i + 20) * 12.0), 2.4 * (1.0 - k * 0.6), alpha(l.c(0xffffff), 0.9 * (1.0 - k))); } }
+    ecume(m, l, a.x, eau, 56.0);
 }
 pub fn valise(l: &Lumiere) { arrondi(-6.0, -8.6, 12.0, 8.8, 1.2, l.c(0xc07c54)); rect(2.4, -8.0, 3.4, 7.8, l.o(0xb07048)); for x in [-3.8, 2.2] { rect(x, -8.6, 1.4, 8.8, l.c(0xf0c878)); } arrondi(-2.2, -10.6, 4.4, 2.6, 1.0, l.o(0x6a4a42)); arrondi(-1.2, -9.8, 2.4, 1.8, 0.6, l.c(0xc07c54)); avec(en(-1.0, -4.6) * rot(0.15), || arrondi(-1.6, -1.2, 3.2, 2.4, 0.3, l.c(0x9cc8e0))); }
 
@@ -422,7 +437,8 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Damier => avec(en(a.x, a.y), || damier(l)), Objet::Linge => avec(en(a.x, a.y), || linge(m, l)), Objet::Buche => avec(en(a.x, a.y), || buche(l)), Objet::Crepe => avec(en(a.x, a.y) * rot(m.t * 8.0), || { ovale(0.0, 0.0, 5.0, 1.6, l.c(0xf4cc78)); ovale(-0.8, -0.3, 2.6, 0.7, l.c(0xd89a4c)); }),
         Objet::Meteore => meteore(m, l, a), Objet::Casserole => avec(en(a.x, a.y) * rot(m.t * 9.0), || casserole(l)), Objet::PhareNeuf => phare_neuf(m, l, a),
         Objet::Toit => avec(en(a.x, a.y) * rot((m.t * 2.6).sin() * 0.12) * en(0.0, 22.0), || crate::decor::dome(l, m.phare.toit_perdu)),
-        Objet::Goeland => mouette(m, l, a), Objet::Inspecteur => inspecteur(m, l, a), Objet::Valise => avec(en(a.x, a.y + 1.0), || valise(l)), Objet::Navire => navire(m, l, a), Objet::Cargo => cargo(m, l, a), Objet::ParapluieVole => parapluie_vole(m, l, a), Objet::Bonhomme => bonhomme(l, a), Objet::Oeuf => oeuf(m, l, a), Objet::Pierre => pierre(l, a), Objet::Croisiere => paquebot(m, l, a),
+        // Plus elle s'approche de l'île neuve, au loin, plus elle est petite.
+        Objet::Goeland => { let k = if m.objets.contains_key(&Objet::PhareNeuf) { lisse((a.x - 280.0) / 90.0) } else { 0.0 }; avec(en(a.x, a.y) * ech(1.0 - 0.25 * k, 1.0 - 0.25 * k) * en(-a.x, -a.y), || mouette(m, l, a)); } Objet::Inspecteur => inspecteur(m, l, a), Objet::Valise => avec(en(a.x, a.y + 1.0), || valise(l)), Objet::Navire => navire(m, l, a), Objet::Cargo => cargo(m, l, a), Objet::ParapluieVole => parapluie_vole(m, l, a), Objet::Bonhomme => bonhomme(l, a), Objet::Oeuf => oeuf(m, l, a), Objet::Pierre => pierre(l, a), Objet::Croisiere => paquebot(m, l, a),
         Objet::Tortue => tortue(m, l, a, false), Objet::BebeTortue => tortue(m, l, a, true), Objet::Canard => canard(m, l, a),
         Objet::Poulpe => poulpe(m, l, a), Objet::TentaculeG => tentacule(m, l, a, true), Objet::TentaculeD => tentacule(m, l, a, false),
         Objet::Soucoupe => soucoupe(m, l, a), Objet::Main => main_geante(l, a), Objet::Scooter => scooter(m, l, a),

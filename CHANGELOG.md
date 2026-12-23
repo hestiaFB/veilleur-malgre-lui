@@ -4,7 +4,7 @@
 
 - **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
 - **Toutes les chutes du phare font trembler l'image.** Et sept autres catastrophes sont refaites, pour qu'on comprenne tout de suite pourquoi il tombe :
-  - « Le remplaçant » : le phare neuf sort un gant de boxe et fait de la place ;
+  - « Le remplaçant » : une île neuve sort de l'eau, au loin, et fait exploser le phare d'un boulet de canon. La mouette déménage ;
   - « Le phare s'en va » : il se lève sur ses deux jambes, prend sa valise et part par la mer (il ne ressemble plus à « Le phare décolle ») ;
   - « C'est l'heure » : l'interrupteur éteint aussi le soleil, qui se décroche ;
   - « Le dernier clou » : la tour se fend jusqu'en haut et lui tombe dessus, à une fenêtre près ;
