@@ -98,6 +98,8 @@ fn coiffer(l: &Lumiere, o: Coiffe, t: f32) {
         Coiffe::Rien => for (x, y, r) in [(-3.6, -3.4, 2.0), (-1.6, -4.6, 2.3), (1.0, -4.9, 2.2), (3.2, -3.9, 1.6)] { rond(x, y, r, l.c(POIL)); },
     }
 }
+/// Ce qu'il a sur la tête ce jour-là, posé ailleurs : la casquette, ou le bonnet de Noël.
+pub fn coiffe_du_jour(m: &Monde, l: &Lumiere) { coiffer(l, if m.temps.noel() { Coiffe::Noel } else { Coiffe::Casquette }, m.t); }
 /// Origine au centre de la tête.
 pub fn casquette(l: &Lumiere) {
     trace("M-5.600 -5.200C-6.600 -9.600 -2 -10.600 1 -10.200C4.600 -9.800 6 -8 5 -5Z", l.c(0xfffaf0));
@@ -205,7 +207,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
     let t = m.t;
     let v = vec2;
     let tau = 6.2832;
-    let assis = matches!(pose, Pose::Assis | Pose::Peche | Pose::Rame | Pose::Boit | Pose::Lit | Pose::Tricote);
+    let assis = matches!(pose, Pose::Assis | Pose::Peche | Pose::Rame | Pose::Boit | Pose::Lit | Pose::Tricote | Pose::Evente);
     // Au repos : le dos un peu voûté, les bras qui pendent, la tête en avant.
     let mut c = Corps { hanche: v(0.0, if assis { -4.6 } else { -11.2 }), pente: 0.07, epaules: (t * 1.9).sin() * 0.18, pieds: if assis { [(v(9.0, 0.0), 0.0), (v(7.2, 0.2), 0.0)] } else { [(v(-2.8, 0.0), 0.0), (v(2.4, 0.0), 0.0)] }, mains: [balance(-0.08, 0.3), balance(0.02, 0.32)], cou: 0.05, avance: 0.0 };
     // La pointe du pied qui bat la mesure de l'agacement.
@@ -294,13 +296,21 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Assis => c.mains = [v(6.4, 6.6), v(5.0, 7.4)],
         Pose::Rame => { let q = t * 2.5; c.pente = q.cos() * 0.16; c.mains = [v(7.0 + q.cos() * 3.0, 3.6 + q.sin() * 2.0), v(8.4 + q.cos() * 3.0, 4.4 + q.sin() * 2.0)]; }
         Pose::Parapluie => c.mains = [balance(-0.05, 0.3), v(5.0, 2.0)],
+        // L'éventail bat vite ; les pieds trempent.
+        Pose::Evente => { let q = (t * 9.0).sin(); c.pieds = [(v(9.4, -1.0), 0.0), (v(8.0, -1.0), 0.0)]; c.mains = [v(-4.4, 8.4), v(6.6 + q * 0.9, -2.6 + q * 0.5)]; c.pente = -0.16; c.cou = -0.1 + (t * 1.3).sin() * 0.05; }
+        // Il s'accroche au manche des deux mains, penché contre le vent.
+        Pose::Retourne => { let q = (t * 11.0).sin(); c.mains = [v(5.6 + q, -3.0), v(6.2 + q, -6.0 + q * 0.6)]; c.pente = 0.24 + q * 0.05; c.hanche.y += 0.6; c.pieds = [(v(-6.0, 0.0), 0.3), (v(4.4, 0.0), 0.0)]; c.cou = -0.2; }
+        Pose::Pelle => { let p = m.heros.chemin / (ECH * PAS * 4.0) * 1.6; c.pieds = [foulee(p, PAS * 0.8, 1.6), foulee(p + 0.5, PAS * 0.8, 1.6)]; c.pente = 0.34 + (p * tau * 2.0).sin() * 0.03; c.mains = [v(4.6, 5.8), v(8.0, 5.4)]; c.cou = -0.12; }
+        Pose::Enneige => { c.mains = [v(-5.4, 7.4), v(5.8, 7.6)]; c.cou = 0.04; c.epaules = 0.7; }
         Pose::Longuevue => { c.mains = [v(8.6, -5.6), v(5.8, -4.6)]; c.pente = 0.0; c.cou = -0.04; }
         Pose::Suspendu | Pose::Vole => { let q = (t * 7.0).sin(); c.pieds = [(v(-2.5 + q * 2.2, 0.6), 0.4), (v(2.5 - q * 2.2, 0.2), 0.4)]; c.mains = if pose == Pose::Vole { [v(-7.6, -3.0 + q * 2.4), v(8.0, -3.0 - q * 2.4)] } else { [v(-3.0, -10.2), v(3.4, -10.2)] }; }
         Pose::Plante => { let q = (t * 6.0).sin(); c.pieds = [(v(-3.4 + q * 1.6, 0.0), 0.5), (v(3.4 + q * 1.6, 0.6), 0.5)]; }
         _ => if k > 1.4 { tape(&mut c); },
     }
+    // La lanterne, il la tient devant lui quoi qu'il fasse de l'autre main.
+    if m.charge == Some(Charge::Lanterne) { c.mains[0] = v(9.0, 1.2 + (t * 2.0).sin() * 0.3); }
     // Les bras chargés, il les garde devant lui.
-    if m.charge.is_some() && matches!(pose, Pose::Marche | Pose::Trot | Pose::Debout | Pose::Morose) { c.mains = [v(5.6, 5.4), v(6.8, 6.0)]; c.pente -= 0.1; }
+    else if m.charge.is_some() && matches!(pose, Pose::Marche | Pose::Trot | Pose::Debout | Pose::Morose) { c.mains = [v(5.6, 5.4), v(6.8, 6.0)]; c.pente -= 0.1; }
     c
 }
 
@@ -328,6 +338,9 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Marteau | Pose::Hache | Pose::Frotte | Pose::Visse | Pose::Bricole => Mine { bouche: if (t * 0.6).fract() < 0.5 { marmonne } else { Bouche::Moue }, sourcil: 0.7, ..BOUGON },
         Pose::Sonne => Mine { yeux: if (t * 1.7).fract() < 0.5 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Moue, sourcil: 0.1, haut: 0.3, ..BOUGON },
         Pose::Trempe => Mine { bouche: Bouche::Moue, sourcil: 0.7, ..BOUGON },
+        Pose::Evente => Mine { yeux: if (t * 0.35).fract() < 0.6 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Parle(0.55 + 0.3 * (t * 6.0).sin()), sourcil: 0.2, haut: 0.3, rouge: 0.5, ..BOUGON },
+        Pose::Retourne | Pose::Pelle => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.15, ..BOUGON },
+        Pose::Enneige => Mine { yeux: if k < 1.1 { Yeux::Ronds } else { Yeux::Las }, bouche: Bouche::Moue, sourcil: 0.4, haut: 0.1, ..BOUGON },
         Pose::CoupDePied => Mine { bouche: Bouche::Dents, sourcil: 1.0, haut: -0.6, ..BOUGON },
         // Pas un sourire. Juste un peu moins de sourcils.
         Pose::Mouais | Pose::Adosse => Mine { yeux: Yeux::Fermes, sourcil: 0.15, haut: 0.1, ..BOUGON },
@@ -386,7 +399,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         for i in 0..4 { let k = (t * 0.5 + i as f32 / 4.0).fract(); rond(ct.x + (k * 8.0 + i as f32 * 2.0).sin() * 3.0, ct.y - 7.0 - k * 16.0, 1.0 + k * 2.2, alpha(hex(0x8a8c98), 0.55 * (1.0 - k))); }
     }
     objet_tenu(m, l, pose, mains, ep, t, false);
-    if let Some(q) = m.charge { let o = (mains[0] + mains[1]) * 0.5; avec(en(o.x, o.y - 1.4), || crate::visiteurs::charge(m, l, q)); }
+    if let Some(q) = m.charge { let o = if q == Charge::Lanterne { mains[0] + v2(0.0, 1.8) } else { (mains[0] + mains[1]) * 0.5 }; avec(en(o.x, o.y - 1.4), || crate::visiteurs::charge(m, l, q)); }
     membre(ep + v2(1.4, 1.2), mains[1], BRAS, BRAS, 1.0, 4.4, 3.5, l.o(0xe0962e));
     membre(ep + v2(1.4, 1.2), mains[1], BRAS, BRAS, 1.0, 3.6, 2.7, l.c(MANCHE));
     if matches!(pose, Pose::Croise | Pose::Adosse) && k > 0.14 {
@@ -418,6 +431,7 @@ fn humeur(l: &Lumiere, p: Pose, c: Vec2, t: f32, k: f32) {
         }
         Pose::Soupire | Pose::Facepalm => { let q = (k - 0.5) / 0.7; if (0.0..1.0).contains(&q) { for i in 0..3 { rond(c.x + 6.5 + q * 8.0 + i as f32 * 1.6, c.y + 4.0 + q * 1.5 - i as f32 * 0.6, 0.9 + q * 1.6, alpha(l.c(0xffffff), 0.6 * (1.0 - q))); } } }
         Pose::Eternue => { let q = (k - 0.64) / 0.5; if (0.0..1.0).contains(&q) { for i in 0..12 { let a = (hasard(i) - 0.5) * 0.9 + 0.12; let d = 5.0 + q * (14.0 + hasard(i + 20) * 12.0); rond(c.x + 3.0 + a.cos() * d, c.y + 3.0 + a.sin() * d, 0.6 + q * 1.6, alpha(l.c(0xf0faff), 0.8 * (1.0 - q))); } } }
+        Pose::Evente => for i in 0..4 { let q = (t * 0.8 + i as f32 / 4.0).fract(); let d = if i % 2 == 0 { -1.0 } else { 1.0 }; ovale(c.x + 1.0 + d * (5.0 + q * 3.0), c.y - 4.0 + q * q * 12.0, 0.7, 1.1, alpha(l.c(0xa8dcf4), 1.0 - q)); },
         Pose::Trempe => for i in 0..7 { let q = (t * 1.3 + hasard(i)).fract(); ovale(c.x - 6.0 + hasard(i + 11) * 12.0, c.y - 2.0 + q * q * 24.0, 0.6, 1.1, alpha(l.c(0xa8dcf4), 1.0 - q)); },
         _ => {}
     }
@@ -513,10 +527,27 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             let c = g + vec2(-1.6, -21.0);
             ligne(g.x, g.y + 1.0, c.x, c.y, 0.8, l.o(0x59606e)); courbe(g + vec2(0.0, 1.0), g + vec2(0.4, 4.4), g + vec2(2.4, 2.2), 0.9, 0.9, bois);
             avec(en(c.x, c.y) * rot(-0.05 + (t * 2.0).sin() * 0.03), || {
-                trace("M-15 5C-14 -6 -6 -10 0 -10C6 -10 14 -6 15 5C12 3 9 3.200 7.500 5C5 3 2 3 0 5C-2 3 -5 3 -7.500 5C-9 3.200 -12 3 -15 5Z", l.c(0xf79a4c));
-                trace("M0 -10C6 -10 14 -6 15 5C12 3 9 3.200 7.500 5C7 -2 4 -8 0 -10Z", l.o(0xe88640)); trace("M0 -10C-4 -8 -7 -2 -7.500 5C-5 3 -2 3 0 5Z", l.c(0xffe6c4)); ligne(0.0, -10.0, 0.0, -12.4, 0.8, l.o(0x59606e));
+                crate::visiteurs::toile(l, false);
             });
         }
+        (Pose::Retourne, false) => {
+            // D'abord il gonfle, puis il claque à l'envers.
+            let c = mains[1] + vec2(6.0, -17.0);
+            ligne(mains[0].x, mains[0].y + 1.0, c.x, c.y, 0.8, l.o(0x59606e));
+            avec(en(c.x, c.y) * rot(0.5 + (t * 11.0).sin() * 0.12) * ech(1.0, 1.0 + (t * 23.0).sin() * 0.05) * en(0.0, if m.depuis > 0.5 { 8.0 } else { 0.0 }), || crate::visiteurs::toile(l, m.depuis > 0.5));
+        }
+        (Pose::Evente, true) => {
+            avec(en(g.x + 0.6, g.y - 0.6) * rot(0.35 + (t * 9.0).sin() * 0.4), || { for i in 0..7 { let a = -2.5 + i as f32 * 0.31; let u = |a: f32| vec2(a.cos(), a.sin()) * 8.0; poly(&[vec2(0.0, 0.0), u(a), u(a + 0.31)], l.c(if i % 2 == 0 { 0xe8604c } else { 0xfff3de })); } rond(0.0, 0.0, 0.8, bois); });
+            // Le seau cache ses pieds.
+            avec(en(10.4, -7.0), || { trace("M-6 -0.400L6 -0.400L4.800 7L-4.800 7Z", l.c(0xb8c4d4)); trace("M1.600 -0.400L6 -0.400L4.800 7L1.400 7Z", l.o(0x98a6ba)); ovale(0.0, -0.4, 6.0, 1.3, l.c(0x8cd0e8)); for x in [-1.8, 1.4] { trait_(vec2(x, -3.6), vec2(x, -0.4), 3.2, l.c(PANT)); } ovale((t * 2.0).sin(), 0.0, 3.4, 0.5, alpha(WHITE, 0.6)); });
+        }
+        (Pose::Pelle, true) => {
+            let k = g + vec2(6.6, 7.4); trait_(mains[0] + vec2(-2.4, -2.0), k, 1.2, bois);
+            avec(en(k.x + 1.0, k.y + 0.4) * rot(0.3), || arrondi(-1.6, -3.4, 4.6, 6.4, 1.0, l.o(0x8a94a4)));
+            // Ce qu'il pousse devant lui.
+            for (x, y, r) in [(5.0, 0.0, 4.0), (9.0, 1.0, 3.2), (6.6, -2.8, 2.8), (12.0, 2.0, 2.0)] { rond(k.x + x, (k.y + y).min(-r * 0.4) + (t * 9.0 + x).sin() * 0.3, r, l.c(if x > 8.0 { 0xeaf2fb } else { 0xfbfdff })); }
+        }
+        (Pose::Enneige, true) => { let c = l.c(0xfbfdff); for (x, y, r) in [(-3.0, -15.6, 3.0), (0.4, -17.2, 3.6), (3.8, -15.6, 3.0), (-4.6, 0.0, 2.6), (4.8, 0.2, 2.6)] { rond(ep.x + x, ep.y + y, r, c); } for i in 0..7 { rond(-12.0 + i as f32 * 4.0, -1.6 - (i as f32 * 0.52).sin() * 4.0, 4.2, c); } }
         (Pose::Longuevue, false) => { trait_(ep + vec2(4.4, -6.6), ep + vec2(9.4, -7.8), 2.4, l.c(0xd8a85c)); trait_(ep + vec2(9.0, -7.7), ep + vec2(14.4, -9.0), 3.2, l.c(0xb8803c)); trait_(ep + vec2(14.2, -9.0), ep + vec2(14.8, -9.1), 3.9, l.c(0xf0cc7c)); }
         _ => {}
     }

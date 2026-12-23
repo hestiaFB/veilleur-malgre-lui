@@ -46,6 +46,61 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
     }
 }
 
+// ------------------------------------------------------------------- Chocs
+/// Le décalage de l'image et son zoom pendant un choc : fort d'abord, puis il s'éteint.
+pub fn tremblement(m: &Monde) -> (Vec2, f32) {
+    let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2), _ => 0.0 }).fold(0.0, f32::max);
+    (vec2((m.t * 43.0).sin(), (m.t * 57.0 + 1.0).sin() * 0.8) * f, 1.0 + 0.009 * f)
+}
+/// Un conteneur du cargo, centré.
+pub fn conteneur(l: &Lumiere, c: u32) { arrondi(-6.0, -5.5, 12.0, 11.0, 0.4, l.c(c)); rect(2.0, -5.5, 4.0, 11.0, l.o(c)); for x in [-4.2, -2.2, -0.2, 3.6] { ligne(x, -4.2, x, 4.2, 0.5, alpha(l.o(0x3a3448), 0.35)); } }
+/// Quand le cargo touche : la roche éclate, la mer gicle, et ses conteneurs continuent sans lui.
+fn echouage(l: &Lumiere, q: f32) {
+    let (x, y) = (124.0, 216.0);
+    if q < 1.6 {
+        let f = 1.0 - q / 1.6;
+        for i in 0..30 { let k = (q / (0.9 + hasard(i) * 0.7)).min(1.0); let a = -0.5 - hasard(i + 9) * 2.2; let d = lisse(k * 0.7 + 0.15) * (16.0 + hasard(i + 3) * 44.0); let r = 4.0 + 10.0 * k; rond(x + a.cos() * d, y - 2.0 + a.sin() * d * 0.6, r, alpha(mix(l.c(0xf6ead6), l.o(0xcdb8a4), hasard(i + 5)), 0.85 * f * (1.0 - k * 0.6))); }
+        for i in 0..40 { let k = q / (0.8 + hasard(i + 50) * 0.7); if k > 1.0 { continue; } let v = (hasard(i + 60) - 0.7) * 110.0; let h = 40.0 + hasard(i + 70) * 56.0; ovale(x - 14.0 + v * k, 228.0 - 4.0 * k * (1.0 - k) * h, 1.8 - k, 2.6 - k, alpha(l.c(0xf0fbff), 1.0 - k * k)); }
+        for i in 0..16 { let k = q / (0.8 + hasard(i + 80) * 0.6); if k > 1.0 { continue; } let v = 10.0 + hasard(i + 90) * 95.0; let h = 22.0 + hasard(i + 100) * 50.0; let e = 1.6 + hasard(i + 110) * 3.0; avec(en(x + v * k, 208.0 - 4.0 * k * (1.0 - k) * h) * rot(k * 9.0 + i as f32), || { poly(&[vec2(-e, -e * 0.6), vec2(e * 0.4, -e), vec2(e, e * 0.3), vec2(-e * 0.3, e)], if i % 2 == 0 { l.c(0xe3cba4) } else { l.o(0xae9288) }); }); }
+    }
+    // (départ, arrivée, durée, hauteur, angle final, couleur). Le dernier va jusqu'au pied du phare.
+    for (i, (a, b, d, h, r, c)) in [(vec2(76.0, 188.0), vec2(148.0, 200.0), 0.85, 30.0, 6.4, 0xf0c05c), (vec2(50.0, 188.0), vec2(178.0, 200.0), 1.0, 46.0, -6.1, 0x7fae82), (vec2(108.0, 199.0), vec2(279.0, 199.0), 1.15, 52.0, 12.9, 0xe0705c)].into_iter().enumerate() {
+        let k = (q / d).min(1.0);
+        let p = a.lerp(b, k) - vec2(0.0, 4.0 * k * (1.0 - k) * h);
+        // Un petit rebond avant de rester là.
+        let s = ((q - d) / 0.3).clamp(0.0, 1.0);
+        if k >= 1.0 { ovale(p.x, 205.0, 8.0, 1.4, alpha(l.o(0x4c5040), 0.4)); }
+        avec(en(p.x - if i == 2 { 5.0 * s } else { 0.0 }, p.y - (s * 3.1416).sin() * 4.0) * rot(r * k), || conteneur(l, c));
+        if k >= 1.0 && q - d < 0.6 { let k = (q - d) / 0.6; for j in 0..9 { let e = hasard(j + i as i32 * 11) - 0.5; rond(p.x + e * 40.0 * k, 205.0 - 8.0 * k * hasard(j + 40), 2.0 + 4.0 * k, alpha(l.c(0xf0e4cc), 0.75 * (1.0 - k))); } }
+    }
+}
+/// Le toit du phare se vide d'un coup sur le gardien.
+fn avalanche(l: &Lumiere, t: f32) {
+    for i in 0..60 {
+        let k = (t - hasard(i) * 0.3) / 0.5;
+        if !(0.0..1.0).contains(&k) { continue; }
+        let x = PHARE_X - 4.0 + (hasard(i + 20) - 0.5) * 16.0;
+        rond(x + (284.0 - x + (hasard(i + 40) - 0.5) * 20.0) * k, 66.0 + 134.0 * k * k, 2.0 + hasard(i + 60) * 3.4, l.c(if i % 3 == 0 { 0xe4edf8 } else { 0xfbfdff }));
+    }
+    let k = (t - 0.45) / 1.0;
+    if (0.0..1.0).contains(&k) { for i in 0..44 { let d = (hasard(i) - 0.62) * 2.0; let r = (4.0 + hasard(i + 7) * 7.0) * (0.5 + k); rond(280.0 + d * 62.0 * lisse(k * 0.8 + 0.2), 203.0 - r * 0.4 - hasard(i + 14) * 26.0 * (k * 3.1416).sin(), r, alpha(l.c(0xfbfdff), 0.92 * (1.0 - k * k))); } }
+}
+
+/// Quelqu'un, là-bas, en ciré et chapeau. Ou presque.
+pub fn silhouette(m: &Monde, l: &Lumiere) {
+    let Some((_, t, d)) = m.effets.iter().find(|e| e.0 == Effet::Silhouette) else { return };
+    let f = lisse(t / 1.2) * lisse((d - t) / 0.7);
+    let b = mix(l.ciel[4], l.c(0xdfe2e6), 0.5);
+    for i in 0..26 { let a = i as f32 * 0.8 + m.t * 0.12; let r = 12.0 + hasard(i) * 9.0; let p = vec2(271.0 + (a.cos()) * 17.0 * hasard(i + 20), 180.0 + (hasard(i + 40) - 0.5) * 42.0 + a.sin() * 2.0); ovale(p.x, p.y, r, r * 0.8, alpha(b, 0.34 * f)); }
+    let c = alpha(mix(b, l.o(0x4c5468), 0.62), f);
+    avec(en(271.0, 205.0) * rot((m.t * 0.7).sin() * 0.01), || {
+        for x in [-3.4, 3.4] { ligne(x, -14.0, x, 0.0, 4.6, c); }
+        trace("M-8 -10L-7.500 -26C-7 -30 -3 -31.500 0 -31.500C3 -31.500 7 -30 7.500 -26L8 -10Z", c);
+        rond(0.0, -36.0, 5.0, c); trace("M-9.500 -38.500L-5 -39.500L-4 -45L4 -45L5 -39.500L9.500 -38.500L9.500 -37L-9.500 -37Z", c);
+    });
+    for i in 0..5 { let x = 271.0 + (m.t * 0.3 + i as f32 * 1.7).sin() * 14.0; ovale(x, 172.0 + i as f32 * 8.0, 20.0, 4.0, alpha(b, 0.3 * f)); }
+}
+
 // ------------------------------------------------------------------- Baignoire
 /// 0 = mer pleine, 1 = mer vide.
 pub fn vidange(m: &Monde) -> f32 {
@@ -126,6 +181,8 @@ pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
             for i in 0..34 { let k = i as f32 / 33.0; rond(-112.0 + k * 216.0, 13.0 + (i as f32 * 2.0 + t * 4.0).sin() * 1.6, 2.0 + (k * 3.14).sin() * 4.6, l.c(0xffffff)); }
         });
     }
+    if let Some(k) = m.effet(Effet::Echouage) { echouage(l, k); }
+    if let Some(k) = m.effet(Effet::Avalanche) { avalanche(l, k); }
     if let Some(k) = m.effet(Effet::Disco) { disco(m, l, k); }
     if m.phare.panne == Some(Panne::Ecroule) && m.phare.depuis < 2.6 {
         // La poussière monte du pied et avale tout, puis retombe.

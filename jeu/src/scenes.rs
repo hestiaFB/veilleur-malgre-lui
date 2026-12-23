@@ -26,6 +26,8 @@ pub enum Pose {
     Mouais,
     /// Ce qui lui tombe dessus.
     Surprise, Eternue, Trempe, Carbonise, Sonne, Plante, Vole, Suspendu,
+    /// La vraie météo : il s'évente les pieds dans un seau, son parapluie se retourne, il pousse la neige, il la reçoit.
+    Evente, Retourne, Pelle, Enneige,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -36,6 +38,10 @@ pub enum Objet {
     Meteore, Casserole, PhareNeuf, Damier, Linge, Buche, Crepe,
     /// Le toit du phare, quand quelqu'un l'emporte.
     Toit,
+    /// Le cargo qui s'échoue sur l'île. L'effet Echouage le fait monter sur les rochers.
+    Cargo,
+    /// Le parapluie emporté par le vent, l'œuf et la pierre brûlante, le bonhomme de neige qui se monte tout seul en cinq secondes.
+    ParapluieVole, Oeuf, Pierre, Bonhomme,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -75,6 +81,14 @@ pub enum Effet {
     Chantier,
     /// Le phare décolle et ne revient pas.
     Depart,
+    /// Toute l'image tremble.
+    Secousse,
+    /// Le cargo percute l'île : tremblement, rochers qui sautent, conteneurs qui volent. Le dernier touche le phare après 1,15 s.
+    Echouage,
+    /// La neige du toit du phare lui tombe dessus.
+    Avalanche,
+    /// Dans la brume, l'ardoise et la mouette ont l'air de quelqu'un.
+    Silhouette,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
@@ -83,7 +97,7 @@ pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule }
 
 /// Ce qu'il peut porter dans les bras en marchant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Charge { Bois, Seau, Linge, Poisson, Damier }
+pub enum Charge { Bois, Seau, Linge, Poisson, Damier, Lanterne }
 
 /// Ce qui recouvre les vitres.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -110,7 +124,13 @@ pub enum Role {
 
 /// Le temps qui rend une carte plus probable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Ciel { Orage, Vent, Neige, Brume }
+pub enum Ciel { Orage, Vent, Neige, Brume,
+    /// Assez de neige par terre pour la pelleter.
+    NeigeAuSol,
+    PluieEtVent,
+    /// 30 °C ou plus dehors.
+    Chaud,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Decor { Tente, Feu }
@@ -122,6 +142,10 @@ pub enum Cote { Gauche, Droite }
 pub enum Etape {
     /// Le héros marche jusqu'à un lieu (il prend l'escalier du phare s'il le faut).
     Marcher(Lieu),
+    /// Il marche jusqu'à un lieu en poussant la neige : le sol reste dégagé derrière lui.
+    Deneiger(Lieu),
+    /// La neige recouvre ce qu'il a dégagé.
+    Reneiger,
     /// La même chose, au trot.
     Trotter(Lieu),
     /// Prend une pose pendant N secondes. La pose est gardée jusqu'à la suivante.
@@ -206,6 +230,9 @@ pub struct Scene {
     /// Quatre fois plus de chances par ce temps-là. Elle reste possible par les autres.
     #[serde(default)]
     pub aime: Option<Ciel>,
+    /// Seulement par ce temps-là, observé pour de vrai. Choisie au menu, elle l'apporte avec elle.
+    #[serde(default)]
+    pub seulement: Option<Ciel>,
     /// Vrai : elle se tait pendant une vigilance orange ou rouge.
     #[serde(default)]
     pub prudente: bool,

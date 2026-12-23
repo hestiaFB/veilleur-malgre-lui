@@ -64,10 +64,12 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     garde_corps(m, l);
     camp(m, l);
     halo_feu(m, l);
+    for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     if !m.heros.haut { heros::dessiner(m, l); }
     feu(m, l);
-    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    effets::silhouette(m, l);
     plantes(m, l);
     brume_devant(m, l, v);
     eclats(m, l);

@@ -13,7 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_added_domain, async_track_state_change_event
 from homeassistant.util import dt as dt_util
-from homeassistant.util.unit_conversion import SpeedConverter
+from homeassistant.util.unit_conversion import SpeedConverter, TemperatureConverter
 
 from .const import DOMAIN, PLACE, SIGNAL_SETTINGS, WEATHER_ENTITY
 
@@ -32,11 +32,13 @@ CONDITIONS = {
 }
 # The clouds measured only refine these: under rain or snow the sky stays covered.
 DRY = ("sunny", "clear-night", "partlycloudy", "cloudy")
-CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0}
+CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0, "chaleur": 0}
+# From here on, in °C, he suffers. A step, not a scale: the card hears nothing of each tenth of a degree.
+HOT = 30
 
 
-def air(condition, *, cover=None, wind=None, gust=None, rain=None, storm=False, alert=False) -> dict:
-    """The island's air. `cover` in %, `wind` and `gust` in km/h, `rain` in mm/h; None when unknown."""
+def air(condition, *, cover=None, wind=None, gust=None, rain=None, temperature=None, storm=False, alert=False) -> dict:
+    """The island's air. `cover` in %, `wind` and `gust` in km/h, `rain` in mm/h, `temperature` in °C; None when unknown."""
     a = {**CALM, **CONDITIONS.get(condition, {})}
     if condition in DRY and cover is not None:
         a["nuages"] = cover / 100
@@ -46,6 +48,7 @@ def air(condition, *, cover=None, wind=None, gust=None, rain=None, storm=False, 
         a["pluie"] = max(a["pluie"], min(1.8, .4 + rain / 6))
     if storm:
         a["orage"], a["nuages"] = 1, max(a["nuages"], .9)
+    a["chaleur"] = int(temperature is not None and temperature >= HOT)
     # Orange or red vigilance: no joke about the danger.
     a["prudence"] = int(alert)
     return {k: round(v, 2) for k, v in a.items()}
@@ -77,6 +80,13 @@ def _speed(value, unit):
     return SpeedConverter.convert(value, unit, "km/h")
 
 
+def _celsius(value, unit):
+    value = _finite(value)
+    if value is None or unit not in TemperatureConverter.VALID_UNITS:
+        return value
+    return TemperatureConverter.convert(value, unit, "°C")
+
+
 def _source(hass, options, place=None):
     """Where the weather comes from: (« hestia », a place), (« entity », a weather entity) or None."""
     if found := places(hass):
@@ -97,12 +107,20 @@ def _from_hestia(hass, link, entry_id):
         return (state.state, state.attributes.get("unit_of_measurement")) if state else (None, None)
 
     wind, gust = _speed(*measured("wind_speed")), _speed(*measured("wind_gust"))
-    if wind is None and gust is None:
-        # No anemometer: the wind the forecast gives for the hour under way.
+    # A thermometer in the sun reads too high: Hestia Weather then says the value to trust instead.
+    trust = link.station_trust(entry_id) if hasattr(link, "station_trust") else None
+    temperature = _finite(((trust or {}).get("temperature") or {}).get("value"))
+    if temperature is None:
+        temperature = _celsius(*measured("temperature"))
+    if (wind is None and gust is None) or temperature is None:
+        # No anemometer or no thermometer: what the forecast gives for the hour under way.
         now = dt_util.utcnow()
         hour = next((h for h in link.hourly(entry_id)
                      if (at := dt_util.parse_datetime(h["time"])) and 0 <= (now - at).total_seconds() < 3600), {})
-        wind, gust = hour.get("wind_speed"), hour.get("wind_gust")
+        if wind is None and gust is None:
+            wind, gust = hour.get("wind_speed"), hour.get("wind_gust")
+        if temperature is None:
+            temperature = _finite(hour.get("temperature"))
     rate, unit = measured("rain_rate")
     rate = _finite(rate)
     if rate is not None and unit == "in/h":
@@ -110,7 +128,7 @@ def _from_hestia(hass, link, entry_id):
     vigilance = er.async_get(hass).async_get_entity_id("sensor", WEATHER, f"{entry_id}_vigilance")
     vigilance = hass.states.get(vigilance) if vigilance else None
     return sky.get("condition"), air(
-        sky.get("condition"), cover=sky.get("cloud_coverage"), wind=wind, gust=gust, rain=rate,
+        sky.get("condition"), cover=sky.get("cloud_coverage"), wind=wind, gust=gust, rain=rate, temperature=temperature,
         storm=bool((link.lightning(entry_id) or {}).get("near")),
         alert=vigilance is not None and vigilance.state in ("orange", "rouge"))
 
@@ -127,7 +145,8 @@ def read(hass, options, place=None) -> dict:
     state = hass.states.get(target)
     a, unit = state.attributes, state.attributes.get("wind_speed_unit")
     return {"air": air(state.state, cover=_finite(a.get("cloud_coverage")), wind=_speed(a.get("wind_speed"), unit),
-                       gust=_speed(a.get("wind_gust_speed"), unit)),
+                       gust=_speed(a.get("wind_gust_speed"), unit),
+                       temperature=_celsius(a.get("temperature"), a.get("temperature_unit"))),
             "source": {"kind": kind, "name": state.name, "condition": state.state if state.state in CONDITIONS else None}}
 
 

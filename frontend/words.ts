@@ -103,6 +103,11 @@ export const EN:Record<string,string>={
  "À l'envers":"Upside down",
  "La démission":"The resignation",
  "Droit sur le phare":"Straight at the lighthouse",
+ "Déneiger le chemin":"Clearing the path",
+ "Le parapluie retourné":"The umbrella inside out",
+ "Trop chaud":"Too hot",
+ "Perdu dans la brume":"Lost in the fog",
+ "Le bonhomme de neige":"The snowman",
 };
 export const DE:Record<string,string>={
  "ciel dégagé":"klarer Himmel",
@@ -208,4 +213,9 @@ export const DE:Record<string,string>={
  "À l'envers":"Kopfüber",
  "La démission":"Die Kündigung",
  "Droit sur le phare":"Direkt auf den Leuchtturm zu",
+ "Déneiger le chemin":"Den Weg freischaufeln",
+ "Le parapluie retourné":"Der umgeklappte Regenschirm",
+ "Trop chaud":"Zu heiß",
+ "Perdu dans la brume":"Verloren im Nebel",
+ "Le bonhomme de neige":"Der Schneemann",
 };

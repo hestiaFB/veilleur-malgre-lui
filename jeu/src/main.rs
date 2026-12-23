@@ -32,7 +32,7 @@ const AIDE: &str = "Veilleur malgré lui
   --date 12-25        force la date (mois-jour)
   --meteo clair|nuages|pluie
   --lieu 48.85,2.35   le lieu, pour le lever et le coucher du soleil (latitude,longitude)
-  --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, duree
+  --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, chaleur, duree
   --recommencer       oublie ce qui a été vu, et reprend à l'arrivée du gardien
   --capture F.png --apres S   enregistre une image après S secondes simulées
   --capture F.png --pas S     enregistre une image toutes les S secondes, jusqu'à la fin de la carte
@@ -123,8 +123,10 @@ async fn jeu(o: Options) {
     let atelier = dessin::Atelier::new();
     let peindre = |m: &Monde| {
         let v = dessin::cadrer(screen_width(), screen_height());
+        // Un choc fait trembler le plan. Le léger zoom cache les bords pendant ce temps.
+        let (d, z) = effets::tremblement(m);
         // Le haut de l'image est en haut de l'écran : zoom vertical positif avec macroquad 0.4.
-        set_camera(&Camera2D { target: vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0), zoom: vec2(2.0 / (v.x1 - v.x0), 2.0 / (v.y1 - v.y0)), ..Default::default() });
+        set_camera(&Camera2D { target: vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0) + d, zoom: vec2(2.0 / (v.x1 - v.x0), 2.0 / (v.y1 - v.y0)) * z, ..Default::default() });
         dessin::tout(m, &atelier, &v);
         set_default_camera();
         v

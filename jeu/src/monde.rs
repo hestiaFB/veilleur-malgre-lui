@@ -9,6 +9,8 @@ pub const PHARE_X: f32 = 304.0;
 pub const GALERIE_Y: f32 = 92.0;
 /// Le perchoir de la mouette, en haut de l'ardoise.
 pub const PERCHOIR: (f32, f32) = (271.0, 167.0);
+/// Ce qui reste sur l'île d'une saynète à l'autre, jusqu'au fondu.
+pub const RESTENT: [Objet; 2] = [Objet::Bonhomme, Objet::Pierre];
 pub const FEU_X: f32 = 196.0;
 pub const TENTE_X: f32 = 164.0;
 /// Il traîne les pieds quand tout va bien, et accélère quand il est énervé.
@@ -155,6 +157,12 @@ pub struct Monde {
     pub echarpe: bool,
     /// Heure imposée le temps d'une saynète de nuit choisie au menu en plein jour.
     pub heure_forcee: Option<f32>,
+    /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
+    temps_force: Option<(Air, f32)>,
+    /// Ce qu'il a dégagé à la pelle, d'un x à l'autre, et à quel point (1 = le sol est nu).
+    /// La neige du toit du phare est déjà tombée.
+    pub toit_nu: bool,
+    pub degage: Option<(f32, f32, f32)>, recouvre: bool,
     pub effets: Vec<(Effet, f32, f32)>,
     pub sauvegarde: Sauvegarde,
     pub phare: Phare,
@@ -181,7 +189,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, heure_forcee: None, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, heure_forcee: None, temps_force: None, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -224,6 +232,7 @@ impl Monde {
     }
     /// Le temps à rejoindre : celui de la scénette, le vrai si on le connaît, ou la tempête d'une carte.
     fn air_voulu(&self) -> Air {
+        if let Some((a, _)) = self.temps_force { return a; }
         let a = self.ambiance.map_or_else(|| Air::de(self.meteo), |a| a.air);
         if self.effet(Effet::Tempete).is_some() { return Air { orage: a.orage, neige: a.neige, ..air::TEMPETE }; }
         if self.effet(Effet::Eclaircie).is_some() { return Air { pluie: 0.0, grele: 0.0, orage: 0.0, ..a }; }
@@ -239,8 +248,10 @@ impl Monde {
     pub fn gris(&self) -> f32 { self.air.gris() }
     /// Le temps qu'aime une carte.
     fn fait(&self, c: Ciel) -> bool {
+        if c == Ciel::NeigeAuSol { return self.neige_au_sol() > 0.6; }
         let Some(a) = &self.ambiance else { return false };
-        match c { Ciel::Orage => a.air.orage > 0.3, Ciel::Vent => a.air.vent > 0.5, Ciel::Neige => a.air.neige > 0.1, Ciel::Brume => a.air.brume > 0.4 }
+        match c { Ciel::Orage => a.air.orage > 0.3, Ciel::Vent => a.air.vent > 0.5, Ciel::Neige => a.air.neige > 0.1, Ciel::Brume => a.air.brume > 0.4,
+            Ciel::PluieEtVent => a.air.pluie > 0.2 && a.air.vent > 0.35, Ciel::Chaud => a.air.chaleur > 0.5, Ciel::NeigeAuSol => unreachable!() }
     }
     fn poids(&self, i: usize) -> u32 { let s = &self.scenes[i]; s.poids * if s.aime.is_some_and(|c| self.fait(c)) { 4 } else { 1 } }
     /// Depuis combien de temps la bulle est affichée.
@@ -251,8 +262,8 @@ impl Monde {
 
     /// Remet tout en place entre deux saynètes.
     fn ranger(&mut self) {
-        // La mouette reste, et rentre sur son tableau.
-        self.objets.retain(|o, _| *o == Objet::Goeland);
+        // La mouette reste, et rentre sur son tableau. Le bonhomme de neige et la pierre aussi, jusqu'au fondu.
+        self.objets.retain(|o, _| *o == Objet::Goeland || RESTENT.contains(o));
         {
             let g = self.objets.entry(Objet::Goeland).or_insert(Acteur::en(PERCHOIR.0, PERCHOIR.1));
             g.sous = None; (g.tx, g.ty) = PERCHOIR; g.v = 85.0;
@@ -275,6 +286,8 @@ impl Monde {
         (s.moments.is_empty() || s.moments.contains(&self.temps.moment()))
             && (s.dates.is_empty() || s.dates.iter().any(|p| dans_periode(self.temps.md(), *p)))
             && s.pluie.map_or(true, |p| p == self.pluie())
+            && s.seulement.map_or(true, |c| self.fait(c))
+            && !(s.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && self.objets.contains_key(&Objet::Bonhomme))
             && !(s.prudente && self.ambiance.is_some_and(|a| a.prudence))
     }
 
@@ -333,6 +346,8 @@ impl Monde {
         self.phare = Phare::neuf();
         self.casses.clear();
         self.heure_forcee = None;
+        (self.degage, self.recouvre, self.toit_nu) = (None, false, false);
+        if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
         (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
         self.heros.y = sol(self.heros.x);
         self.courante = None;
@@ -460,6 +475,12 @@ impl Monde {
     fn autour(&mut self, i: usize) {
         self.lever_de_rideau(Some(i));
         if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
+        if let Some(c) = self.scenes[i].seulement {
+            let a = Air::pour(c);
+            self.temps_force = Some((a, self.blanc));
+            (self.meteo, self.air) = (a.meteo(), a);
+            if a.neige > 0.0 { self.blanc = 1.0; }
+        }
         let m = &self.scenes[i].moments;
         if !m.is_empty() && !m.contains(&self.temps.moment()) {
             self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
@@ -590,9 +611,11 @@ impl Monde {
             }
         }
         let porteurs = self.objets.clone();
-        for a in self.objets.values_mut() {
+        // Le crabe porte l'œuf sur son dos, et la mouette le parapluie au-dessus d'elle.
+        let dessus = [Objet::Oeuf, Objet::ParapluieVole];
+        for (o, a) in self.objets.iter_mut() {
             if let Some(p) = a.sous.and_then(|s| porteurs.get(&s)) {
-                a.x = p.x; a.y = p.y + 12.0; a.tx = a.x; a.ty = a.y;
+                a.x = p.x; a.y = p.y + if dessus.contains(&o) { -6.0 } else { 12.0 }; a.tx = a.x; a.ty = a.y;
             }
         }
         if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
@@ -608,7 +631,7 @@ impl Monde {
         if self.calme() {
             self.reste -= dt;
             // L'ennui n'attend pas la fin de ce qu'il fait. Seulement qu'il soit redescendu du phare.
-            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.len() <= 1 && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
+            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
             if self.reste <= 0.0 && libre && !self.programme.is_empty() {
                 let avant = &self.etapes[..self.etape.min(self.etapes.len())];
                 let mut suite: Vec<Etape> = avant.iter().rev().find(|e| matches!(e, Etape::Marcher(_))).cloned().into_iter().collect();
@@ -631,6 +654,7 @@ impl Monde {
         let but = self.air_voulu();
         self.air.vers(&but, dt, if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() { 1.0 } else { 8.0 });
         self.blanc = (self.blanc + dt * if self.air.neige > 0.05 { self.air.neige / 90.0 } else { -1.0 / 600.0 }).clamp(0.0, 1.0);
+        if self.recouvre { if let Some(d) = &mut self.degage { d.2 -= dt / 0.5; if d.2 <= 0.0 { (self.degage, self.recouvre) = (None, false); } } }
         self.souffle += dt * (0.16 + 0.39 * self.air.vent);
         self.houle += dt * (1.0 + 1.6 * self.air.vent);
         self.eclair.0 += dt;
@@ -646,6 +670,18 @@ impl Monde {
         let c = self.chrono;
         match e {
             Etape::Marcher(l) => return self.marcher(l, dt, false),
+            Etape::Deneiger(l) => {
+                let (x, h) = (lieu(l).0, &mut self.heros);
+                let (a, b, _) = self.degage.unwrap_or((h.x, h.x, 1.0));
+                h.pose = Pose::Pelle;
+                h.gauche = x < h.x;
+                let pas = (x - h.x).clamp(-17.0 * dt, 17.0 * dt);
+                h.x += pas; h.chemin += pas.abs(); h.y = sol(h.x);
+                let devant = h.x + pas.signum() * 9.0;
+                (self.degage, self.recouvre) = (Some((a.min(devant), b.max(devant), 1.0)), false);
+                return (x - h.x).abs() < 0.01;
+            }
+            Etape::Reneiger => self.recouvre = true,
             Etape::Trotter(l) => return self.marcher(l, dt, true),
             Etape::Pose(p, s) => { self.heros.pose = p; return c >= s; }
             Etape::Penser(i, s) => { self.bulle = Some((None, i)); return c >= s; }
@@ -675,7 +711,7 @@ impl Monde {
                 return vers(&mut h.x, &mut h.y, x, y, v * dt) || c > 60.0;
             }
             Etape::Plouf(x, y) => if debut { self.ploufs.push((x, y, 0.0)); },
-            Etape::Effet(f, s) => self.effets.push((f, 0.0, s)),
+            Etape::Effet(f, s) => { self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
             Etape::Casser(p) => self.casser(p),
             Etape::Salir(k) => { self.phare.salete = k; self.casser(Panne::Vitres); }
             Etape::Reparer(n) => self.reparer(n),
@@ -910,6 +946,30 @@ mod tests {
         assert!(m.scenes.iter().filter(|s| s.role == Role::Panne && m.possible(s)).count() >= 12);
         let foudre = |m: &Monde| m.poids(m.scenes.iter().position(|s| s.nom == "la_foudre").unwrap());
         assert_eq!(foudre(&carte("orage 1", 1)), 4 * foudre(&carte("nuages 0", 1)));
+    }
+
+    /// Un gag de neige, de canicule ou de brume n'attend que son temps ; choisi au menu, il l'apporte et le remporte.
+    #[test]
+    fn les_gags_du_temps() {
+        let noms = ["deneiger", "le_bonhomme_de_neige", "le_parapluie_retourne", "l_oeuf_sur_la_pierre", "perdu_dans_la_brume"];
+        let joue = |t: &str, neige: bool| {
+            let mut m = carte(t, 1);
+            if neige { for _ in 0..3600 { m.avancer(1.0 / 30.0); } }
+            m.temps = temps(12.0, (2, 3), m.meteo);
+            m.objets.clear(); // le bonhomme, s'il l'a déjà fait
+            noms.iter().filter(|n| m.scenes.iter().any(|s| s.nom == **n && m.possible(s))).map(|n| n.to_string()).collect::<Vec<_>>()
+        };
+        assert!(joue("nuages 0.1", false).is_empty());
+        assert_eq!(joue("nuages 0.9\nneige 1", true), ["deneiger", "le_bonhomme_de_neige"]);
+        assert_eq!(joue("nuages 1\npluie 1\nvent 0.9", false), ["le_parapluie_retourne"]);
+        assert_eq!(joue("nuages 0.1\nchaleur 1", false), ["l_oeuf_sur_la_pierre"]);
+        assert_eq!(joue("brume 1", false), ["perdu_dans_la_brume"]);
+        assert!(joue("nuages 0.1\nchaleur 1\nprudence 1", false).is_empty() && joue("nuages 0.9\nneige 1\nprudence 1", true).is_empty());
+        let mut m = carte("nuages 0.1", 1);
+        assert!(m.montrer("deneiger") && m.temps_force.is_some());
+        m.passer();
+        for _ in 0..90 { m.avancer(1.0 / 30.0); }
+        assert!(m.temps_force.is_none());
     }
 
     #[test]

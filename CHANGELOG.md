@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.0.0b3 — Un vrai naufrage, et cinq gags de météo
+
+- **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
+- **Cinq saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
+  - il neige : il déneige son chemin, ou fait un bonhomme de neige ;
+  - pluie et vent : son parapluie se retourne ;
+  - 30 °C ou plus : un œuf cuit sur la pierre ;
+  - brouillard : il salue quelqu'un dans la brume.
+- La température vient de la station de Hestia Weather, corrigée quand le soleil la fausse. Sans station, c'est celle de l'heure en cours. Sans Hestia Weather, celle de l'entité météo.
+- Dans la page du Veilleur, chacune se lance d'un appui, et apporte son temps avec elle.
+
 ## 1.0.0b2 — Un complément de Hestia Weather
 
 - **Le Veilleur n'est plus présenté comme une brique.** C'est un complément visuel de Hestia Weather : sur l'Accueil Hestia-FB, il a une ligne sous « Compléments », et plus de carte à côté des vraies briques.

@@ -209,7 +209,9 @@ pub fn rocher(m: &Monde, l: &Lumiere) {
     bande(109.0, 371.0, 2.0, |x| sol(x) - 4.0 * eb(x), |x| sol(x) + (franc(x) - sol(x)) * eb(x) + 1.0, P::V(200.0, l.c(0xb9bd78), 212.0, l.c(0x86965a)));
     bande(112.0, 368.0, 2.0, |x| sol(x) - 4.0 * eb(x), |x| sol(x) - 1.6 * eb(x) + (x * 0.2).sin() * 0.6, alpha(l.c(0xe0d596), 0.75));
     let b = m.neige_au_sol();
-    if b > 0.0 { bande(112.0, 368.0, 2.0, |x| sol(x) - (4.0 + 0.6 * b) * eb(x), |x| sol(x) - (4.0 - 8.4 * b) * eb(x) + (x * 0.24).sin() * 1.5 * b, alpha(l.c(0xfbfdff), (b * 4.0).min(1.0))); }
+    // Le chemin dégagé à la pelle, avec un petit talus de chaque côté.
+    let nu = |x: f32| m.degage.map_or(0.0, |(a, c, k)| k * lisse((x - a) / 3.0 + 1.0) * lisse((c - x) / 3.0 + 1.0));
+    if b > 0.0 { bande(112.0, 368.0, 2.0, |x| sol(x) - (4.0 + 0.6 * b * (1.0 - nu(x))) * eb(x), |x| sol(x) - (4.0 - 8.4 * b * (1.0 - nu(x))) * eb(x) + (x * 0.24).sin() * 1.5 * b * (1.0 - nu(x)), alpha(l.c(0xfbfdff), (b * 4.0).min(1.0))); }
     // Le sentier usé entre le camp et le phare.
     bande(178.0, 316.0, 3.0, |x| sol(x) - 0.8 + (x * 0.17).sin() * 0.4, |x| sol(x) + 2.4 + (x * 0.23).sin() * 0.7, alpha(l.c(0xe9d3a4), 0.8));
 }
@@ -474,6 +476,10 @@ fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
     for x in [-6.8, -2.4, 2.4, 6.8] { ligne(x, -17.0, x, 0.0, 0.8, l.o(0x59606e)); }
     if p.panne == Some(Panne::Vitres) { salissure(m, l); }
     if !nu { dome(l, p.toit); } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
+    // La neige du toit, tant qu'elle ne lui est pas tombée dessus.
+    if !nu && p.toit == 0 && !m.toit_nu && m.neige_au_sol() > 0.0 {
+        trace("M-10.500 -16C-10 -21.500 -5 -24 -2 -29.500L2 -29.500C5 -24 10 -21.500 10.500 -16C8.500 -14.200 7.500 -17.400 5 -16.600C3 -13.800 1.500 -17.600 -1 -16.800C-3.500 -14 -5 -17.600 -7 -16.400C-8.500 -14.600 -9.500 -15 -10.500 -16Z", alpha(l.c(0xfbfdff), m.neige_au_sol()));
+    }
     if !nu && p.toit == 0 {
         ligne(0.0, -31.0, 0.0, -36.5, 0.6, l.o(0x59606e));
         avec(en(0.0, -34.0) * ech((m.t * 0.35).sin(), 1.0), || { trace("M-4 -0.400L3 -0.400L3 -1.800L6 0L3 1.800L3 0.400L-4 0.400L-5.500 1.600L-5.500 -1.600Z", l.o(0x59606e)); });
