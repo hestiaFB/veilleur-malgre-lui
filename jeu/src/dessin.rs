@@ -5,7 +5,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::{bulles, effets, heros, visiteurs};
+use crate::{bulles, effets, heros, vie, visiteurs};
 use macroquad::prelude::*;
 
 /// Grain de papier et textures, créés une fois.
@@ -44,6 +44,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     effets::arc_en_ciel(m, v);
     effets::etoiles(m, v);
     effets::compte(m);
+    vie::constellation(m);
     annee::ciel_de_fete(m, l);
     lointain(m, l, v);
     mer(m, l, v);
@@ -69,6 +70,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     let zap = m.effet(Effet::Zap).is_some();
     if m.heros.haut && !zap { avec(pivot(m), || heros::dessiner(m, l)); }
     garde_corps(m, l);
+    vie::etabli(m, l);
     camp(m, l);
     verglas(m, l);
     annee::saison(m, l);

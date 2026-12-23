@@ -1,6 +1,6 @@
 # Nouveautés
 
-## 1.0.0b3 — De vraies catastrophes, chaque temps et chaque fête
+## 1.0.0b3 — De vraies catastrophes, chaque temps, chaque fête et une radio
 
 - **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
 - **Toutes les chutes du phare font trembler l'image.** Et sept autres catastrophes sont refaites, pour qu'on comprenne tout de suite pourquoi il tombe :
@@ -39,6 +39,10 @@
   - le changement d'heure : il règle la pendule, et le soleil suit.
 - **Les quatre saisons se voient** : un pin en fleurs au printemps, un parasol en été, un pin roux et des feuilles mortes en automne, des glaçons quand il gèle. Il y a aussi le rhume des foins, la glace qui tombe et le tas de feuilles.
 - **Au loin, on passe selon la saison**, au hasard : une cane et ses petits, une montgolfière, des lucioles, des oies sauvages, un phoque sur son glaçon.
+- **Il se fabrique une radio**, sur un petit établi, au bout de l'île. Elle avance pièce par pièce, d'une scénette à l'autre, et votre appareil s'en souvient. Quand elle marche enfin, il appelle au secours. La mouette répond, une pizza arrive, une soucoupe s'intéresse, un paquebot passe sans s'arrêter… et la radio est à refaire.
+- **Dix moments de sa vie** : il fait un discours, joue à cache-cache avec un crabe, peint la mouette, se bat avec un hamac, reçoit une lettre dans une bouteille, se rate la moustache, construit un phare de sable qui tient mieux que le vrai, montre une constellation qui s'en va, trempe ses pieds au mauvais endroit et fête son anniversaire.
+- **Ses journées ont un rythme** : le café plutôt le matin, la sieste l'après-midi, le journal le soir, et il dort plus souvent la nuit. Parfois, il se lève sans se réveiller. Une panne, elle, le réveille toujours.
+- Une bulle ne cache plus sa tête quand un visiteur parle à côté de lui.
 - La nouvelle lune n'éclaire presque plus le ciel, comme en vrai.
 - La température vient de la station de Hestia Weather, corrigée quand le soleil la fausse. Sans station, c'est celle de l'heure en cours. Sans Hestia Weather, celle de l'entité météo.
 - Dans la page du Veilleur, chacune se lance d'un appui, et apporte son temps, son heure et sa date avec elle.

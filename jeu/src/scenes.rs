@@ -5,7 +5,7 @@ use serde::Deserialize;
 pub enum Moment { Matin, Jour, Soir, Nuit }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Lieu { Quai, Tente, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
+pub enum Lieu { Quai, Etabli, Tente, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Pose {
@@ -41,6 +41,14 @@ pub enum Pose {
     Savonne, Bronze,
     /// Allongé sur sa chaise longue, un cornet de glace à la main.
     Transat,
+    /// Sa vie de tous les jours : il parle à la foule (une mouette), il compte contre le phare, il dort dans le hamac.
+    Discours, CompteMur, Hamac,
+    /// Il lit une lettre, il sourit (une seconde), il la range sous sa casquette.
+    Lettre, Sourit, SousCasquette,
+    /// Il se coupe la moustache, il montre le ciel du doigt, il trempe ses pieds, il souffle sa bougie, il danse, il marche en dormant.
+    Ciseaux, Pointe, BainPieds, Souffle, Danse, Somnambule,
+    /// À l'établi : il soude, puis il appelle au micro.
+    Soude, Appelle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -61,6 +69,10 @@ pub enum Objet {
     OeufPaques(u8), Seau,
     /// La Saint-Valentin, Noël, l'automne, l'été, le changement d'heure.
     TableDeux, Traineau, Renne, Feuilles, Chaise, Boule, Pendule,
+    /// Le hamac, le chevalet de dos, le tableau de face, le miroir, le phare de sable, le petit tentacule, le gâteau.
+    Hamac, Chevalet, Tableau, Miroir, Chateau, PetitTentacule, Gateau,
+    /// La radio : sa voix (invisible, sur l'établi), quand elle s'envole, celle de la mouette, le fil de cuivre, la vis en trop.
+    Poste, PosteVole, Talkie, Fil, Vis,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -69,7 +81,7 @@ pub enum Objet {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Icone {
     Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
-    Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone,
+    Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone, Radio,
     /// Des gros mots de bande dessinée.
     Juron,
 }
@@ -145,6 +157,14 @@ pub enum Effet {
     Lunettes,
     /// Le bouquet final, bien trop près du phare.
     Bouquet,
+    /// Le hamac fait un tour complet.
+    Tonneau,
+    /// Un poisson dans les étoiles (9 s).
+    Constellation,
+    /// La bougie est soufflée.
+    Soufflee,
+    /// La radio saute.
+    PosteSaute,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
@@ -283,6 +303,10 @@ pub enum Etape {
     Envoler,
     /// Il offre l'écharpe à la mouette. Elle la garde jusqu'au fondu.
     Echarpe,
+    /// Il se rate la moustache. Elle reste de travers jusqu'au fondu.
+    Raser,
+    /// Une pièce de plus à la radio. Ou plus de radio du tout.
+    Piece, Demonter,
     /// Il montre son agacement, d'une façon tirée au sort.
     Raler,
 }
@@ -307,6 +331,12 @@ pub struct Scene {
     /// Seulement pendant cette saison.
     #[serde(default)]
     pub saison: Option<Saison>,
+    /// Les moments où elle revient plus souvent : le café le matin, le lit la nuit.
+    #[serde(default)]
+    pub prefere: Vec<Moment>,
+    /// Seulement quand la radio en est là, de 0 à 4.
+    #[serde(default)]
+    pub radio: Option<u8>,
     /// Some(true) : seulement sous la pluie. Some(false) : seulement au sec.
     #[serde(default)]
     pub pluie: Option<bool>,

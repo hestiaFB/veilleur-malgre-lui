@@ -13,6 +13,7 @@ mod plateforme;
 mod sauvegarde;
 mod scenes;
 mod temps;
+mod vie;
 mod visiteurs;
 
 use macroquad::miniquad::conf::{LinuxBackend, Platform};
