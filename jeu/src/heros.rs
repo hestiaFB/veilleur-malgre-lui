@@ -130,9 +130,10 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
     // Près du feu il se réchauffe ; la nuit il reste toujours lisible.
     let mut l = l0.pres((0.16 + 0.55 * feu) * l0.nuit);
     if h.pose == Pose::Carbonise { l = l.teinte(0x221e28, 0.86); }
+    if h.pose == Pose::Electrise { l = if radio(m.depuis) { l.teinte(0x14143a, 0.97) } else { l.teinte(0xfff29a, 0.55) }; }
     let l = &l;
     let sol_ici = h.haut || (112.0..368.0).contains(&h.x);
-    if sol_ici && !matches!(h.pose, Pose::Suspendu | Pose::Vole | Pose::Nage | Pose::Rame | Pose::Dort | Pose::Pompes) && (h.haut || (h.y - sol(h.x)).abs() < 4.0) { ovale(h.x + 1.5, h.y + 0.6, 8.4, 1.5, alpha(l0.o(0x4c5040), 0.42)); }
+    if sol_ici && !matches!(h.pose, Pose::Suspendu | Pose::Vole | Pose::Nage | Pose::Rame | Pose::Dort | Pose::Pompes | Pose::Electrise) && (h.haut || (h.y - sol(h.x)).abs() < 4.0) { ovale(h.x + 1.5, h.y + 0.6, 8.4, 1.5, alpha(l0.o(0x4c5040), 0.42)); }
     let coiffe = if m.objets.contains_key(&Objet::Casquette) { Coiffe::Rien } else if m.temps.noel() { Coiffe::Noel } else { Coiffe::Casquette };
     let f = if h.pose == Pose::Dort { -1.0 } else { f };
     avec(en(h.x, h.y) * ech(f * ECH, ECH), || match h.pose {
@@ -257,6 +258,12 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Eternue => { let q = lisse(k / 0.55); let b = lisse((k - 0.62) / 0.1); c.pente = -0.16 * q + 0.62 * b; c.cou = -0.42 * q + 0.6 * b; c.mains = [balance(-0.2, 0.5), v(4.4, -2.6 + b * 1.6)]; c.epaules = -1.0 * q + b; }
         Pose::Trempe => { c.mains = [v(-4.6, 8.0), v(5.0, 8.2)]; c.cou = 0.18; c.epaules = 0.5; }
         Pose::Carbonise => { c.mains = [v(-3.4, 8.4), v(4.0, 8.4)]; c.pente = 0.0; c.cou = 0.0; }
+        // Bras et jambes en étoile. Il vibre, et décolle un peu.
+        Pose::Electrise => {
+            let (a, b) = ((t * 61.0).sin(), (t * 73.0).sin()); let y = -5.0 * lisse(k / 0.12);
+            c.hanche += v(a * 0.5, y + b * 0.4); c.pieds = [(v(-7.6 + b * 0.7, y + 1.4), 0.5), (v(7.6 + a * 0.7, y + 1.4), -0.5)];
+            c.mains = [v(-9.4, -4.0 + a * 0.9), v(9.4, -4.0 + b * 0.9)]; c.pente = a * 0.03; c.cou = b * 0.07; c.epaules = -1.2;
+        }
         Pose::Sonne => { c.pente = (t * 2.4).sin() * 0.07; c.cou = (t * 2.4 + 0.8).sin() * 0.12; }
         Pose::Adosse => { c.hanche = v(1.5, -10.8); c.pente = -0.2; c.pieds = [(v(4.6, 0.0), 0.0), (v(7.0, 0.0), -0.2)]; c.mains = [v(5.2, 5.6), v(4.0, 4.4)]; c.cou = 0.16; }
         // Le marteau monte lentement et tombe vite.
@@ -333,6 +340,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Surprise => Mine { bouche: Bouche::Moue, sourcil: 0.8, ..BOUGON },
         Pose::Vole | Pose::Suspendu | Pose::Plante => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.5, haut: 0.2, ..BOUGON },
         Pose::Carbonise => Mine { yeux: Yeux::Ronds, sourcil: 0.2, haut: 0.0, ..BOUGON },
+        Pose::Electrise => Mine { yeux: Yeux::Ronds, bouche: Bouche::Crie(0.9), sourcil: -0.4, haut: 1.4, ..BOUGON },
         Pose::Eternue => Mine { yeux: if k < 0.3 { Yeux::Las } else { Yeux::Plisses }, bouche: if k < 0.62 { Bouche::Parle(0.9 * lisse(k / 0.4)) } else { Bouche::Moue }, haut: 0.7 * lisse(k / 0.4), ..BOUGON },
         Pose::Pousse | Pose::Tire => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.3 * lisse(k), ..BOUGON },
         Pose::Marteau | Pose::Hache | Pose::Frotte | Pose::Visse | Pose::Bricole => Mine { bouche: if (t * 0.6).fract() < 0.5 { marmonne } else { Bouche::Moue }, sourcil: 0.7, ..BOUGON },
@@ -363,7 +371,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     let mut c = corps(m, pose, k);
     // Passage en douceur depuis l'attitude précédente.
     let special = |p: Pose| matches!(p, Pose::Cache | Pose::Dort | Pose::Nage | Pose::Vole | Pose::Plante | Pose::Suspendu | Pose::Rame | Pose::Pompes);
-    let duree = if matches!(pose, Pose::Surprise | Pose::CoupDePied | Pose::Lance) { 0.1 } else { 0.24 };
+    let duree = if matches!(pose, Pose::Surprise | Pose::CoupDePied | Pose::Lance | Pose::Electrise) { 0.1 } else { 0.24 };
     if k < duree && !special(pose) && !special(m.heros.avant) { c = corps(m, m.heros.avant, 9.0).vers(c, lisse(k / duree)); }
     let ep = c.hanche + v2(c.pente.sin() * 9.6, -9.6 * c.pente.cos() + c.epaules);
     let mains = [ep + v2(-1.2, 1.0) + c.mains[0], ep + v2(1.0, 1.0) + c.mains[1]];
@@ -381,17 +389,29 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     let mut e = mine(m, pose, k);
     // Tant que le phare est en panne, il reste rouge et marmonne, quoi qu'il fasse.
     let rage = m.enerve();
-    if rage > 0.0 && !matches!(pose, Pose::Surprise | Pose::Carbonise) {
+    if rage > 0.0 && !matches!(pose, Pose::Surprise | Pose::Carbonise | Pose::Electrise) {
         e.rouge = e.rouge.max(0.5 * rage); e.sourcil = e.sourcil.max(0.7 + 0.4 * rage); e.haut = e.haut.min(-0.6);
         if matches!(pose, Pose::Marche | Pose::Trot | Pose::Debout) { e.bouche = if (t * 0.9).fract() < 0.6 { Bouche::Crie(0.15 + 0.4 * ((t * 13.0).sin() * (t * 5.3).sin()).abs()) } else { Bouche::Dents }; }
     }
     let nu = pose == Pose::JetteCap && k > 0.24;
-    avec(en(ct.x, ct.y) * rot(c.cou), || tete(l, f, e, if nu { Coiffe::Rien } else { coiffe }, t));
+    // Après la décharge, sa casquette retombe une seconde plus tard, sur des cheveux qui ne sont plus d'accord.
+    let choc = pose == Pose::Carbonise && m.heros.avant == Pose::Electrise;
+    let dresse = pose == Pose::Electrise || choc;
+    avec(en(ct.x, ct.y) * rot(c.cou), || {
+        if dresse { herisse(l, if choc { 0.8 } else { 1.0 }, t, choc); }
+        tete(l, f, e, if nu || dresse { Coiffe::Rien } else { coiffe }, t);
+    });
+    if dresse {
+        let (y, a) = if choc { let q = (k - 0.75) / 0.35; if q < 0.0 { (26.0, 0.3) } else if q < 1.0 { (26.0 - 20.5 * q * q, 0.3 * (1.0 - q)) } else { (5.5 + ((q - 1.0) * 9.0).sin().abs() * 3.0 * (-(q - 1.0) * 2.4).exp(), 0.12) } }
+            else { (5.0 + 21.0 * lisse(k / 0.3), (t * 9.0).sin() * 0.35) };
+        avec(en(ct.x, ct.y - y) * rot(a), || coiffer(l, coiffe, t));
+    }
     if nu {
         // De sa tête au sol, puis aplatie à coups de talon.
         let q = ((k - 0.24) / 0.2).min(1.0); let p = lisse((k - 0.42) / 0.12);
         avec(en(3.0 + 7.0 * q, -29.0 + 26.4 * q * q + 2.2 * p) * rot(1.8 * q * (1.0 - p)) * ech(1.0 + 0.25 * p, 1.0 - (0.45 + 0.15 * (t * 13.0).sin()) * p), || avec(en(0.0, 3.0), || coiffer(l, coiffe, t)));
     }
+    if pose == Pose::Electrise && radio(k) { squelette(&c, ep, mains, ct, t); }
     humeur(l, pose, ct, t, k);
     if rage > 0.0 && matches!(pose, Pose::Marche | Pose::Trot) { gribouillis(l, ct, t, 0.7); }
     if pose == Pose::Carbonise {
@@ -408,9 +428,53 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         rond(ep.x - 1.4, ep.y + 5.9, 1.6, l.c(PEAU));
     } else { rond(mains[1].x, mains[1].y, 1.6, l.c(PEAU)); }
     objet_tenu(m, l, pose, mains, ep, t, true);
+    if pose == Pose::Electrise && radio(k) { os(ep + v2(1.4, 1.2), mains[1]); main_os(mains[1], 1.0); }
+    if choc {
+        // Il en reste un peu dedans : un petit hoquet électrique.
+        for (n, a) in [0.35, 1.45].into_iter().enumerate() { let q = (k - a) / 0.22; if (0.0..1.0).contains(&q) { for i in 0..3 { let o = v2(ct.x + [-7.0, 8.0, 1.0][(i + n) % 3], ct.y + [2.0, 9.0, -11.0][i]); arc(o, o + v2([-7.0, 7.0, 4.0][(i + n) % 3], -5.0), 1.0, t, i as i32 + 3, 1.0 - q); } } }
+    }
     if m.refuse { let e = ep + (c.hanche - ep) * 0.45; avec(en(e.x + 0.6, e.y) * rot(c.pente), || crate::decor::croix(0.0, 0.0, 4.2, 0.12)); }
     if pose == Pose::Sonne { for i in 0..2 { let a = t * 3.4 + i as f32 * 3.14; eclat(ct.x + a.cos() * 7.5, ct.y - 9.5 + a.sin() * 1.8, 1.9, hex(0xffe07a)); } }
     if pose == Pose::Rame { crate::visiteurs::coque(l, 0.0, 3.0 + (t * 2.0).sin() * 0.6, false); ligne(mains[1].x, mains[1].y, mains[1].x - 9.0, mains[1].y + 13.0, 1.0, l.c(0xd8ac74)); ovale(mains[1].x - 9.5, mains[1].y + 13.6, 1.8, 2.6, l.c(0xe8c08c)); }
+}
+
+/// Sous la décharge on voit au travers, trois fois en une seconde. Pas plus vite : ça fatigue les yeux.
+fn radio(k: f32) -> bool { k > 0.12 && ((k - 0.12) / 0.36).fract() < 0.6 }
+const OS: Color = Color::new(1.0, 0.99, 0.92, 1.0);
+/// Un os : une tige et deux têtes rondes à chaque bout.
+fn os(a: Vec2, b: Vec2) {
+    let u = (b - a).normalize_or_zero(); let n = vec2(-u.y, u.x) * 0.75;
+    trait_(a, b, 1.1, OS); for p in [a, b] { rond(p.x + n.x, p.y + n.y, 0.95, OS); rond(p.x - n.x, p.y - n.y, 0.95, OS); }
+}
+fn main_os(p: Vec2, s: f32) { for i in 0..4 { let a = -0.9 + i as f32 * 0.55; let u = vec2(a.cos() * s, a.sin()); trait_(p, p + u * 3.4, 0.7, OS); } }
+/// Les os du gardien. Même en dessous, il a une moustache.
+fn squelette(c: &Corps, ep: Vec2, mains: [Vec2; 2], ct: Vec2, t: f32) {
+    let h = c.hanche; let milieu = |k: f32| ep.lerp(h, k) + vec2(0.4, 0.0);
+    for i in 0..7 { let p = milieu(i as f32 / 6.0); ovale(p.x, p.y, 1.1, 0.75, OS); }
+    for i in 0..4 { let p = milieu(0.12 + i as f32 * 0.17); let r = 3.7 - i as f32 * 0.35; courbe(p + vec2(-r, 1.3), p + vec2(0.0, -1.5), p + vec2(r, 1.3), 0.85, 0.85, OS); }
+    poly(&[h + vec2(-3.4, -1.0), h + vec2(3.8, -1.0), h + vec2(1.9, 1.7), h + vec2(-1.5, 1.7)], OS);
+    os(ep + vec2(-1.6, 1.0), mains[0]); main_os(mains[0], -1.0);
+    for (i, (p, _)) in c.pieds.iter().enumerate() { let a = h + vec2(if i == 0 { -1.6 } else { 2.0 }, 1.0); let p = *p + vec2(0.0, -2.0); let g = a.lerp(p, 0.5) + vec2(if i == 0 { -0.8 } else { 0.8 }, 0.0); os(a, g); os(g, p); trait_(p + vec2(0.0, 1.4), p + vec2(if i == 0 { -3.2 } else { 3.2 }, 2.4), 1.2, OS); }
+    // Le crâne, un peu trop grand : c'est lui qu'on regarde.
+    let n = hex(0x14143a);
+    avec(en(ct.x + 0.6, ct.y) * rot(c.cou), || {
+        rond(0.0, -0.9, 5.5, OS); arrondi(-3.0, 2.4, 6.6, 4.4, 1.4, OS);
+        for x in [-1.7, 2.5] { rond(x, -0.7, 1.75, n); rond(x + (t * 50.0).sin() * 0.3, -0.7, 0.55, OS); }
+        poly(&[vec2(0.4, 0.8), vec2(1.2, 2.2), vec2(-0.4, 2.2)], n);
+        arrondi(-2.3, 4.0, 5.2, 1.7, 0.5, n); for i in 0..4 { rect(-2.0 + i as f32 * 1.25, 4.1, 0.95, 1.5, OS); }
+        for s in [-1.0, 1.0] { courbe(vec2(0.5, 2.8), vec2(0.5 + s * 3.4, 4.0), vec2(0.5 + s * 7.0, -0.6 + (t * 37.0).sin() * 0.5), 2.0, 0.6, hex(0x8a5434)); }
+    });
+}
+/// Les cheveux au garde-à-vous, en éventail autour de la tête.
+fn herisse(l: &Lumiere, k: f32, t: f32, fume: bool) {
+    let c = if fume { hex(0x2c2630) } else { l.c(POIL) };
+    for i in 0..11 { let a = -2.95 + i as f32 * 0.275; let r = (8.6 + (i % 2) as f32 * 2.2 + if fume { 0.0 } else { (t * 50.0 + i as f32 * 2.0).sin() * 0.6 }) * k; let u = vec2(a.cos(), a.sin()); courbe(u * 3.2, u * 6.0 + vec2(0.0, -0.5), u * r, 2.0, 0.5, c); }
+}
+/// Un arc électrique en zigzag, qui change de chemin quinze fois par seconde.
+pub fn arc(a: Vec2, b: Vec2, e: f32, t: f32, g: i32, o: f32) {
+    let s = (t * 15.0) as i32 * 13 + g * 31; let n = ((b - a).length() / 5.0).clamp(3.0, 12.0) as i32; let d = (b - a).normalize_or_zero(); let u = vec2(-d.y, d.x);
+    let p: Vec<Vec2> = (0..=n).map(|i| a.lerp(b, i as f32 / n as f32) + if i == 0 || i == n { Vec2::ZERO } else { u * (hasard(s + i) - 0.5) * 7.0 }).collect();
+    for (e, c) in [(e * 2.6, alpha(hex(0x7ad0ff), 0.45 * o)), (e, alpha(hex(0xfffce0), o))] { ruban(&p.iter().map(|&p| (p, e)).collect::<Vec<_>>(), c); }
 }
 
 /// Un nuage de gribouillis noir au-dessus de la tête.

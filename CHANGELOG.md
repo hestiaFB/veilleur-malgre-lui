@@ -11,6 +11,7 @@
   - « L'inspecteur » : il refuse le phare à grands coups de tampon ;
   - « Le phare, c'est lui » : quand il s'adosse, le phare vacille, penche et écrase la maison ;
   - « La démission » : il a oublié de détacher la barque du phare.
+- **Quand il prend une décharge**, on lui voit les os, ses cheveux se dressent, sa casquette s'envole, et la lampe s'allume toute seule.
 - **Cinq saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
   - il neige : il déneige son chemin, ou fait un bonhomme de neige ;
   - pluie et vent : son parapluie se retourne ;

@@ -229,8 +229,13 @@ impl Monde {
     /// À quel point il est énervé, de 0 à 1. Ça monte à chaque panne, et ça retombe quand le phare remarche.
     pub fn enerve(&self) -> f32 { if self.phare.panne.is_some() { (0.4 + 0.12 * self.phare.compte as f32).min(1.0) } else { 0.0 } }
     /// La mouette rit quand il lui arrive malheur.
-    pub fn moquerie(&self) -> bool { matches!(self.attitude(), Pose::Plante | Pose::Sonne | Pose::Poing | Pose::Colere | Pose::Trepigne | Pose::JetteCap | Pose::Facepalm | Pose::Carbonise | Pose::Trempe) }
+    pub fn moquerie(&self) -> bool { matches!(self.attitude(), Pose::Plante | Pose::Sonne | Pose::Poing | Pose::Colere | Pose::Trepigne | Pose::JetteCap | Pose::Facepalm | Pose::Carbonise | Pose::Electrise | Pose::Trempe) }
     /// Ce que le héros exprime vraiment : quand il est debout sans rien faire, la bulle prend le dessus.
+    /// Depuis quand il tient cette attitude, et laquelle il quitte.
+    fn suivre_attitude(&mut self, dt: f32) {
+        let p = self.attitude();
+        if p != self.attitude_prec { self.heros.avant = self.attitude_prec; self.attitude_prec = p; self.depuis = 0.0; } else { self.depuis += dt; }
+    }
     pub fn attitude(&self) -> Pose {
         if self.heros.pose != Pose::Debout { return self.heros.pose; }
         match self.bulle {
@@ -636,8 +641,7 @@ impl Monde {
         // Il bascule d'un coup, et se redresse à la force des bras.
         let v = if f.vise < f.angle { 0.9 } else { 0.16 };
         f.angle += (f.vise - f.angle).clamp(-dt * v, dt * v);
-        let p = self.attitude();
-        if p != self.attitude_prec { self.heros.avant = self.attitude_prec; self.attitude_prec = p; self.depuis = 0.0; } else { self.depuis += dt; }
+        self.suivre_attitude(dt);
         self.respirer(dt);
         self.ploufs.retain_mut(|p| { p.2 += dt; p.2 < 1.0 });
         // Le tampon laisse sa croix au moment où il touche.
@@ -725,7 +729,7 @@ impl Monde {
             }
             Etape::Reneiger => self.recouvre = true,
             Etape::Trotter(l) => return self.marcher(l, dt, true),
-            Etape::Pose(p, s) => { self.heros.pose = p; return c >= s; }
+            Etape::Pose(p, s) => { self.heros.pose = p; self.suivre_attitude(0.0); return c >= s; }
             Etape::Penser(i, s) => { self.bulle = Some((None, i)); return c >= s; }
             Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
             Etape::Suivre(o, dx, dy) => self.heros.suit = Some((o, dx, dy)),

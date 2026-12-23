@@ -25,7 +25,10 @@ pub enum Pose {
     /// « Mouais » : le maximum de sa satisfaction.
     Mouais,
     /// Ce qui lui tombe dessus.
-    Surprise, Eternue, Trempe, Carbonise, Sonne, Plante, Vole, Suspendu,
+    Surprise, Eternue, Trempe, Carbonise,
+    /// Il a mis les doigts dedans : raide, au-dessus du sol, et on lui voit les os. Va avec l'effet Zap.
+    Electrise,
+    Sonne, Plante, Vole, Suspendu,
     /// La vraie météo : il s'évente les pieds dans un seau, son parapluie se retourne, il pousse la neige, il la reçoit.
     Evente, Retourne, Pelle, Enneige,
 }

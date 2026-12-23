@@ -220,7 +220,7 @@
 
   // ================================================================ 3. Les réparations
   (nom: "visser", role: Reparation, repare: Ampoule, etapes: [Marcher(Galerie), Regarder(Droite), Pose(Visse, 1.3), Reparer(0), Pose(Mouais, 0.7), Marcher(Porte)]),
-  (nom: "visser_mouille", role: Reparation, repare: Ampoule, etapes: [Marcher(Galerie), Regarder(Droite), Pose(Visse, 0.8), Effet(Zap, 0.4), Pose(Carbonise, 1), Pose(Visse, 0.6), Reparer(1), Pose(Blase, 0.8), Marcher(Porte)]),
+  (nom: "visser_mouille", role: Reparation, repare: Ampoule, etapes: [Marcher(Galerie), Regarder(Droite), Pose(Visse, 0.8), Effet(Zap, 1.7), Pose(Electrise, 1.7), Pose(Carbonise, 2.1), Pose(Visse, 0.6), Reparer(1), Pose(Blase, 0.8), Marcher(Porte)]),
   (nom: "coup_de_pied", role: Reparation, repare: Ampoule, etapes: [Marcher(Pied), Regarder(Droite), Pose(Doute, 0.7), Pose(CoupDePied, 0.55), Reparer(3), Pose(Mouais, 0.9)]),
 
   (nom: "frotter", role: Reparation, repare: Vitres, poids: 2, etapes: [Marcher(Galerie), Regarder(Droite), Pose(Frotte, 1.6), Reparer(0), Pose(Mouais, 0.7), Marcher(Porte)]),
@@ -229,7 +229,7 @@
   ]),
 
   (nom: "scotcher", role: Reparation, repare: Courant, etapes: [Marcher(Cable), Regarder(Droite), Pose(Bricole, 1.5), Reparer(0), Pose(Mouais, 0.8)]),
-  (nom: "scotcher_mal", role: Reparation, repare: Courant, etapes: [Marcher(Cable), Regarder(Droite), Pose(Bricole, 0.8), Effet(Zap, 0.4), Pose(Carbonise, 1.1), Pose(Bricole, 0.8), Reparer(0), Pose(Soupire, 1)]),
+  (nom: "scotcher_mal", role: Reparation, repare: Courant, etapes: [Marcher(Cable), Regarder(Droite), Pose(Bricole, 0.8), Effet(Zap, 1.7), Pose(Electrise, 1.7), Pose(Carbonise, 2.1), Pose(Bricole, 0.8), Reparer(0), Pose(Soupire, 1)]),
 
   (nom: "clouer_un_toit", role: Reparation, repare: Toit, etapes: [Marcher(Galerie), Regarder(Droite), Pose(Marteau, 1.5), Reparer(0), Pose(Blase, 0.9), Marcher(Porte)]),
   (nom: "la_casserole", role: Reparation, repare: Toit, etapes: [Marcher(Milieu), Regarder(Droite), Pose(Doute, 0.8), Pose(Lance, 0.2), Montrer(Casserole, 252, 178), Aller(Casserole, 304, 68, 230), Pose(Lance, 0.2), Rejoindre(Casserole), Cacher(Casserole), Reparer(1), Pose(Mouais, 1)]),

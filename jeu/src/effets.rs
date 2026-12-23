@@ -50,7 +50,7 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
 /// Le décalage de l'image et son zoom pendant un choc : fort d'abord, puis il s'éteint.
 pub fn tremblement(m: &Monde) -> (Vec2, f32) {
     let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2),
-        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
+        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Zap => 1.1 * (1.0 - lisse((t - d + 0.4) / 0.4)), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
         Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
     // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
     let p = m.phare.depuis;
@@ -302,10 +302,31 @@ pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
         lueur(x, y + 10.0, 90.0, 90.0, c, 0.8);
         ruban(&[(vec2(x - 2.0, y - 26.0), 3.4), (vec2(x + 5.0 + s, y - 17.0), 3.0), (vec2(x - 5.0 + s, y - 10.0), 2.6), (vec2(x + 3.0, y), 2.0)], WHITE);
     }
-    if m.effet(Effet::Zap).is_some() {
-        lueur(hx, hy - 16.0, 48.0, 48.0, hex(0xfff4b0), 0.8);
-        forme(&[vec2(hx + 2.0, hy - 62.0), vec2(hx - 6.0, hy - 45.0), vec2(hx - 1.0, hy - 45.0), vec2(hx - 5.0, hy - 26.0), vec2(hx + 7.0, hy - 49.0), vec2(hx + 2.0, hy - 49.0), vec2(hx + 7.0, hy - 62.0)], hex(0xfff0a0));
+    if let Some(k) = m.effet(Effet::Zap) { decharge(m, k); }
+}
+
+/// Tout s'assombrit derrière lui : on ne voit plus que la décharge.
+pub fn penombre(m: &Monde, v: &Vue) {
+    let Some((k, d)) = m.effets.iter().find(|e| e.0 == Effet::Zap).map(|e| (e.1, e.2)) else { return };
+    let f = lisse(k / 0.1) * (1.0 - lisse((k - d + 0.3) / 0.3));
+    rect(v.x0 - 8.0, v.y0 - 8.0, v.x1 - v.x0 + 16.0, v.y1 - v.y0 + 16.0, alpha(hex(0x0c1030), 0.58 * f));
+    let (x, y) = (m.heros.x, m.heros.y - 20.0);
+    lueur(x, y, 100.0, 84.0, hex(0x8cd8ff), 0.6 * f); lueur(x, y, 46.0, 46.0, hex(0xfff4b0), 0.75 * f);
+    // Un éclat de bande dessinée, qui tourne par à-coups.
+    let a0 = (k * 8.0).floor() * 0.21; let p: Vec<Vec2> = (0..28).map(|i| { let a = a0 + i as f32 * 0.2244; let r = if i % 2 == 0 { 40.0 + hasard(i + (k * 8.0) as i32) * 12.0 } else { 25.0 }; vec2(x + a.cos() * r, y + a.sin() * r) }).collect();
+    for i in 0..p.len() { let q = p[(i + 1) % p.len()]; poly(&[vec2(x, y), p[i], q], alpha(hex(0xffe66a), 0.9 * f)); }
+}
+/// Les arcs partent de lui dans tous les sens, montent au phare, et la lampe s'allume par erreur.
+fn decharge(m: &Monde, k: f32) {
+    if m.heros.pose != Pose::Electrise { return; }
+    let t = m.t; let c = vec2(m.heros.x, m.heros.y - 20.0);
+    for i in 0..7 { let a = i as f32 * 0.9 + (t * 5.0).floor() * 0.7; let u = vec2(a.cos(), a.sin() * 0.9); crate::heros::arc(c + u * 21.0, c + u * (38.0 + hasard(i + (t * 5.0) as i32) * 22.0), 1.3, t, i, 1.0); }
+    if k > 0.35 {
+        let l = vec2(PHARE_X, GALERIE_Y - 9.0);
+        if m.heros.haut { crate::heros::arc(c + vec2(2.0, -40.0), c + vec2(14.0, -62.0), 1.6, t, 20, 1.0); } else { for g in 0..2 { crate::heros::arc(c + vec2(2.0, -38.0), l, 1.6, t, 20 + g, 1.0); } }
+        lueur(l.x, l.y, 70.0, 60.0, hex(0xfff0a0), 0.9);
     }
+    for i in 0..16 { let q = (k * 1.9 + hasard(i)).fract(); let (vx, vy) = ((hasard(i + 30) - 0.5) * 100.0, -30.0 - hasard(i + 60) * 50.0); let p = c + vec2(vx * q, vy * q + 90.0 * q * q); rond(p.x, p.y, 1.3 * (1.0 - q), hex(0xfff2a0)); }
 }
 
 fn disco(m: &Monde, l: &Lumiere, k: f32) {

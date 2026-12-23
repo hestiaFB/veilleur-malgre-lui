@@ -60,14 +60,15 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     pin(m, l);
     maison(m, l);
     phare(m, l);
-    if m.heros.haut { avec(pivot(m), || heros::dessiner(m, l)); }
+    let zap = m.effet(Effet::Zap).is_some();
+    if m.heros.haut && !zap { avec(pivot(m), || heros::dessiner(m, l)); }
     garde_corps(m, l);
     camp(m, l);
     halo_feu(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
-    if !h.haut {
+    if !h.haut && !zap {
         if h.pose == Pose::Adosse && m.effet(Effet::Vacille).is_some() { avec(en(h.x, h.y) * rot(m.penchant()) * en(-h.x, -h.y), || heros::dessiner(m, l)); }
         // Le phare lui est tombé dessus, mais il y avait une fenêtre.
         else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
@@ -94,6 +95,8 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
         for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
     }
     faisceau(m, l);
+    // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
+    if zap { effets::penombre(m, v); avec(if h.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
     effets::devant_scene(m, l, v);
     effets::intemperies(m, l, v);
     devant(m, l, v);
