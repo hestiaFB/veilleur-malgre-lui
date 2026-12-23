@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 1.0.0b4 — Une aurore sans traits
+
+- **L'aurore de l'hiver** n'a plus de fines lignes verticales, ni de bord net en bas : ses rideaux de lumière sont continus, un peu plus vifs, et s'effacent en douceur.
+
 ## 1.0.0b3 — De vraies catastrophes, chaque temps, chaque fête et une radio
 
 - **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
