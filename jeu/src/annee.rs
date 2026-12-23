@@ -179,12 +179,15 @@ pub fn saison(m: &Monde, l: &Lumiere) {
         }
         Saison::Ete => {
             let (x, y) = (357.0, sol(357.0) + 1.0);
+            // Le phare de sable prend la place du parasol.
+            if !m.objets.contains_key(&Objet::Chateau) {
             arrondi(x - 13.0, y - 0.6, 17.0, 2.0, 0.6, l.c(0xf07c68)); for i in 0..3 { rect(x - 11.0 + i as f32 * 5.0, y - 0.6, 2.2, 2.0, l.c(0xfff3de)); }
             avec(en(x, y) * rot(0.16 + (t * 0.8).sin() * 0.03 * (1.0 + 2.0 * m.air.vent)), || {
                 ligne(0.0, 0.0, 0.0, -29.0, 1.2, l.c(0xfff3de));
                 for i in 0..6 { let (a, b) = (-3.1416 + i as f32 * 0.5236, -3.1416 + (i + 1) as f32 * 0.5236); let p = |a: f32| vec2(a.cos() * 16.0, -20.0 + a.sin() * 10.0); forme(&[vec2(0.0, -31.0), p(a), p((a + b) / 2.0) + vec2(0.0, -0.8), p(b)].map(|q| vec2(q.x, q.y.min(-20.0))), l.c(if i % 2 == 0 { 0xf7a04c } else { 0xfff3de })); }
                 let v: Vec<Vec2> = (0..=6).map(|i| vec2(-16.0 + i as f32 * 5.33, -20.0)).collect(); for w in v.windows(2) { courbe(w[0], (w[0] + w[1]) * 0.5 + vec2(0.0, 2.2), w[1], 1.0, 1.0, l.o(0xe88640)); } rond(0.0, -31.4, 1.1, l.c(0xf07c68));
             });
+            }
             avec(en(134.0, sol(134.0) - 2.4) * rot(0.4), || { rond(0.0, 0.0, 3.8, l.c(0xfffdf6)); for i in 0..3 { let a = i as f32 * 2.094; let u = |d: f32| Vec2::from_angle(a + d) * 3.8; forme(&[vec2(0.0, 0.0), u(-0.5), u(-0.17) * 1.03, u(0.17) * 1.03, u(0.5)], l.c([0xf07c68, 0x6cb0e0, 0xffd45c][i])); } });
         }
         Saison::Automne => {
