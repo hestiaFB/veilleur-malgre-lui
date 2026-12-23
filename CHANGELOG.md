@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 1.0.2 — Le format respecté, et les poissons à l'endroit
+
+- **Le réglage « Format » de la carte marche partout.** Sur un tableau de bord large, en vue panneau ou avec un nombre de lignes choisi, la carte gardait toujours la même forme. Panoramique, Photo et Carré sont maintenant respectés : la carte se rétrécit et se centre.
+- **« Écran » s'appelle « Écran (toute la place) »** : c'est le format de départ, et il remplit toujours la place disponible, comme avant.
+- **Les poissons qui sautent au loin** nagent enfin la tête en avant. Ils avançaient à reculons.
+- **« Le poisson très volant »** aussi vole la tête en avant.
+
 ## 1.0.1 — La première version
 
 **Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé. Tout s'acharne dessus.** Et au-dessus de son île, il fait le temps qu'il fait chez vous.

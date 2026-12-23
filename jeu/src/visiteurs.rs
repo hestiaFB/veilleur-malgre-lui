@@ -493,7 +493,8 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Caisse => { avec(ici, || caisse(l, m.temps.noel())); if eau { ecume(m, l, a.x, y + 6.0, 18.0); } }
         Objet::Bouteille => { avec(ici * rot(if eau { (t * 2.0).sin() * 0.3 } else { t * 9.0 }), || bouteille(l)); if eau { ecume(m, l, a.x, y + 2.6, 12.0); } }
         Objet::Poisson if crate::seau::dans_le_seau(m, o) => {}
-        Objet::Poisson => avec(ici * rot(if marche && !eau { (t * 16.0).sin() * 0.4 } else { 0.0 }), || poisson(l)),
+        // Il est dessiné la tête à gauche : quand il part à droite, on le retourne.
+        Objet::Poisson => avec(ici * ech(if a.v > 0.0 && !a.gauche { -1.0 } else { 1.0 }, 1.0) * rot(if marche && !eau { (t * 16.0).sin() * 0.4 } else { 0.0 }), || poisson(l)),
         Objet::Botte => avec(ici * rot(if marche && a.v > 50.0 { t * 10.0 } else { 0.0 }), || botte(l)),
         Objet::Pizza => avec(ici, || { arrondi(-7.0, -2.0, 14.0, 3.6, 0.6, l.c(0xf0d8b0)); rect(-7.0, 0.4, 14.0, 1.2, l.o(0xd8b88c)); arrondi(-2.4, -1.5, 4.8, 1.6, 0.6, l.c(0xe0584c)); }),
         Objet::Casquette => avec(en(a.x, y + 4.0), || crate::heros::coiffe_du_jour(m, l)),

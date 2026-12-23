@@ -61,7 +61,7 @@ Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
 |---|---|---|
 | `place` | un lieu de Hestia Weather | celui de la page du Veilleur |
 | `duration` | durée d'une scénette, de 1 à 5 minutes | 3 |
-| `shape` | `wide`, `screen`, `photo`, `square` | `screen` |
+| `shape` | `screen` (remplit toute la place), `wide` (2:1), `photo` (4:3), `square` (carré) : ces trois-là gardent leur forme, centrée | `screen` |
 | `quality` | `smooth` (60 images par seconde), `balanced` (30), `light` (20, pour une tablette modeste) | `balanced` |
 | `infos` | `true` : l'heure, le bulletin du jour et le temps du moment, écrits en haut de la scène | `false` |
 | `glass_effect` | `true` : verre dépoli dans le cadre « En ce moment ». Le flou demande beaucoup de ressources : à éviter sur un appareil lent | `false` |

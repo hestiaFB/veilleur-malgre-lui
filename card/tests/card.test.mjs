@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 Object.assign(globalThis,{HTMLElement:class{},customElements:{get:()=>1},document:{querySelector:()=>null}});
-const {message,headline}=await import('../src/card.js');
+const {message,headline,fitted}=await import('../src/card.js');
 
 const home={latitude:45.123456,longitude:3.987654};
 test('the air, the length and the place, on one line',()=>{
@@ -13,6 +13,13 @@ test('the length stays within one and five minutes',()=>{
 });
 test('nothing known of the home, nothing invented',()=>{
  assert.equal(message({},undefined,3),'duree 180');
+});
+
+test('a chosen shape is kept, whatever the room',()=>{
+ assert.deepEqual(fitted(1,500,0,1080),{width:500,height:500,above:0},'a column: the full width');
+ assert.deepEqual(fitted(1,2096,0,1080),{width:976,height:976,above:0},'a wide dashboard: never taller than the window');
+ assert.deepEqual(fitted(2,1664,1024,1080),{width:1664,height:832,above:96},'a panel view: in the middle');
+ assert.deepEqual(fitted(1,374,504,844),{width:374,height:374,above:65},'a set number of rows');
 });
 
 const fr={locale:{language:'fr',time_format:'language'},localize:k=>k.endsWith('.clear-night')?'Nuit claire':''},evening=new Date(2026,11,23,18,53);

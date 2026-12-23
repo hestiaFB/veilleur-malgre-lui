@@ -13,7 +13,7 @@ const TEXTS = {
     name: "Veilleur malgré lui", description: "Un gardien de phare ronchon et ses petites catastrophes, sous la vraie météo de la maison, de jour comme de nuit.",
     place: "Lieu Hestia Weather", place_help: "Vide : celui choisi sur la page du Veilleur, dans Hestia-FB.",
     duration: "Durée d'une scénette", duration_help: "Il ne va pas plus vite : il lui arrive plus ou moins de choses.",
-    shape: "Format", wide: "Panoramique (2:1)", screen: "Écran (16:9)", photo: "Photo (4:3)", square: "Carré",
+    shape: "Format", wide: "Panoramique (2:1)", screen: "Écran (toute la place)", photo: "Photo (4:3)", square: "Carré",
     quality: "Fluidité", smooth: "Fluide (60 images par seconde)", balanced: "Équilibrée (30 images par seconde)", light: "Économe, pour une tablette modeste",
     infos: "Météo au-dessus de la scène", infos_help: "L'heure, le bulletin du jour et le temps du moment, comme en haut de la carte complète de Hestia Weather.",
     glass_effect: "Effet verre dépoli", glass_effect_help: "Dans le cadre « En ce moment », la scène se devine à travers, floutée. Le flou demande beaucoup de ressources : à couper sur un appareil lent.",
@@ -25,7 +25,7 @@ const TEXTS = {
     name: "The Reluctant Keeper", description: "A grumpy lighthouse keeper and his small disasters, under the real weather of your home, day and night.",
     place: "Hestia Weather place", place_help: "Empty: the one chosen on the keeper’s page, in Hestia-FB.",
     duration: "Length of a sketch", duration_help: "He does not move faster: more or fewer things happen to him.",
-    shape: "Shape", wide: "Panoramic (2:1)", screen: "Screen (16:9)", photo: "Photo (4:3)", square: "Square",
+    shape: "Shape", wide: "Panoramic (2:1)", screen: "Screen (all the room)", photo: "Photo (4:3)", square: "Square",
     quality: "Smoothness", smooth: "Smooth (60 frames per second)", balanced: "Balanced (30 frames per second)", light: "Light, for a modest tablet",
     infos: "Weather above the scene", infos_help: "The time, today’s bulletin and the weather now, as at the top of Hestia Weather’s full card.",
     glass_effect: "Frosted glass effect", glass_effect_help: "In the “Now” frame, the scene shows through, blurred. The blur takes a lot of power: switch it off on a slow device.",
@@ -37,7 +37,7 @@ const TEXTS = {
     name: "Leuchtturmwärter wider Willen", description: "Ein mürrischer Leuchtturmwärter und seine kleinen Katastrophen, unter dem echten Wetter Ihres Zuhauses, bei Tag und Nacht.",
     place: "Ort von Hestia Weather", place_help: "Leer: der auf der Seite des Wärters in Hestia-FB gewählte Ort.",
     duration: "Dauer einer Szene", duration_help: "Er wird nicht schneller: Ihm passiert mehr oder weniger.",
-    shape: "Format", wide: "Panorama (2:1)", screen: "Bildschirm (16:9)", photo: "Foto (4:3)", square: "Quadratisch",
+    shape: "Format", wide: "Panorama (2:1)", screen: "Bildschirm (ganzer Platz)", photo: "Foto (4:3)", square: "Quadratisch",
     quality: "Bildrate", smooth: "Flüssig (60 Bilder pro Sekunde)", balanced: "Ausgewogen (30 Bilder pro Sekunde)", light: "Sparsam, für ein schwächeres Tablet",
     infos: "Wetter über der Szene", infos_help: "Uhrzeit, Bericht des Tages und das Wetter jetzt, wie oben auf der vollständigen Karte von Hestia Weather.",
     glass_effect: "Milchglas-Effekt", glass_effect_help: "Im Rahmen „Aktuell“ scheint die Szene verschwommen durch. Die Unschärfe braucht viel Leistung: auf einem langsamen Gerät ausschalten.",
@@ -49,12 +49,19 @@ const TEXTS = {
 const speech = (hass) => hass?.locale?.language ?? hass?.language ?? navigator.language ?? "en";
 const texts = (hass) => TEXTS[speech(hass).slice(0, 2)] ?? TEXTS.en;
 
-const SHAPES = { wide: "2 / 1", screen: "16 / 9", photo: "4 / 3", square: "1 / 1" };
+/** Width over height. « screen » is the only one that gives its shape up to fill the room it has. */
+const SHAPES = { wide: 2, screen: 16 / 9, photo: 4 / 3, square: 1 };
 /** Frames per second, pixels per point at least, and pixels a small picture may use to be as sharp as the screen allows. */
 const QUALITIES = { smooth: { cadence: 60, finesse: 2, budget: 2.2e6 }, balanced: { cadence: 30, finesse: 1.5, budget: 1.4e6 }, light: { cadence: 20, finesse: 1, budget: .8e6 } };
 const DEFAULTS = { duration: 3, shape: "screen", quality: "balanced", infos: false, glass_effect: false };
 /** Home Assistant's conditions whose icon does not carry their name. */
 const ICONS = { "clear-night": "night", partlycloudy: "partly-cloudy", exceptional: "cloudy-alert" };
+
+/** The largest picture of a shape in the room it has. Without a height from the dashboard, it stays shorter than the window. */
+export function fitted(ratio, width, height, window) {
+  const room = height > 1 ? height : Math.max(240, window - 104), w = Math.min(width, room * ratio), h = w / ratio;
+  return { width: Math.round(w), height: Math.round(h), above: height > 1 ? Math.max(0, Math.round((height - h) / 2)) : 0 };
+}
 
 const between = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -86,7 +93,7 @@ export function headline(infos, hass, now = new Date()) {
 
 const STYLE = `
   :host { display: block; height: 100% }
-  ha-card { position: relative; overflow: hidden; height: 100%; min-height: 120px; border: 0; background: #5a5a90 }
+  ha-card { display: block; position: relative; overflow: hidden; height: 100%; min-height: 120px; border: 0; background: #5a5a90 }
   /* Full width on a large screen, the shape alone would be taller than the window. A height given by the dashboard wins. */
   .stage { position: relative; width: 100%; height: 100%; min-height: 100%; max-height: max(240px, 100vh - 104px); aspect-ratio: var(--shape) }
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; color-scheme: normal }
@@ -165,6 +172,7 @@ class KeeperCard extends HTMLElement {
     if (this.#config.infos !== this.#told) this.#unfollow();
     this.shadowRoot.querySelector(".infos").classList.toggle("glass", Boolean(this.#config.glass_effect));
     this.style.setProperty("--shape", SHAPES[this.#config.shape]);
+    if (this.isConnected) this.#fit();
     this.#update();
   }
 
@@ -194,6 +202,8 @@ class KeeperCard extends HTMLElement {
     // The dashboard's header covers the top 56 px: a card left only behind it is not seen.
     this.#watch = new IntersectionObserver((e) => { this.#seen = e.at(-1).isIntersecting; this.#update(); }, { rootMargin: "-56px 0px 0px" });
     this.#watch.observe(this);
+    this.#room.observe(this);
+    window.addEventListener("resize", this.#fit);
     window.addEventListener("message", this.#hear);
     this.#still.addEventListener("change", this.#motion);
     document.addEventListener("fullscreenchange", this.#native);
@@ -203,12 +213,29 @@ class KeeperCard extends HTMLElement {
     this.#leave();
     document.removeEventListener("fullscreenchange", this.#native);
     this.#watch.disconnect();
+    this.#room.disconnect();
+    window.removeEventListener("resize", this.#fit);
     window.removeEventListener("message", this.#hear);
     this.#still.removeEventListener("change", this.#motion);
     this.#close();
     this.#unfollow();
     this.#seen = false;
   }
+
+  /** A chosen shape is kept everywhere: across a wide dashboard, in a panel view or with a set number of rows, the card gets narrower, in the middle. */
+  #fit = () => {
+    if (this.#full) return;
+    const card = this.shadowRoot.querySelector("ha-card"), ratio = SHAPES[this.#config.shape];
+    if (this.#config.shape === "screen") { card.style.cssText = ""; return; }
+    // Out of the flow for a moment, the card says nothing of its height: what is left comes from the dashboard.
+    card.style.position = "absolute";
+    const { clientWidth, clientHeight } = this;
+    card.style.position = "";
+    if (!clientWidth) return;
+    const { width, height, above } = fitted(ratio, clientWidth, clientHeight, innerHeight);
+    card.style.cssText = `width: ${width}px; height: ${height}px; min-height: 0; margin: 0 auto; top: ${above}px`;
+  };
+  #room = new ResizeObserver(this.#fit);
 
   #motion = () => { this.#asked = false; this.#update(); };
   /** On a device that asks for less motion, the story waits for a tap. */
@@ -356,6 +383,7 @@ class KeeperCard extends HTMLElement {
     if (stage.hasAttribute("popover")) { if (stage.matches(":popover-open")) stage.hidePopover(); stage.removeAttribute("popover"); }
     stage.classList.remove("full", "calm");
     stage.parentNode.style.height = "";
+    this.#fit();
     this.#lock?.release().catch(() => {}); this.#lock = undefined;
     this.#label(); this.#send();
   }
