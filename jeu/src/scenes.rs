@@ -16,6 +16,8 @@ pub enum Pose {
     Cuisine(Plat), Pompes, Halteres, Corde, Yoga, Lit, Tricote, Balaye, Harmonica, Peigne,
     /// Son travail de tous les jours : le registre, la manivelle, regarder la mer.
     Ecrit, Manivelle, Morose, Hache, Etend,
+    /// Il aligne ses dominos, un par un, en reculant.
+    Aligne,
     /// Il décolle une étiquette.
     Decolle,
     /// Accroupi, les mains vers le sol : il caresse, il puise, il arrange le feu.
@@ -203,7 +205,7 @@ pub enum Effet {
     Cou, Insectes, Flash, Duel,
     /// La mer se vide pour de bon. Toutes les fusées partent du phare. L'île s'en va à la nage.
     Bouchon, Fusees, Nage,
-    /// Les dominos tombent (le dernier touche le phare après 1,5 s), et le pin se couche sur la tente (0,75 s).
+    /// Les dominos tombent (le dernier touche le phare après 2,4 s, sans aucun effet), et le pin se couche sur la tente (0,75 s).
     Domino, PinTombe,
     /// Tout est saisi. L'équipe du film est là. La boule de la grue recule, puis touche le phare (2,9 s). Le chat pousse, trois fois. La médaille est accrochée au clou.
     Saisie, Tournage, Boulet, Chat, Medaille,

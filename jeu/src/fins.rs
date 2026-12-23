@@ -1,4 +1,4 @@
-//! Les catastrophes de la fin : le bouchon, la tortue, les dominos, le phare gonflable, l'huissier, le tournage, la grue, le chat.
+//! Les catastrophes de la fin : le bouchon, la tortue, le phare gonflable, l'huissier, le tournage, la grue, le chat.
 use crate::decor::{fut, lanterne, porte, tour, Vue};
 use crate::lumiere::Lumiere;
 use crate::monde::*;
@@ -96,24 +96,6 @@ fn nageoires(m: &Monde, l: &Lumiere) {
     for i in 0..4 { let u = (m.t * 0.6 + i as f32 / 4.0).fract(); ecume(m, l, 384.0 + u * 70.0, 236.0 + i as f32 * 3.0, 30.0 * (1.0 - u) * k); }
 }
 
-// -------------------------------------------------------------- Les dominos
-/// (x du coin gauche, hauteur) du domino i : chacun est un peu plus grand que le précédent.
-fn domino_de(i: usize) -> (f32, f32) { let mut x = 226.0; let mut h = 6.4; for _ in 0..i { x += h * 0.47; h *= 1.27; } (x, h) }
-const DOMINOS: usize = 8;
-fn dominos(m: &Monde, l: &Lumiere, a: &Acteur) {
-    for i in 0..DOMINOS {
-        let (x, h) = domino_de(i); let w = h * 0.24;
-        // Le dernier, il le pousse encore.
-        let x = if i == DOMINOS - 1 { x + a.x - 300.0 } else { x };
-        let k = m.effet(Effet::Domino).map_or(0.0, |t| ((t - i as f32 * 0.17) / 0.34).clamp(0.0, 1.0));
-        let r = if i == DOMINOS - 1 { 0.42 } else { 1.12 } * k * k;
-        let s = sol(x) + 1.0;
-        avec(en(x + w, s) * rot(r) * en(-w, 0.0), || {
-            arrondi(0.0, -h, w, h, w * 0.18, l.c(0xfffaf0)); rect(w * 0.7, -h + w * 0.1, w * 0.26, h - w * 0.2, l.o(0xe0d4c0)); ligne(w * 0.12, -h * 0.5, w * 0.84, -h * 0.5, h * 0.02 + 0.2, l.o(0x59606e));
-            for (dx, dy) in [(0.3, 0.14), (0.62, 0.36), (0.46, 0.25), (0.3, 0.64), (0.62, 0.64), (0.3, 0.86), (0.62, 0.86)] { rond(w * dx, -h * (1.0 - dy), h * 0.026 + 0.2, l.o(0x20202c)); }
-        });
-    }
-}
 /// Le choc couche le pin.
 pub fn pin_couche(m: &Monde) -> f32 { m.effet(Effet::PinTombe).map_or(0.0, |t| 1.22 * (t / 0.75).min(1.0).powi(3) + if t > 0.75 { (t * 24.0).sin() * 0.05 * (-(t - 0.75) * 5.0).exp() } else { 0.0 }) }
 
@@ -336,7 +318,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             if a.y < 236.0 { avec(en(a.x, a.y) * ech(0.85, 0.85), || bouchon(l)); } else { ecume(m, l, a.x, 238.0, 22.0 + (m.t * 9.0).sin() * 4.0); }
         }
         Objet::CaisseFusees => avec(en(a.x, a.y - 4.6), || caisse_de_fusees(l)),
-        Objet::TeteTortue => tete_de_tortue(m, l, a), Objet::Dominos => dominos(m, l, a), Objet::Huissier => huissier(m, l, a), Objet::Machino => machino(m, l, a), Objet::Grue => grue(m, l, a), Objet::ChatGeant => chat(m, l, a),
+        Objet::TeteTortue => tete_de_tortue(m, l, a), Objet::Dominos => crate::dominos::rangee(m, l, a), Objet::Huissier => huissier(m, l, a), Objet::Machino => machino(m, l, a), Objet::Grue => grue(m, l, a), Objet::ChatGeant => chat(m, l, a),
         Objet::AmpouleNeuve => avec(en(a.x, a.y) * rot(m.t * 7.0), || ampoule(l)), Objet::Medaille => avec(en(a.x, a.y), || medaille(l)),
         _ => {}
     }

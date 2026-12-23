@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 1.0.0b9 — De tout petits dominos, et un cœur
+
+- **« Les dominos » est refait.** On le voit enfin les poser, un par un, en reculant, avec une grosse frayeur au milieu. Ils restent tout petits jusqu'au bout. Un coup de bec, la rangée tombe, et le dernier touche le phare. À peine. Il ne se passe rien. Presque.
+- **Un petit cœur en bas à gauche de la scène**, en face du bouton plein écran : il ouvre la page pour soutenir le projet. En plein écran, il s'efface avec le bouton.
+
 ## 1.0.0b8 — Le verre dépoli
 
 - **Une option « Effet verre dépoli » dans les réglages de la carte**, comme sur Hestia Weather : dans le cadre « En ce moment », en haut à droite, la scène se devine à travers, floutée. Elle est éteinte au départ, car le flou demande beaucoup de ressources à un appareil lent.

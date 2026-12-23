@@ -72,6 +72,8 @@ Le bulletin vient de Hestia Weather. La mini et la maxi du jour demandent sa ver
 
 L'histoire se met en pause quand la carte n'est pas à l'écran.
 
+Le petit cœur, en bas à gauche, ouvre la page de soutien au projet.
+
 ## Comment se compose une scénette
 
 1. **Son quotidien**, les trois quarts du temps : le registre, la pêche, les crêpes, une partie de dames avec la mouette…

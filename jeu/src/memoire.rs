@@ -51,7 +51,7 @@ pub fn traces(m: &Monde, l: &Lumiere) {
         for (p, q) in [(-5.4, 5.4), (5.4, -5.4)] { ligne(x + p, y, x + q, y - 8.0, 1.1, l.o(0xb8825a)); } arrondi(x - 6.0, y - 9.0, 12.0, 1.8, 0.6, l.o(0xc84c44)); arrondi(x - 6.6, y - 17.0, 13.2, 5.0, 0.8, l.c(0xd8584c)); for d in [-6.0, 6.0] { ligne(x + d, y - 18.0, x + d, y - 8.0, 1.1, l.c(0xc8966a)); } eclat(x, y - 14.5, 2.0, l.c(0xffe08a));
     }
     if a(m, Trace::Domino) && !m.objets.contains_key(&Objet::Dominos) {
-        avec(en(256.0, sol(256.0) + 0.6) * rot(0.2), || { arrondi(-4.4, -17.0, 8.8, 17.0, 1.2, l.o(0xc8c0bc)); arrondi(-4.4, -17.0, 7.8, 17.0, 1.2, l.c(0xfffaf0)); ligne(-3.6, -8.5, 2.6, -8.5, 0.5, l.o(0x34344a)); for j in [-14.6, -12.4, -10.2, -6.6, -4.4, -2.2] { for i in [-2.2, 1.2] { rond(i, j, 0.75, l.o(0x34344a)); } } });
+        crate::dominos::reste(l);
     }
     if a(m, Trace::Botte) {
         // Pêchée, rejetée, pêchée encore. Il a fini par y planter une fleur.

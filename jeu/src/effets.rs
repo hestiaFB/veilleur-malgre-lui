@@ -52,7 +52,7 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
 pub fn tremblement(m: &Monde) -> (Vec2, f32) {
     let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2),
         Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Zap => 1.1 * (1.0 - lisse((t - d + 0.4) / 0.4)), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
-        Effet::Fusees => if m.phare.panne.is_none() { 0.8 * lisse(t / 1.5) } else { 0.0 }, Effet::Bouchon => coup(2.6, 3.2, *t, 0.7), Effet::Domino => coup(1.6, 1.5, *t, 0.3), Effet::PinTombe => coup(2.6, 0.75, *t, 0.5), Effet::Boulet => coup(4.0, crate::fins::CHOC, *t, 0.5),
+        Effet::Fusees => if m.phare.panne.is_none() { 0.8 * lisse(t / 1.5) } else { 0.0 }, Effet::Bouchon => coup(2.6, 3.2, *t, 0.7), Effet::PinTombe => coup(2.6, 0.75, *t, 0.5), Effet::Boulet => coup(4.0, crate::fins::CHOC, *t, 0.5),
         Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
     // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
     let p = m.phare.depuis;
