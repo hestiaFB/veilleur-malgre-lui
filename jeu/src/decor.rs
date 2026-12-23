@@ -100,14 +100,16 @@ pub fn nuages(m: &Monde, l: &Lumiere, v: &Vue) {
 }
 
 /// Des terres très loin, dans la brume : on voit la côte, mais jamais on ne l'atteint.
-pub fn lointain(_m: &Monde, l: &Lumiere, v: &Vue) {
+pub fn lointain(m: &Monde, l: &Lumiere, v: &Vue) {
     let h = |x: f32, a: f32, b: f32, c: f32| ((x * a).sin() * 0.5 + (x * a * 2.3 + b).sin() * 0.3 + (x * a * 5.1 + c).sin() * 0.12).max(-0.2);
     let bord = |x: f32, c: f32, w: f32| lisse(1.0 - ((x - c).abs() / w));
     let brume = |c: Color, k: f32| mix(c, l.ciel[4], k);
     let a = |x: f32| HORIZON - bord(x, 80.0, 150.0) * (17.0 + h(x, 0.045, 1.0, 2.0) * 13.0);
     bande(v.x0, 232.0, 3.0, a, |_| HORIZON, P::V(130.0, brume(l.loin[0], 0.25), HORIZON, brume(l.loin[0], 0.62)));
+    crate::hiver::sommets(m, l, v.x0, 232.0, a);
     let b = |x: f32| HORIZON - bord(x, 440.0, 110.0) * (13.0 + h(x, 0.06, 3.0, 1.0) * 11.0);
     bande(330.0, v.x1.max(481.0), 3.0, b, |_| HORIZON, P::V(134.0, brume(l.loin[0], 0.18), HORIZON, brume(l.loin[1], 0.55)));
+    crate::hiver::sommets(m, l, 330.0, v.x1.max(481.0), b);
     let c = |x: f32| HORIZON - bord(x, 30.0, 88.0) * (9.0 + h(x, 0.09, 0.4, 3.0) * 8.0);
     bande(v.x0, 118.0, 2.5, c, |_| HORIZON, P::V(142.0, brume(l.loin[1], 0.1), HORIZON, brume(l.loin[1], 0.5)));
 }
@@ -230,15 +232,17 @@ pub fn rocher(m: &Monde, l: &Lumiere) {
 /// Lavande, herbes et fleurs, en bordure du sol.
 pub fn plantes(m: &Monde, l: &Lumiere) {
     let vent = |x: f32| (m.t * 1.3 + x * 0.05).sin() * (0.7 + 1.9 * m.air.vent);
+    // L'hiver, la lavande est sèche et givrée.
+    let [tige, tige2, herbe, fleur, fleur2] = if crate::hiver::est(m) { [0xb0b4a4, 0xc4ccc0, 0x9aa49c, 0xe4eef4, 0xb8c4d0] } else { [0x7f9455, 0x9fae69, 0x7b8f5c, 0x9a86cc, 0x7f6db6] };
     for (i, x) in [122.0, 143.0, 187.0, 219.0, 258.0, 281.0, 326.0, 355.0].into_iter().enumerate() {
         let y = sol(x) + 5.0;
         for k in 0..7 {
             let d = (k as f32 - 3.0) * 1.3;
             let h = 5.5 - d.abs() * 0.5 + hasard(i as i32 * 9 + k) * 1.8;
             let b = vec2(x + d * 1.6 + vent(x), y - h);
-            if i % 3 == 1 { courbe(vec2(x + d * 0.4, y), vec2(x + d, y - h * 0.5), b, 0.9, 0.2, l.c(if k % 2 == 0 { 0x7f9455 } else { 0x9fae69 })); continue; }
-            courbe(vec2(x + d * 0.4, y), vec2(x + d * 0.8, y - h * 0.5), b, 0.45, 0.35, l.c(0x7b8f5c));
-            trait_(b, b + vec2(vent(x) * 0.25, 2.5), 1.15, l.c(if k % 2 == 0 { 0x9a86cc } else { 0x7f6db6 }));
+            if i % 3 == 1 { courbe(vec2(x + d * 0.4, y), vec2(x + d, y - h * 0.5), b, 0.9, 0.2, l.c(if k % 2 == 0 { tige } else { tige2 })); continue; }
+            courbe(vec2(x + d * 0.4, y), vec2(x + d * 0.8, y - h * 0.5), b, 0.45, 0.35, l.c(herbe));
+            trait_(b, b + vec2(vent(x) * 0.25, 2.5), 1.15, l.c(if k % 2 == 0 { fleur } else { fleur2 }));
         }
     }
 }
@@ -361,6 +365,7 @@ pub fn phare(m: &Monde, l: &Lumiere) {
         }
         if p.trou > 0 || p.panne == Some(Panne::Trou) { trou(m, l); }
         if m.temps.noel() && !p.pansement { guirlande(m, l); }
+        crate::hiver::echarpe(m, l, tour);
         marques(m, l);
         if m.promenade().is_some() { bras(m, l); }
     }));
@@ -455,6 +460,7 @@ fn bascule(m: &Monde, l: &Lumiere) {
     let haut = || {
         fut(m, l, 0, 4); lanterne(m, l, 0.0);
         if m.temps.noel() { guirlande(m, l); }
+        crate::hiver::echarpe(m, l, tour);
         marques(m, l);
     };
     if t > 0.3 { let (x0, x1) = (PHARE_X + s * 16.0, PHARE_X + s * (16.0 + 108.0 * a.min(1.57).sin())); ovale((x0 + x1) / 2.0, 206.0, (x1 - x0).abs() / 2.0, 2.6, alpha(l.o(0x4c5040), 0.4 * k)); }

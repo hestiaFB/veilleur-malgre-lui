@@ -169,8 +169,8 @@ pub struct Monde {
     mouille: f32,
     /// Le jour de l'année qu'apporte une saynète de fête choisie au menu.
     pub date_forcee: Option<(u32, u32)>,
-    /// Où en est la radio. `essai` : une saynète du menu ne change pas celle qu'il construit pour de vrai.
-    pub radio: u8, essai: bool,
+    /// Où en est la radio, tiré au sort à chaque lever de rideau : ce n'est pas un feuilleton. `bricole` : il y a déjà touché dans cette scénette.
+    pub radio: u8, bricole: bool,
     /// La moustache coupée de travers.
     pub rase: bool,
     /// Tiré à chaque lever de rideau : ce qui passera au loin.
@@ -213,7 +213,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, essai: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -348,7 +348,7 @@ impl Monde {
             && s.fete.map_or(true, |f| self.temps.est(f)) && s.saison.map_or(true, |x| x == self.temps.saison())
             && s.pluie.map_or(true, |p| p == self.pluie())
             && s.seulement.map_or(true, |c| self.fait(c))
-            && s.radio.map_or(true, |n| n == self.radio)
+            && s.radio.map_or(true, |n| n == self.radio && !self.bricole)
             && ![Objet::Bonhomme, Objet::Renne, Objet::Chateau].iter().any(|o| self.objets.contains_key(o) && s.etapes.iter().any(|e| matches!(e, Etape::Montrer(p, ..) if p == o)))
             && !(s.prudente && self.ambiance.is_some_and(|a| a.prudence))
     }
@@ -403,7 +403,7 @@ impl Monde {
     fn lever_de_rideau(&mut self, autour: Option<usize>) {
         self.t = 0.0;
         self.alea = self.rng.n(9000) as i32;
-        (self.radio, self.essai, self.rase) = (self.sauvegarde.radio.min(4), false, false);
+        (self.radio, self.bricole, self.rase) = (self.rng.n(5) as u8, false, false);
         self.objets.clear();
         self.ranger();
         self.ploufs.clear();
@@ -474,6 +474,7 @@ impl Monde {
         self.ranger();
         if self.scenes[i].role == Role::Panne && !matches!(occupe, Pose::Cache | Pose::Marche | Pose::Trot) { self.heros.pose = occupe; }
         self.courante = Some(i);
+        self.bricole |= self.scenes[i].radio.is_some();
         self.etape = 0;
         self.chrono = 0.0;
         let mut l = vec![];
@@ -545,7 +546,7 @@ impl Monde {
             (self.meteo, self.air) = (a.meteo(), a);
             if a.neige > 0.0 { self.blanc = 1.0; }
         }
-        if let Some(n) = self.scenes[i].radio { if n != self.radio { (self.radio, self.essai) = (n, true); } }
+        if let Some(n) = self.scenes[i].radio { self.radio = n; }
         let (f, s) = (self.scenes[i].fete, self.scenes[i].saison);
         self.date_forcee = f.filter(|f| !self.temps.est(*f)).map(|f| self.temps.date(f)).or(s.filter(|s| *s != self.temps.saison()).map(|s| self.temps.jour_de(s)));
         let m = &self.scenes[i].moments;
@@ -577,8 +578,6 @@ impl Monde {
         // Il reprend presque toujours où il en était : `coupee` sera lue par commencer().
         if let Some((i, _)) = &self.coupee { if self.rng.n(10) < 8 && self.possible(&self.scenes[*i]) { return Some(*i); } }
         self.coupee = None;
-        // L'établi avance un peu de temps en temps : c'est une histoire, elle a sa propre pioche.
-        if self.rng.n(11) == 0 { if let Some(i) = self.piocher(|s| s.radio.is_some()) { return Some(i); } }
         // Une journée a son rythme : une fois sur trois, et plus souvent la nuit, il fait ce qui va avec l'heure.
         let (h, n) = (self.temps.moment(), self.recentes.len());
         if self.rng.n(10) < if h == Moment::Nuit { 6 } else { 3 } {
@@ -586,7 +585,7 @@ impl Monde {
             if !choix.is_empty() { return Some(choix[self.rng.n(choix.len() as u32) as usize]); }
         }
         let r = if self.rng.n(2) == 0 { Role::Travail } else { Role::Vie };
-        self.piocher(|s| s.role == r && s.radio.is_none()).or_else(|| self.piocher(|s| matches!(s.role, Role::Vie | Role::Travail)))
+        self.piocher(|s| s.role == r).or_else(|| self.piocher(|s| matches!(s.role, Role::Vie | Role::Travail)))
     }
     /// Un temps de calme : souvent court, parfois très long. On ne peut pas le deviner.
     fn attente(&mut self) -> f32 { let u = self.rng.n(1000) as f32 / 1000.0; 16.0 + 44.0 * u.powf(1.5) }
@@ -775,7 +774,7 @@ impl Monde {
             Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
             Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
             Etape::Raser => self.rase = true,
-            Etape::Piece | Etape::Demonter => { self.radio = if e == Etape::Piece { (self.radio + 1).min(4) } else { 0 }; if !self.essai { self.sauvegarde.radio = self.radio; self.enregistrer(); } }
+            Etape::Piece | Etape::Demonter => { self.radio = if e == Etape::Piece { (self.radio + 1).min(4) } else { 0 }; }
             Etape::Suivre(o, dx, dy) => self.heros.suit = Some((o, dx, dy)),
             Etape::Lacher => self.heros.suit = None,
             Etape::Enlever(d) => self.enleves.push(d),
@@ -882,26 +881,23 @@ mod tests {
         }
     }
 
-    /// La radio avance pièce par pièce, elle finit par marcher, et chaque appel la perd. Depuis le menu, on ne touche pas à la sienne.
+    /// La radio sort au hasard, parmi ses autres moments de vie : jamais deux fois dans la même scénette, et pas dans l'ordre.
     #[test]
     fn la_radio() {
         let mut m = monde(14.0, Meteo::Clair, 3);
-        let (mut avant, mut finies, mut appels) = (0, 0, std::collections::HashSet::new());
-        for _ in 0..(3600.0 * 5.0 * 10.0) as u32 {
+        let (mut suite, mut ici, mut avant) = (vec![], 0, None);
+        for _ in 0..(3600.0 * 10.0 * 10.0) as u32 {
             m.avancer(0.1);
-            if let Some(s) = m.scene() { if s.radio == Some(4) { appels.insert(s.nom.clone()); } }
-            let n = m.sauvegarde.radio;
-            if n != avant { assert!(n == avant + 1 || (avant == 4 && n == 0), "{avant} puis {n}"); if n == 4 { finies += 1; } avant = n; }
+            if m.rideau == Rideau::Noir { ici = 0; }
+            if m.courante != avant { avant = m.courante; if let Some(n) = m.scene().and_then(|s| s.radio) { suite.push(n); ici += 1; assert!(ici <= 2, "deux fois dans la même scénette"); } }
         }
-        println!("{finies} radios en cinq heures, {} appels différents", appels.len());
-        assert!((5..=30).contains(&finies), "{finies} radios en cinq heures");
-        assert!(appels.len() >= 4, "{appels:?}");
-        let mut m = monde(14.0, Meteo::Clair, 3);
-        m.sauvegarde.radio = 2;
+        println!("{} fois en dix heures : {suite:?}", suite.len());
+        assert!((12..=90).contains(&suite.len()), "{}", suite.len());
+        for n in 0..=4 { assert!(suite.contains(&n), "l'étape {n} ne sort jamais"); }
+        let ordre = suite.windows(2).filter(|w| w[1] == (w[0] + 1) % 5).count();
+        assert!(ordre * 2 < suite.len(), "elle avance encore dans l'ordre : {suite:?}");
         m.forcer("la_radio_repond").unwrap();
         assert_eq!(m.radio, 4);
-        for _ in 0..900 { m.avancer(1.0 / 30.0); }
-        assert_eq!(m.sauvegarde.radio, 2);
     }
 
     /// Il dort plus souvent la nuit, mais pas tout le temps. Et une panne le réveille.

@@ -73,6 +73,8 @@ pub enum Objet {
     Hamac, Chevalet, Tableau, Miroir, Chateau, PetitTentacule, Gateau,
     /// La radio : sa voix (invisible, sur l'établi), quand elle s'envole, celle de la mouette, le fil de cuivre, la vis en trop.
     Poste, PosteVole, Talkie, Fil, Vis,
+    /// L'hiver : la luge, et le rouge-gorge qui habite le toit de la maison.
+    Luge, RougeGorge,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -165,6 +167,8 @@ pub enum Effet {
     Soufflee,
     /// La radio saute.
     PosteSaute,
+    /// L'hiver : une aurore dans le ciel, et son pantalon trop près du feu.
+    Aurore, Roussi,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.

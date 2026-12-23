@@ -5,7 +5,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::{bulles, effets, heros, vie, visiteurs};
+use crate::{bulles, effets, heros, hiver, vie, visiteurs};
 use macroquad::prelude::*;
 
 /// Grain de papier et textures, créés une fois.
@@ -44,6 +44,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     effets::arc_en_ciel(m, v);
     effets::etoiles(m, v);
     effets::compte(m);
+    hiver::aurore(m, v);
     vie::constellation(m);
     annee::ciel_de_fete(m, l);
     lointain(m, l, v);
@@ -88,7 +89,9 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
         else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
         else { heros::dessiner(m, l); }
     }
+    hiver::buee(m, l);
     feu(m, l);
+    hiver::roussi(m, l);
     for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) { visiteurs::objet(m, l, *o, a); } }
     effets::silhouette(m, l);
     annee::effets(m, l);

@@ -9,8 +9,6 @@ pub struct Sauvegarde {
     pub sketchs: u32,
     /// Ce qui est déjà sorti de chaque pioche, dans la tournée en cours.
     pub vus: Vec<String>,
-    /// Où en est sa radio, de 0 (rien) à 4 (elle marche).
-    pub radio: u8,
 }
 
 impl Sauvegarde {

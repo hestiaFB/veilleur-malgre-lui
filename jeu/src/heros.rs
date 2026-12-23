@@ -22,7 +22,7 @@ struct Mine { yeux: Yeux, bouche: Bouche, rouge: f32, sourcil: f32, haut: f32, c
 /// Son visage au repos : sourcils froncés, paupières lourdes.
 const BOUGON: Mine = Mine { yeux: Yeux::Las, bouche: Bouche::Rien, rouge: 0.0, sourcil: 0.5, haut: -0.5, chapeau: 0.0, rase: false };
 #[derive(Clone, Copy, PartialEq)]
-enum Coiffe { Casquette, Noel, Rien, Bonnet, Casserole, Enfoncee, Fete, Sorciere, Lapin }
+enum Coiffe { Casquette, Noel, Rien, Bonnet, Casserole, Enfoncee, Fete, Sorciere, Lapin, Laine }
 
 /// Où tombe le coude (ou le genou) entre a et c.
 fn pli(a: Vec2, c: Vec2, l1: f32, l2: f32, sens: f32) -> Vec2 {
@@ -116,6 +116,13 @@ fn coiffer(l: &Lumiere, o: Coiffe, t: f32) {
             for (x, y) in [(-1.8, -5.0), (1.6, -7.4), (0.0, -10.2), (3.0, -4.8)] { rond(x, y, 0.8, l.c(0xffd860)); }
             for i in 0..7 { let a = i as f32 * 0.9 + t * 0.6; ligne(0.6, -15.0, 0.6 + a.cos() * 2.4, -15.0 + a.sin() * 2.4, 0.7, l.c([0xff8a78, 0xffdc70, 0x90c8ff][i % 3])); }
         }
+        // L'hiver : un gros bonnet de laine, à pompon.
+        Coiffe::Laine => {
+            trace("M-4.900 -3C-5 -9.400 -2.600 -11 0 -11C2.800 -11 5 -9.400 5 -3Z", l.c(0x4c8c9c)); trace("M1.800 -3C2.200 -7 1.600 -10 0.400 -11C2.800 -11 5 -9.400 5 -3Z", l.o(0x40788a));
+            for x in [-3.0, 0.0, 3.0] { ligne(x, -4.6, x * 0.7, -9.8, 0.4, alpha(l.c(0xffffff), 0.35)); } courbe(vec2(-4.9, -6.6), vec2(0.0, -5.8), vec2(5.0, -6.6), 1.1, 1.1, l.c(0xfff3de));
+            arrondi(-5.6, -4.8, 11.4, 3.0, 1.4, l.c(0x5c9cac)); for i in 0..6 { ligne(-4.4 + i as f32 * 1.8, -4.4, -4.4 + i as f32 * 1.8, -2.2, 0.35, l.o(0x3c7484)); }
+            rond(0.2 + (t * 2.2).sin() * 0.3, -12.2, 2.3, l.c(0xfff3de)); rond(0.9 + (t * 2.2).sin() * 0.3, -11.8, 1.4, l.o(0xf0e0c8));
+        }
         Coiffe::Bonnet => {
             trace("M-4.700 -2.600C-4.600 -7 -2 -8 0.500 -8C-4 -11 -10 -8 -10.500 0C-9 -2 -7.500 -3 -5.800 -2.600Z", l.o(0x8fb0dc));
             trace("M-4.700 -2.600C-4.600 -8.500 4.600 -8.800 4.700 -2.600Z", l.c(0xa9c8ee)); arrondi(-5.2, -3.9, 10.6, 2.2, 1.1, l.c(0xfff8ec)); rond(-10.4, 1.0, 1.5, l.c(0xfff8ec));
@@ -126,7 +133,7 @@ fn coiffer(l: &Lumiere, o: Coiffe, t: f32) {
 /// Ce qu'il a sur la tête ce jour-là, posé ailleurs : la casquette, ou le bonnet de Noël.
 pub fn coiffe_du_jour(m: &Monde, l: &Lumiere) { coiffer(l, coiffe(m), m.t); }
 /// Ce que la fête du jour lui met sur la tête.
-fn coiffe(m: &Monde) -> Coiffe { let j = &m.temps; if j.est(Fete::NouvelAn) { Coiffe::Fete } else if j.noel() { Coiffe::Noel } else if j.est(Fete::Halloween) { Coiffe::Sorciere } else if j.est(Fete::Paques) && !j.est(Fete::PremierAvril) { Coiffe::Lapin } else { Coiffe::Casquette } }
+fn coiffe(m: &Monde) -> Coiffe { let j = &m.temps; if j.est(Fete::NouvelAn) { Coiffe::Fete } else if j.noel() { Coiffe::Noel } else if j.est(Fete::Halloween) { Coiffe::Sorciere } else if j.est(Fete::Paques) && !j.est(Fete::PremierAvril) { Coiffe::Lapin } else if crate::hiver::est(m) { Coiffe::Laine } else { Coiffe::Casquette } }
 /// Origine au centre de la tête.
 pub fn casquette(l: &Lumiere) {
     trace("M-5.600 -5.200C-6.600 -9.600 -2 -10.600 1 -10.200C4.600 -9.800 6 -8 5 -5Z", l.c(0xfffaf0));
@@ -744,7 +751,7 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             // Le seau cache ses pieds.
             avec(en(10.4, -7.0), || { trace("M-6 -0.400L6 -0.400L4.800 7L-4.800 7Z", l.c(0xb8c4d4)); trace("M1.600 -0.400L6 -0.400L4.800 7L1.400 7Z", l.o(0x98a6ba)); ovale(0.0, -0.4, 6.0, 1.3, l.c(0x8cd0e8)); for x in [-1.8, 1.4] { trait_(vec2(x, -3.6), vec2(x, -0.4), 3.2, l.c(PANT)); } ovale((t * 2.0).sin(), 0.0, 3.4, 0.5, alpha(WHITE, 0.6)); });
         }
-        (Pose::Lettre | Pose::Sourit, true) if !m.objets.contains_key(&Objet::Gateau) => avec(en(g.x + 1.0, g.y - 2.6) * rot(-0.14), || { poly(&[vec2(-3.4, -4.4), vec2(3.8, -4.8), vec2(3.8, 4.2), vec2(-3.4, 4.6)], l.c(0xfff8e4)); for i in 0..4 { rect(-2.4, -3.0 + i as f32 * 1.4, 5.0 - (i % 2) as f32 * 1.4, 0.4, l.o(0x8a94b4)); } avec(en(2.0, 3.0) * ech(0.16, 0.16), || trace("M0 6C-9 0 -8 -6 -4 -6C-1.500 -6 0 -4 0 -3C0 -4 1.500 -6 4 -6C8 -6 9 0 0 6Z", l.c(0xe8604c))); }),
+        (Pose::Lettre | Pose::Sourit, true) if m.scene().is_some_and(|s| s.etapes.iter().any(|e| matches!(e, Etape::Pose(Pose::Lettre, _)))) => avec(en(g.x + 1.0, g.y - 2.6) * rot(-0.14), || { poly(&[vec2(-3.4, -4.4), vec2(3.8, -4.8), vec2(3.8, 4.2), vec2(-3.4, 4.6)], l.c(0xfff8e4)); for i in 0..4 { rect(-2.4, -3.0 + i as f32 * 1.4, 5.0 - (i % 2) as f32 * 1.4, 0.4, l.o(0x8a94b4)); } avec(en(2.0, 3.0) * ech(0.16, 0.16), || trace("M0 6C-9 0 -8 -6 -4 -6C-1.500 -6 0 -4 0 -3C0 -4 1.500 -6 4 -6C8 -6 9 0 0 6Z", l.c(0xe8604c))); }),
         (Pose::SousCasquette, true) if m.depuis < 0.9 => avec(en(g.x - 0.6, g.y - 1.0) * rot(0.3), || arrondi(-2.4, -1.4, 4.8, 2.8, 0.3, l.c(0xfff8e4))),
         (Pose::Ciseaux, true) => avec(en(g.x - 1.0, g.y - 0.6) * rot(-2.7), || { let o = 0.32 * (t * 12.0).sin().abs(); for s in [-1.0, 1.0] { avec(rot(s * o), || { trait_(vec2(-1.0, 0.0), vec2(5.4, 0.0), 0.8, l.c(0xc8d0dc)); rond(-2.2, s * 1.0, 1.1, l.c(0xe8604c)); rond(-2.2, s * 1.0, 0.5, l.c(PEAU)); }); } }),
         (Pose::Soude, true) => {

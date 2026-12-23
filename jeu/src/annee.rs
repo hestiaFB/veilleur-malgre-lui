@@ -158,7 +158,7 @@ pub fn lune_rousse(m: &Monde) -> bool { m.temps.est(Fete::Halloween) }
 fn sec(m: &Monde) -> bool { m.air.gris() < 0.4 && m.air.pluie + m.air.neige + m.air.grele < 0.05 }
 /// Le feuillage du pin : ombre haute, ombre basse, lumière haute, lumière basse.
 pub fn feuillage(m: &Monde) -> [u32; 4] {
-    match m.temps.saison() { Saison::Printemps => [0x9cc078, 0x64885a, 0xc8dc90, 0x98bc70], Saison::Ete => [0x8fae72, 0x587452, 0xb4cc86, 0x86a566], Saison::Automne => [0xc88448, 0x945238, 0xf0b45c, 0xd88a48], Saison::Hiver => [0x7c9878, 0x506c5a, 0x9cb48c, 0x7c9874] }
+    match m.temps.saison() { Saison::Printemps => [0x9cc078, 0x64885a, 0xc8dc90, 0x98bc70], Saison::Ete => [0x8fae72, 0x587452, 0xb4cc86, 0x86a566], Saison::Automne => [0xc88448, 0x945238, 0xf0b45c, 0xd88a48], Saison::Hiver => [0x7c9c90, 0x4c6c68, 0xdcecec, 0x98b8ac] }
 }
 pub fn papillon(l: &Lumiere, x: f32, y: f32, t: f32, c: u32) {
     let b = (t * 11.0).sin().abs() * 0.8 + 0.2;
@@ -169,6 +169,7 @@ fn feuille(l: &Lumiere, x: f32, y: f32, a: f32, i: i32) { avec(en(x, y) * rot(a)
 /// Ce que la saison pose sur l'île.
 pub fn saison(m: &Monde, l: &Lumiere) {
     let t = m.t;
+    if crate::hiver::est(m) { crate::hiver::decor(m, l); return; }
     // La neige recouvre tout ça.
     if m.neige_au_sol() > 0.2 { return; }
     match m.temps.saison() {
@@ -196,7 +197,6 @@ pub fn saison(m: &Monde, l: &Lumiere) {
             for i in 0..7 { let q = (t * 0.13 + i as f32 / 7.0).fract(); let x = 122.0 + hasard(i * 11) * 42.0 - q * 60.0 * m.air.vent + (q * 11.0 + i as f32).sin() * 5.0; feuille(l, x, 160.0 + q * (sol(x.max(120.0)) - 158.0), q * 9.0, i); }
             for (x, r) in [(252.0, 1.0), (256.5, 0.7), (331.0, 0.9)] { let y = sol(x) + 1.6; avec(en(x, y) * ech(r, r), || { arrondi(-1.1, -4.0, 2.2, 4.4, 0.8, l.c(0xfff3de)); trace("M-3.800 -3.400C-3.600 -7.400 3.600 -7.400 3.800 -3.400C1.600 -2.800 -1.600 -2.800 -3.800 -3.400Z", l.c(0xd8584c)); for (dx, dy) in [(-1.8, -4.6), (0.6, -5.4), (2.2, -4.2)] { rond(dx, dy, 0.55, l.c(0xffffff)); } }); }
         }
-        // Les stalactites de la tente, seulement s'il gèle vraiment.
         Saison::Hiver => {}
     }
 }

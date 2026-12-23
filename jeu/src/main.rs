@@ -6,6 +6,7 @@ mod decor;
 mod dessin;
 mod effets;
 mod heros;
+mod hiver;
 mod lumiere;
 mod monde;
 mod pinceau;
