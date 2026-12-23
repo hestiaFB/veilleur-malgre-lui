@@ -94,8 +94,9 @@ const STYLE = `
   .infos { position: absolute; inset: 0; container-type: size; pointer-events: none; color: #fff; font-family: "Manrope Veilleur", var(--ha-font-family-body, sans-serif); text-shadow: 0 1px 2px rgb(8 12 24 / .5), 0 0 6px rgb(8 12 24 / .6), 0 0 16px rgb(8 12 24 / .6) }
   .infos[hidden], .infos [hidden] { display: none !important }
   .full .infos { inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) }
-  .bar { --u: clamp(12px, 1.9cqmin, 36px); font-size: var(--u); display: grid; grid-template: "head season now" auto "time time now" auto "told told now" 1fr / minmax(0, 1fr) auto auto; gap: .4em 1.4em; padding: 1.25em 1.6em 3.5em;
-    background: radial-gradient(ellipse 72% 115% at 0 0, rgb(12 17 32 / .62), rgb(12 17 32 / .48) 50%, transparent) }
+  .bar { --u: clamp(12px, 1.9cqmin, 36px); font-size: var(--u); display: grid; grid-template: "head season now" auto "time time now" auto "told told now" 1fr / minmax(0, 1fr) auto auto; gap: .4em 1.4em; padding: 1.25em 1.6em 3.5em; position: relative; isolation: isolate }
+  /* The shade fades out well under the last line: never an edge across the sky. */
+  .bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -40%; background: radial-gradient(ellipse 72% 100% at 0 0, rgb(12 17 32 / .62), rgb(12 17 32 / .56) 25%, rgb(12 17 32 / .42) 50%, rgb(12 17 32 / .14) 80%, transparent) }
   .bar p, .bar h2 { margin: 0 }
   .head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7em; min-width: 0; line-height: 1.4 }
   .head h2 { font-size: 1.3em; font-weight: 700; letter-spacing: -.02em }
@@ -111,7 +112,8 @@ const STYLE = `
   .value sup { position: absolute; left: 100%; top: .35em; margin-left: .2em; font-size: .28em; font-weight: 500; line-height: 1; letter-spacing: 0 }
   .range { font-size: .92em; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap }
   /* Upright, there is sky to spare: larger letters, and the bulletin across the whole width. */
-  @container (max-aspect-ratio: 4/5) { .bar { --u: clamp(13px, 3.7cqw, 26px); grid-template: "head now" auto "time now" 1fr "told told" auto "season season" auto / minmax(0, 1fr) auto; background: linear-gradient(rgb(12 17 32 / .6), rgb(12 17 32 / .45) 60%, transparent) }
+  @container (max-aspect-ratio: 4/5) { .bar { --u: clamp(13px, 3.7cqw, 26px); grid-template: "head now" auto "time now" 1fr "told told" auto "season season" auto / minmax(0, 1fr) auto }
+    .bar::before { background: linear-gradient(rgb(12 17 32 / .6), rgb(12 17 32 / .45) 60%, transparent) }
     .head { display: block } .season { justify-self: start; margin-top: .6em } }
   /* In a small card the story comes first: the time and the figures only. */
   @container (max-height: 300px) { .bar { --u: 12px; padding: .8em 1em 2em } .now { margin-top: -.8em; padding: .7em .8em .6em .9em } .time { font-size: 2.6em } .value { font-size: 2.5em } .value sup { font-size: .4em } .told, .season, .now .kicker { display: none } .words { margin-top: 0 !important } }
