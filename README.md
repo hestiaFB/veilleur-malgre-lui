@@ -1,12 +1,23 @@
-# Veilleur malgré lui
+# Veilleur malgré lui — complément de Hestia Weather
 
-*The Reluctant Keeper* · un complément visuel de [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) pour Home Assistant
+[![release](https://img.shields.io/github/v/release/hestiaFB/veilleur-malgre-lui?include_prereleases&cacheSeconds=3600)](https://github.com/hestiaFB/veilleur-malgre-lui/releases)
+[![Validate](https://github.com/hestiaFB/veilleur-malgre-lui/actions/workflows/validate.yml/badge.svg)](https://github.com/hestiaFB/veilleur-malgre-lui/actions/workflows/validate.yml)
+[![HACS](https://img.shields.io/badge/HACS-Custom-orange)](https://hacs.xyz)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé. Tout s'acharne dessus. Au-dessus de son île, il fait le temps qu'il fait chez vous.
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/hestiaFB)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-frankblemont-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/frankblemont)
+[![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white)](https://paypal.me/frankblemont)
 
-![L'île sous la pluie](docs/apercu.png)
+<img src="custom_components/hestia_keeper/brand/icon.png" alt="" width="96" align="right">
+
+**Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé.** Tout s'acharne dessus. Au-dessus de son île, il fait le temps qu'il fait chez vous.
+
+C'est un complément visuel de [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) pour Home Assistant : une carte à regarder, rien de plus. *In English: The Reluctant Keeper.*
 
 > **En bêta.**
+
+![L'île sous la pluie, le phare allumé et son gardien](docs/apercu.png)
 
 ## Ce que ça fait
 
@@ -16,12 +27,23 @@ Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé
 
 Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, ni capteur. Il lit la météo et ne commande rien. Rien ne sort de chez vous.
 
-## Installer
+## Ce qu'il faut
 
-1. Dans HACS, menu ⋮, « Dépôts personnalisés » : ajoutez `https://github.com/hestiaFB/veilleur-malgre-lui`, type « Intégration ».
-2. Installez « Veilleur malgré lui », puis redémarrez Home Assistant.
-3. Paramètres → Appareils et services → Ajouter une intégration → « Veilleur malgré lui ».
-4. Sur un tableau de bord : Ajouter une carte → « Veilleur malgré lui ».
+- Home Assistant **2026.7** ou plus récent.
+- Un navigateur récent, avec WebGL.
+- Pour la météo de l'île : **Hestia Weather** 4.2 ou plus récent, conseillé. Sans lui, une entité météo de Home Assistant.
+
+## Installation
+
+1. Ajoutez le dépôt avec ce bouton, puis téléchargez **Veilleur malgré lui** et redémarrez Home Assistant.
+
+   [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=hestiaFB&repository=veilleur-malgre-lui&category=integration)
+2. **Paramètres → Appareils et services → Ajouter une intégration → Veilleur malgré lui.**
+3. Sur un tableau de bord : **Ajouter une carte → Veilleur malgré lui**. La carte est fournie par l'intégration : rien d'autre à installer.
+
+**Le bouton ne marche pas ?** Ajoutez le dépôt personnalisé `https://github.com/hestiaFB/veilleur-malgre-lui`, catégorie **Intégration**, puis reprenez à l'étape 1 :
+- Home Assistant 2026.11 ou plus récent : dans le **Marketplace** (Paramètres → Marketplace). Il demande d'abord de relier un compte GitHub.
+- Avant 2026.11 : dans HACS, ⋮ → **Dépôts personnalisés**.
 
 ## D'où vient la météo
 
@@ -42,7 +64,7 @@ Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
 | `shape` | `wide`, `screen`, `photo`, `square` | `screen` |
 | `quality` | `smooth` (60 images par seconde), `balanced` (30), `light` (20, pour une tablette modeste) | `balanced` |
 
-L'histoire se met en pause quand la carte n'est pas à l'écran. Il faut un navigateur récent, avec WebGL.
+L'histoire se met en pause quand la carte n'est pas à l'écran.
 
 ## Comment se compose une scénette
 
