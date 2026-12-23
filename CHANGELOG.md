@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.0.0b7 — À table, et rien à signaler
+
+- **Il mange enfin ce qu'il cuisine.** La crêpe part bouchée après bouchée, à la Chandeleur aussi. Le poisson, il le lance en l'air, le gobe et en ressort l'arête, qu'il laisse à la mouette. Il prend une tartine avec son café, et une part de son gâteau d'anniversaire.
+- **Une nouvelle scène, « Rien à signaler »** : il surveille la mer à la longue-vue, et tout passe dans son dos. Un canard géant, un paquebot, une montgolfière, une baleine, une soucoupe… Les passages changent d'une fois à l'autre. Il se retourne toujours trop tard, et il note qu'il n'a rien vu.
+- **Sa longue-vue est redessinée**, dans toutes les scènes : trois tubes de laiton qui se déplient, du cuir, et une lentille qui brille.
+
 ## 1.0.0b6 — La météo au-dessus de la scène, et un vrai seau
 
 - **Une option de plus dans les réglages de la carte : « Météo au-dessus de la scène ».** Le lieu et la date, l'heure, le bulletin du jour et le temps du moment s'écrivent en haut de l'image, comme sur la carte complète de Hestia Weather. L'option est éteinte au départ.

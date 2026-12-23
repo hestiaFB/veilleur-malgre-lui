@@ -54,7 +54,7 @@ pub fn bulle(m: &Monde, v: &Vue) {
         // Le réalisateur est au premier plan, en bas de l'image.
         Some((Objet::Realisateur, _)) => (146.0, v.y1 - 62.0),
         Some((o, a)) => { let (dx, dy) = visiteurs::bouche(o); let p = vec2(a.x + dx, a.y + dy); if visiteurs::DERRIERE.contains(&o) { (p.x, p.y) } else { crate::fins::ile(m).transform_point2(p).into() } }
-        None => (crate::fins::ile(m).transform_point2(vec2(m.heros.x, m.heros.y)).x + 3.0, m.heros.y - match m.attitude() { Pose::Dort => 15.0, Pose::Trepigne | Pose::Poing | Pose::Colere => 46.0, Pose::Assis | Pose::Peche | Pose::Boit | Pose::Lit | Pose::Tricote => 36.0, Pose::Hamac | Pose::BainPieds => 30.0, _ => 38.0 }),
+        None => (crate::fins::ile(m).transform_point2(vec2(m.heros.x, m.heros.y)).x + 3.0, m.heros.y - match m.attitude() { Pose::Dort => 15.0, Pose::Trepigne | Pose::Poing | Pose::Colere => 46.0, Pose::Assis | Pose::Peche | Pose::Boit | Pose::Lit | Pose::Tricote | Pose::Mange(_) => 36.0, Pose::Hamac | Pose::BainPieds => 30.0, _ => 38.0 }),
     };
     let k = m.age_bulle();
     // Petit rebond à l'apparition.

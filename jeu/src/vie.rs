@@ -109,7 +109,10 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         }
         Objet::Gateau => {
             let y = a.y + 1.0; ovale(a.x + 1.0, y, 9.0, 1.4, alpha(l.o(0x4c5040), 0.4)); arrondi(a.x - 5.6, y - 8.0, 11.2, 8.0, 1.0, l.o(0x8a5c40)); ovale(a.x, y - 8.0, 5.6, 1.7, l.c(0xc89468));
-            ovale(a.x, y - 9.2, 7.4, 1.5, l.c(0xffffff)); arrondi(a.x - 5.8, y - 15.6, 11.6, 6.6, 1.2, l.c(0xe8b070)); arrondi(a.x - 5.8, y - 16.4, 11.6, 2.8, 1.2, l.c(0xffe4ec)); for i in 0..5 { rond(a.x - 4.8 + i as f32 * 2.4, y - 13.6 + (i % 2) as f32 * 0.8, 1.2, l.c(0xffe4ec)); } rect(a.x - 5.8, y - 12.2, 11.6, 0.7, l.c(0xd8584c));
+            ovale(a.x, y - 9.2, 7.4, 1.5, l.c(0xffffff)); 
+            // Sa part manque, de son côté.
+            let w = if m.heros.pose == Pose::Mange(Plat::Gateau) { 7.8 } else { 11.6 };
+            arrondi(a.x - 5.8, y - 15.6, w, 6.6, 1.2, l.c(0xe8b070)); arrondi(a.x - 5.8, y - 16.4, w, 2.8, 1.2, l.c(0xffe4ec)); for i in 0..if w < 9.0 { 3 } else { 5 } { rond(a.x - 4.8 + i as f32 * 2.4, y - 13.6 + (i % 2) as f32 * 0.8, 1.2, l.c(0xffe4ec)); } rect(a.x - 5.8, y - 12.2, w, 0.7, l.c(0xd8584c));
             rect(a.x - 0.6, y - 21.0, 1.2, 4.8, l.c(0x8cc8e0));
             match m.effet(Effet::Soufflee) {
                 None => { let b = (t * 11.0).sin() * 0.3; lueur(a.x, y - 23.0, 20.0, 20.0, hex(0xffc860), 0.3 + 0.5 * l.nuit); avec(en(a.x + b * 0.4, y - 21.0), || { trace("M0 -5C1.800 -2.600 1.700 0 0 0.300C-1.700 0 -1.800 -2.600 0 -5Z", hex(0xffb040)); ovale(0.0, -1.0, 0.7, 1.2, hex(0xfff4b0)); }); }
