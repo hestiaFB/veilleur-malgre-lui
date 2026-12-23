@@ -1,0 +1,676 @@
+//! Le monde autour du héros : ciel, mer, rocher, phare, camp.
+use crate::effets;
+use crate::lumiere::Lumiere;
+use crate::monde::*;
+use crate::pinceau::*;
+use crate::scenes::*;
+use macroquad::prelude::*;
+
+pub const HORIZON: f32 = 158.0;
+/// La partie du monde visible à l'écran.
+#[derive(Clone, Copy)]
+pub struct Vue { pub x0: f32, pub y0: f32, pub x1: f32, pub y1: f32 }
+
+/// Position du soleil ou de la lune : (x, y, est-ce le soleil).
+pub fn astre(m: &Monde) -> (f32, f32, bool) {
+    let t = &m.temps;
+    let arc = |k: f32| (52.0 + k * 376.0, HORIZON + 6.0 - (k * std::f32::consts::PI).sin().max(0.0) * 112.0);
+    let k = (t.heure - t.lever) / (t.coucher - t.lever);
+    if (-0.03..=1.03).contains(&k) { let (x, y) = arc(k); (x, y, true) }
+    else { let (x, y) = arc((t.heure - t.coucher).rem_euclid(24.0) / (24.0 - t.coucher + t.lever)); (x, y, false) }
+}
+
+pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
+    let ys = [v.y0.min(0.0), 45.0, 92.0, 132.0, HORIZON + 1.0];
+    for i in 0..4 { rect(v.x0, ys[i], v.x1 - v.x0, ys[i + 1] - ys[i], P::V(ys[i], l.ciel[i], ys[i + 1], l.ciel[i + 1])); }
+    let ouvert = 1.0 - l.gris;
+    if l.nuit > 0.05 && ouvert > 0.2 {
+        for i in 0..150 {
+            let x = v.x0 + hasard(i * 3) * (v.x1 - v.x0);
+            let y = v.y0 + hasard(i * 3 + 1).powf(1.3) * (138.0 - v.y0);
+            let s = 0.6 + 0.4 * (m.t * (0.5 + hasard(i * 3 + 2)) + i as f32).sin();
+            rond(x, y, 0.28 + hasard(i + 900) * 0.42, alpha(hex(0xfffdf0), s * l.nuit * ouvert * (1.0 - (y - v.y0) / (165.0 - v.y0))));
+        }
+        for (i, (x, y)) in [(92.0, 30.0), (208.0, 46.0), (356.0, 24.0), (440.0, 62.0), (146.0, 74.0)].into_iter().enumerate() {
+            eclat(x, y, 2.6 + 0.7 * (m.t * 0.9 + i as f32 * 2.0).sin(), alpha(hex(0xfff6d4), 0.85 * l.nuit * ouvert));
+        }
+    }
+    // L'astre s'efface en douceur derrière la grisaille.
+    let k = m.air.astre();
+    if k <= 0.02 { return; }
+    let (x, y, soleil) = astre(m);
+    // Les grands anneaux concentriques autour de l'astre.
+    for (r, a) in [(88.0, 0.05), (62.0, 0.07), (38.0, 0.10)] { rond(x, y, r + (m.t * 0.4 + r).sin() * 1.2, alpha(l.halo, a * k)); }
+    lueur(x, y, 70.0, 70.0, l.halo, 0.32 * k);
+    if soleil { rond(x, y, 15.0, P::V(y - 15.0, alpha(l.orbe[0], k), y + 15.0, alpha(l.orbe[1], k))); } else { lune(m, l, x, y, k); }
+}
+
+fn lune(m: &Monde, l: &Lumiere, x: f32, y: f32, vu: f32) {
+    let r = 15.0;
+    let p = m.temps.lune();
+    let f = (p * std::f32::consts::TAU).cos();
+    rond(x, y, r, alpha(mix(l.ciel[0], l.ciel[2], 0.5), 0.9 * vu));
+    let n = 26;
+    let mut v = Vec::new();
+    // Un bord rond et un terminateur en ellipse.
+    let s = if p < 0.5 { 1.0 } else { -1.0 };
+    for i in 0..=n { let a = -1.5708 + i as f32 / n as f32 * 3.1416; v.push(vec2(x + s * a.cos() * r, y + a.sin() * r)); }
+    for i in 1..n { let a = 1.5708 - i as f32 / n as f32 * 3.1416; v.push(vec2(x + s * a.cos() * r * f, y + a.sin() * r)); }
+    if (1.0 - f) > 0.03 { forme(&v, P::V(y - r, alpha(hex(0xfffcf0), vu), y + r, alpha(hex(0xe9dfc2), vu))); }
+    if (1.0 - f) / 2.0 > 0.6 { for (dx, dy, q) in [(-4.0, -4.5, 3.0), (5.0, 1.0, 3.8), (-3.0, 5.5, 2.2), (3.5, -8.0, 1.6), (-8.5, 1.5, 1.5)] { rond(x + dx, y + dy, q, alpha(hex(0xc9c0a4), 0.5 * vu)); } }
+}
+
+/// Un nuage. Chaque touffe a un bord légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
+fn nuage(x: f32, y: f32, e: f32, g: i32, haut: Color, bas: Color, fond: Color, a: f32) {
+    // Deux touffes, coupées droit à la base : celle du fond plus sombre, celle de devant plus claire.
+    let boule = |cx: f32, cy: f32, r: f32, y0: f32, c0: Color, c1: Color| {
+        for (d, k) in [(0.45, 0.22), (0.3, 0.3), (0.15, 0.45), (0.0, 1.0)] { rond(cx, cy, r + d, P::V(y0, alpha(c0, k * a), y, alpha(c1, k * a))); }
+    };
+    coupe(y, || {
+        for (dx, dy, r) in [(-0.62, -0.05, 0.27), (-0.32, -0.24, 0.36), (0.06, -0.36, 0.44), (0.42, -0.16, 0.34), (0.70, -0.04, 0.22)] {
+            let r = r * (0.88 + hasard(g + (dx * 50.0) as i32) * 0.24);
+            boule(x + dx * e, y + dy * e, r * e, y - 0.8 * e, mix(haut, bas, 0.45), mix(bas, fond, 0.55));
+        }
+        for (dx, dy, r) in [(-0.48, 0.0, 0.20), (-0.22, -0.10, 0.26), (0.10, -0.12, 0.25), (0.34, 0.0, 0.19)] {
+            boule(x + dx * e - 0.06 * e, y + dy * e, r * e, y - 0.4 * e, haut, mix(haut, bas, 0.8));
+        }
+    });
+}
+pub fn nuages(m: &Monde, l: &Lumiere, v: &Vue) {
+    let large = v.x1 - v.x0 + 200.0;
+    let couvert = m.air.couvert();
+    for i in 0..couvert.ceil() as i32 {
+        let loin = hasard(i * 7 + 5);
+        // Calcul en f64 : les pas restent réguliers même après des heures.
+        let x = ((hasard(i * 7 + 2) * large) as f64 + m.derive * (1.1 + loin * 1.9) as f64).rem_euclid(large as f64) as f32 + v.x0 - 100.0;
+        let y = 40.0 + hasard(i * 7 + 3) * 78.0;
+        nuage(x, y, 20.0 + loin * 26.0, i * 13, l.nuage[0], l.nuage[1], mix(l.ciel[1], l.ciel[3], (y - 40.0) / 90.0), (couvert - i as f32).min(1.0));
+    }
+}
+
+/// Des terres très loin, dans la brume : on voit la côte, mais jamais on ne l'atteint.
+pub fn lointain(_m: &Monde, l: &Lumiere, v: &Vue) {
+    let h = |x: f32, a: f32, b: f32, c: f32| ((x * a).sin() * 0.5 + (x * a * 2.3 + b).sin() * 0.3 + (x * a * 5.1 + c).sin() * 0.12).max(-0.2);
+    let bord = |x: f32, c: f32, w: f32| lisse(1.0 - ((x - c).abs() / w));
+    let brume = |c: Color, k: f32| mix(c, l.ciel[4], k);
+    let a = |x: f32| HORIZON - bord(x, 80.0, 150.0) * (17.0 + h(x, 0.045, 1.0, 2.0) * 13.0);
+    bande(v.x0, 232.0, 3.0, a, |_| HORIZON, P::V(130.0, brume(l.loin[0], 0.25), HORIZON, brume(l.loin[0], 0.62)));
+    let b = |x: f32| HORIZON - bord(x, 440.0, 110.0) * (13.0 + h(x, 0.06, 3.0, 1.0) * 11.0);
+    bande(330.0, v.x1.max(481.0), 3.0, b, |_| HORIZON, P::V(134.0, brume(l.loin[0], 0.18), HORIZON, brume(l.loin[1], 0.55)));
+    let c = |x: f32| HORIZON - bord(x, 30.0, 88.0) * (9.0 + h(x, 0.09, 0.4, 3.0) * 8.0);
+    bande(v.x0, 118.0, 2.5, c, |_| HORIZON, P::V(142.0, brume(l.loin[1], 0.1), HORIZON, brume(l.loin[1], 0.5)));
+}
+
+/// Un banc de brume qui glisse : une lueur très plate, large et pâle.
+fn banc(m: &Monde, v: &Vue, i: i32, y: f32, c: Color, a: f32) {
+    let (g, large) = (i * 11, (v.x1 - v.x0 + 380.0) as f64);
+    let x = ((hasard(g) as f64) * large + m.cap * (2.0 + hasard(g + 1) as f64 * 4.0)).rem_euclid(large) as f32 + v.x0 - 190.0;
+    lueur(x, y + (m.t * 0.2 + i as f32).sin() * 1.5, 110.0 + hasard(g + 2) * 80.0, 9.0 + hasard(g + 3) * 10.0, c, a);
+}
+/// La brume derrière l'île : elle avale l'horizon, puis la mer.
+pub fn brume(m: &Monde, l: &Lumiere, v: &Vue) {
+    let b = m.air.brume;
+    if b <= 0.0 { return; }
+    let c = mix(l.ciel[4], l.nuage[0], 0.4);
+    let (w, z) = (v.x1 - v.x0, alpha(c, 0.0));
+    rect(v.x0, 70.0, w, HORIZON - 70.0, P::V(70.0, z, HORIZON, alpha(c, 0.92 * b)));
+    rect(v.x0, HORIZON, w, 58.0, P::V(HORIZON, alpha(c, 0.92 * b), HORIZON + 58.0, alpha(c, 0.4 * b)));
+    rect(v.x0, HORIZON + 58.0, w, v.y1.max(270.0) - HORIZON - 58.0, alpha(c, 0.4 * b));
+    for i in 0..9 { banc(m, v, i, 118.0 + i as f32 * 13.0, c, 0.42 * b); }
+}
+/// Et devant : quelques bancs au ras du rocher, assez légers pour qu'on voie toujours le gardien.
+pub fn brume_devant(m: &Monde, l: &Lumiere, v: &Vue) {
+    let b = m.air.brume;
+    if b <= 0.0 { return; }
+    let c = mix(l.ciel[4], l.nuage[0], 0.5);
+    rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, alpha(c, 0.16 * b));
+    for i in 0..7 { banc(m, v, i + 20, 206.0 + (i % 4) as f32 * 13.0, c, 0.34 * b); }
+}
+
+/// Un petit voilier très loin, qui met plusieurs minutes à traverser. Lui, il va quelque part.
+pub fn voilier(m: &Monde, l: &Lumiere, v: &Vue) {
+    let large = (v.x1 - v.x0 + 160.0) as f64;
+    let x = (m.cap * 1.6 + 210.0).rem_euclid(large) as f32 + v.x0 - 80.0;
+    let c = |k: u32| mix(l.c(k), l.ciel[4], 0.4);
+    avec(en(x, HORIZON + 1.2) * rot((m.t * 0.9).sin() * 0.04), || { trace("M-4 0L4.400 0L3 1.800L-3 1.800Z", c(0x7a5444)); poly(&[vec2(0.2, -0.4), vec2(0.2, -8.6), vec2(4.0, -0.8)], c(0xfff8ec)); poly(&[vec2(-0.4, -0.6), vec2(-0.4, -7.0), vec2(-3.2, -0.8)], c(0xe8a08c)); });
+}
+pub fn mer(m: &Monde, l: &Lumiere, v: &Vue) {
+    let vide = effets::vidange(m);
+    if vide > 0.0 { effets::baignoire(m, l, v, vide); return; }
+    let (w, bas) = (v.x1 - v.x0, v.y1.max(270.0));
+    rect(v.x0, HORIZON, w, 26.0, P::V(HORIZON, l.mer[0], HORIZON + 26.0, l.mer[1]));
+    rect(v.x0, HORIZON + 26.0, w, bas - HORIZON - 26.0, P::V(HORIZON + 26.0, l.mer[1], 262.0, l.mer[2]));
+    let ag = 1.0 + 1.6 * m.air.vent;
+    // De longues houles en aplats.
+    for (i, (y, h, f)) in [(170.0, 0.7, 0.05), (184.0, 1.1, 0.036), (201.0, 1.6, 0.028), (222.0, 2.2, 0.021), (246.0, 2.8, 0.017)].into_iter().enumerate() {
+        let s = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let q = move |x: f32| y + ((x * f + m.t * 0.5 * s + i as f32 * 2.0).sin() * h + (x * f * 2.7 - m.t * 0.8 + i as f32).sin() * h * 0.45) * ag;
+        bande(v.x0, v.x1, 5.0, q, |x| q(x) + 7.0 + i as f32 * 3.0, P::V(y, alpha(l.mer[0], 0.28 - i as f32 * 0.03), y + 7.0 + i as f32 * 3.0, alpha(l.mer[0], 0.0)));
+    }
+    for i in 0..64 {
+        let k = hasard(i * 5).powf(1.3);
+        let y = HORIZON + 4.0 + k * 106.0;
+        let l0 = 3.0 + k * 17.0;
+        let x = (hasard(i * 5 + 1) * (w + 40.0) + m.houle * (1.5 + k * 5.0) * if i % 2 == 0 { 1.0 } else { -0.6 }).rem_euclid(w + 40.0) + v.x0 - 20.0;
+        let s = (m.t * (0.5 + hasard(i * 5 + 2) * 0.6) + i as f32).sin();
+        if s > 0.0 { ligne(x - l0 * s / 2.0, y, x + l0 * s / 2.0, y, 0.35 + k * 0.7, alpha(mix(l.mer[0], l.ciel[4], 0.55), 0.55 * s)); }
+    }
+    // Le chemin de lumière sous l'astre.
+    let net = lisse((0.6 - l.gris) / 0.3) * m.air.astre();
+    if net <= 0.0 { return; }
+    let (x, y, soleil) = astre(m);
+    let bas = ((y - 40.0) / 110.0).clamp(0.0, 1.0);
+    let f = net * if soleil { 0.25 + 0.65 * bas } else { 0.5 * m.temps.eclairee() };
+    lueur(x, HORIZON + 8.0, 46.0, 16.0, l.halo, 0.4 * f);
+    for j in 0..19 {
+        let k = j as f32 / 18.0;
+        let y = HORIZON + 2.5 + k * k * 104.0;
+        let w = 15.0 - k * 5.0 + (m.t * 1.1 + j as f32 * 1.9).sin() * 6.0 + (j % 3) as f32 * 3.0;
+        let dx = (m.t * 0.7 + j as f32 * 2.3).sin() * 3.0;
+        ligne(x + dx - w / 2.0, y, x + dx + w / 2.0, y, 0.7 + k * 1.1, alpha(l.orbe[1], f * (1.0 - k * 0.75)));
+    }
+}
+
+const BASE: [(f32, f32); 12] = [(109.0, 214.0), (105.0, 226.0), (120.0, 234.0), (139.0, 238.0), (162.0, 244.0), (192.0, 247.0), (227.0, 250.0), (268.0, 249.0), (302.0, 244.0), (331.0, 242.0), (350.0, 236.0), (367.0, 232.0)];
+pub fn rocher(m: &Monde, l: &Lumiere) {
+    let vide = effets::vidange(m) > 0.0;
+    if !vide {
+        ovale(240.0, 240.0, 146.0, 19.0, alpha(l.mer[2], 0.5));
+        // Anneaux d'écume qui respirent.
+        for k in 0..2 {
+            let r = (m.t * 0.16 + k as f32 * 0.5).fract();
+            ovale(240.0, 231.0, 139.0 + r * 15.0, 19.0 + r * 8.0, alpha(l.c(0xffffff), 0.16 * (1.0 - r)));
+        }
+    }
+    let (c, o) = (l.c(0xe3cba4), l.o(0xc9ab96));
+    trace("M109 214L114 208L366 208L371 214L375 223L367 232L350 236L331 242L302 244L268 249L227 250L192 247L162 244L139 238L120 234L105 226Z", P::V(206.0, c, 250.0, mix(c, o, 0.75)));
+    for d in ["M131 206L147 206L153 224L141 238.5L125 235L136 221Z", "M170 206L191 206L184 223L196 247L175 245.500L167 229Z", "M213 206L240 206L250 227L238 249.600L221 249.500L228 229Z", "M269 206L289 206L281 225L291 246L267 249L261 231Z", "M311 206L369 206L371 214L375 223L367 232L350 236L331 242L322 226Z"] {
+        trace(d, P::V(206.0, l.o(0xdabfa4), 250.0, l.o(0x9d8286)));
+    }
+    for d in ["M191 206L213 206L217 224L204 247.700L196 247L184 223Z", "M289 206L311 206L322 226L313 243.500L302 244L291 246L281 225Z", "M114 208L131 206L136 221L125 235L120 234L105 226L109 214Z"] {
+        trace(d, P::V(206.0, l.c(0xf3dfba), 250.0, l.c(0xc9a88a)));
+    }
+    for d in ["M325 206L346 206L340 219L349 236L336 240L332 222Z", "M228 229L235 218L240 228L232 240Z", "M141 238.500L146 226L153 224L158 236L162 244Z"] { trace(d, alpha(l.o(0x8d7480), 0.55)); }
+    // Ligne humide et écume au ras de l'eau.
+    if !vide {
+        let bord = |d: f32, e: f32| -> Vec<(Vec2, f32)> {
+            let mut p: Vec<(Vec2, f32)> = vec![];
+            let pts: Vec<Vec2> = BASE[1..].iter().chain([(376.0, 224.0)].iter()).map(|p| vec2(p.0, p.1)).collect();
+            for w in pts.windows(2) { for j in 0..5 { let q = w[0].lerp(w[1], j as f32 / 5.0); p.push((vec2(q.x, q.y + d + (m.t * 1.3 + q.x * 0.13).sin() * 0.9), e + (m.t * 0.9 + q.x * 0.21).sin() * e * 0.3)); } }
+            p
+        };
+        ruban(&bord(-2.2, 2.6), alpha(l.o(0x6f5f70), 0.5));
+        ruban(&bord(0.6, 2.4), alpha(l.c(0xffffff), 0.92));
+        ruban(&bord(4.4, 0.8), alpha(l.c(0xffffff), 0.42));
+    }
+    // Le sol : herbe rase et garrigue.
+    let franc = |x: f32| sol(x) + 6.0 + (x * 0.31).sin() * 1.6 + (x * 0.83).sin() * 1.2;
+    let eb = |x: f32| lisse((x - 109.0) / 9.0) * lisse((371.0 - x) / 9.0);
+    bande(109.0, 371.0, 2.0, |x| sol(x) - 4.0 * eb(x), |x| sol(x) + (franc(x) - sol(x)) * eb(x) + 1.0, P::V(200.0, l.c(0xb9bd78), 212.0, l.c(0x86965a)));
+    bande(112.0, 368.0, 2.0, |x| sol(x) - 4.0 * eb(x), |x| sol(x) - 1.6 * eb(x) + (x * 0.2).sin() * 0.6, alpha(l.c(0xe0d596), 0.75));
+    let b = m.neige_au_sol();
+    if b > 0.0 { bande(112.0, 368.0, 2.0, |x| sol(x) - (4.0 + 0.6 * b) * eb(x), |x| sol(x) - (4.0 - 8.4 * b) * eb(x) + (x * 0.24).sin() * 1.5 * b, alpha(l.c(0xfbfdff), (b * 4.0).min(1.0))); }
+    // Le sentier usé entre le camp et le phare.
+    bande(178.0, 316.0, 3.0, |x| sol(x) - 0.8 + (x * 0.17).sin() * 0.4, |x| sol(x) + 2.4 + (x * 0.23).sin() * 0.7, alpha(l.c(0xe9d3a4), 0.8));
+}
+
+/// Lavande, herbes et fleurs, en bordure du sol.
+pub fn plantes(m: &Monde, l: &Lumiere) {
+    let vent = |x: f32| (m.t * 1.3 + x * 0.05).sin() * (0.7 + 1.9 * m.air.vent);
+    for (i, x) in [122.0, 143.0, 187.0, 219.0, 258.0, 281.0, 326.0, 355.0].into_iter().enumerate() {
+        let y = sol(x) + 5.0;
+        for k in 0..7 {
+            let d = (k as f32 - 3.0) * 1.3;
+            let h = 5.5 - d.abs() * 0.5 + hasard(i as i32 * 9 + k) * 1.8;
+            let b = vec2(x + d * 1.6 + vent(x), y - h);
+            if i % 3 == 1 { courbe(vec2(x + d * 0.4, y), vec2(x + d, y - h * 0.5), b, 0.9, 0.2, l.c(if k % 2 == 0 { 0x7f9455 } else { 0x9fae69 })); continue; }
+            courbe(vec2(x + d * 0.4, y), vec2(x + d * 0.8, y - h * 0.5), b, 0.45, 0.35, l.c(0x7b8f5c));
+            trait_(b, b + vec2(vent(x) * 0.25, 2.5), 1.15, l.c(if k % 2 == 0 { 0x9a86cc } else { 0x7f6db6 }));
+        }
+    }
+}
+
+/// L'ardoise : un bâton de craie par panne. La mouette habite dessus.
+fn ardoise(m: &Monde, l: &Lumiere) {
+    let (x, y) = (271.0, sol(271.0) + 1.0);
+    let tremble = if m.phare.panne == Some(Panne::Ecroule) && m.phare.depuis < 1.6 { (m.t * 50.0).sin() * 0.6 } else { 0.0 };
+    avec(en(x + tremble, y) * rot(-0.02), || {
+        ovale(1.5, 0.4, 11.0, 1.5, alpha(l.o(0x4c5040), 0.4));
+        for d in [-8.0, 8.0] { ligne(d, 0.6, d, -27.0, 1.6, l.o(0xa87c54)); }
+        arrondi(-11.0, -28.5, 22.0, 20.0, 1.4, l.c(0xc8966a)); arrondi(-9.6, -27.1, 19.2, 17.2, 0.8, l.o(0x3f5a52)); arrondi(-9.6, -27.1, 19.2, 17.2, 0.8, alpha(l.c(0x55776a), 0.8));
+        trace("M-13 -28L0 -34.500L13 -28L13 -26.200L0 -32.400L-13 -26.200Z", l.c(0xe1907a));
+        // Une ampoule barrée, puis le compte.
+        let craie = mix(l.c(0xfffdf0), hex(0xfffdf0), 0.4);
+        avec(en(0.0, -22.6) * ech(0.34, 0.34), || crate::bulles::dessin(Icone::Idee, 0.0));
+        ligne(-3.2, -25.6, 3.2, -19.8, 0.7, mix(l.c(0xf0705c), hex(0xf0705c), 0.4));
+        for k in 0..m.phare.compte.min(5) as i32 {
+            let q = if k + 1 == m.phare.compte as i32 { lisse(m.phare.depuis / 0.3) } else { 1.0 };
+            if k == 4 { ligne(-6.4, -12.4, -6.4 + 12.0 * q, -12.4 - 4.0 * q, 0.9, craie); } else { let x = -4.6 + k as f32 * 2.9; ligne(x, -17.4, x + 0.3, -17.4 + 6.0 * q, 0.9, craie); }
+        }
+    });
+}
+/// Éclats quand ça casse, lumière quand ça repart.
+pub fn eclats(m: &Monde, l: &Lumiere) {
+    let p = &m.phare;
+    if m.eclaire() && p.repare < 0.9 {
+        let k = p.repare / 0.9;
+        let c = pivot(m).transform_point2(vec2(PHARE_X, GALERIE_Y - 8.0));
+        lueur(c.x, c.y, 60.0 + k * 50.0, 60.0 + k * 50.0, hex(0xfff2b8), 0.9 * (1.0 - k));
+        for i in 0..8 { let a = i as f32 * 0.785 + 0.3; let u = vec2(a.cos(), a.sin()); let (a, b) = (c + u * (12.0 + k * 20.0), c + u * (17.0 + k * 26.0)); trait_(a, b, 1.2 * (1.0 - k), alpha(hex(0xffe68c), 1.0 - k)); }
+    }
+    let k = p.depuis;
+    let (y, n, c) = match p.panne { Some(Panne::Ampoule) => (GALERIE_Y - 8.0, 12, 0xfff6d0), Some(Panne::Trou) => (GALERIE_Y + 52.0, 18, 0xf0e4cc), Some(Panne::Toit) => (GALERIE_Y - 20.0, 10, 0xe0705c), Some(Panne::Vitres) => (GALERIE_Y - 8.0, 14, match p.salete { Salete::Fiente => 0xffffff, Salete::Pizza => 0xffc040, Salete::Encre => 0x5c4080, Salete::Poisson => 0xc8ecfc, Salete::Algues => 0x7ca068 }), _ => return };
+    if k > 0.9 { return; }
+    for i in 0..n { let (vx, vy) = ((hasard(i) - 0.5) * 80.0, -hasard(i + 30) * 55.0); avec(en(PHARE_X + vx * k, y + vy * k + 90.0 * k * k) * rot(k * 9.0 + i as f32), || arrondi(-1.4, -0.9, 2.8, 1.8, 0.5, alpha(l.c(c), 1.0 - k))); }
+}
+
+/// Le pin parasol, derrière la tente.
+pub fn pin(m: &Monde, l: &Lumiere) {
+    let v = (m.t * 0.7).sin() * (0.8 + 2.2 * m.air.vent);
+    let (x, y) = (142.0, 203.0);
+    let t = l.o(0x9c6c58);
+    courbe(vec2(x, y), vec2(x + 5.0, y - 22.0), vec2(x - 3.0 + v * 0.5, y - 45.0), 4.2, 2.4, t);
+    courbe(vec2(x + 2.4, y - 24.0), vec2(x + 5.0, y - 34.0), vec2(x + 13.0 + v * 0.6, y - 45.0), 2.2, 1.2, t);
+    courbe(vec2(x + 1.0, y - 30.0), vec2(x - 6.0, y - 38.0), vec2(x - 15.0 + v * 0.6, y - 46.0), 1.8, 1.0, t);
+    courbe(vec2(x - 1.2, y - 1.0), vec2(x + 3.4, y - 22.0), vec2(x - 3.6 + v * 0.5, y - 42.0), 1.2, 0.7, l.c(0xc08a6c));
+    avec(en(x - 1.0 + v, y - 48.0), || {
+        for (dx, dy, rx, ry) in [(-20.0, -1.0, 11.0, 5.4), (-8.0, -4.0, 14.0, 8.4), (7.0, -5.0, 15.0, 9.2), (20.0, -2.0, 11.0, 5.6), (0.0, 0.6, 19.0, 3.8)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.o(0x8fae72), 5.0, l.o(0x587452))); }
+        for (dx, dy, rx, ry) in [(-19.0, -3.2, 8.0, 3.4), (-7.0, -7.6, 10.5, 4.8), (7.5, -9.2, 11.0, 5.0), (19.0, -4.4, 7.4, 3.2), (0.0, -3.4, 8.0, 2.6)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.c(0xb4cc86), 0.0, l.c(0x86a566))); }
+        let b = m.neige_au_sol();
+        if b > 0.0 { for (dx, dy, rx, ry) in [(-19.0, -4.6, 7.4, 2.4), (-7.0, -9.8, 9.6, 3.2), (7.5, -11.6, 10.0, 3.3), (19.0, -5.8, 6.8, 2.2)] { ovale(dx, dy, rx, ry, alpha(l.c(0xfbfdff), b)); } }
+    });
+}
+
+pub fn allume(_: &Monde, l: &Lumiere) -> bool { l.nuit > 0.35 }
+pub fn lampe(m: &Monde) -> f32 {
+    if let Some(t) = m.effet(Effet::PhareClignote) { return if (t * 7.0).sin() > -0.2 { 1.0 } else { 0.1 }; }
+    // Il hésite une fraction de seconde avant de repartir.
+    if m.eclaire() { if m.phare.repare < 0.3 && (m.phare.repare * 22.0).sin() < 0.0 { 0.2 } else { 1.0 } } else { 0.0 }
+}
+fn couleur_lampe(m: &Monde) -> u32 { match m.phare.teinte { 1 => 0xffb0dc, 2 => 0xb4ffb0, _ => 0xfff2c0 } }
+/// Tout ce que subit le phare en bloc : il penche, décolle, suit la main ou se retrouve sur la tête.
+pub fn pivot(m: &Monde) -> Affine2 {
+    let bas = GALERIE_Y + 113.0;
+    let mut dy = effets::phare_dy(m);
+    if m.phare.emporte { if let Some(a) = m.objets.get(&Objet::Main) { dy += a.y - 50.0; } }
+    let oscille = if m.phare.panne == Some(Panne::Penche) { (m.t * 5.0).sin() * 0.02 * (-m.phare.depuis * 1.4).exp() } else { 0.0 };
+    let t = en(PHARE_X, bas + dy) * rot(m.phare.angle + oscille);
+    (if m.phare.retourne { t * en(0.0, -141.0) * ech(1.0, -1.0) } else { t }) * en(-PHARE_X, -bas)
+}
+/// Demi-largeur de la tour à la hauteur y (0 = galerie, 113 = sol).
+fn tour(y: f32) -> f32 { 8.6 + 7.0 * (y / 113.0).max(0.0).powf(1.55) }
+fn anneau(y0: f32, y1: f32, x0: f32, x1: f32, p: impl Into<P>) {
+    // Tranche de tour : les bords suivent l'arrondi du cylindre.
+    let arc = |y: f32, u: f32| vec2(u * tour(y), y + 2.0 * (1.0 - u * u));
+    let mut v: Vec<Vec2> = (0..=10).map(|i| arc(y0, x0 + (x1 - x0) * i as f32 / 10.0)).collect();
+    v.extend((0..=10).map(|i| arc(y1, x1 - (x1 - x0) * i as f32 / 10.0)));
+    forme(&v, p);
+}
+
+pub fn phare(m: &Monde, l: &Lumiere) {
+    let p = &m.phare;
+    let dy = effets::phare_dy(m);
+    effets::sous_le_phare(m, l, dy);
+    let t = p.depuis;
+    let ecroule = p.panne == Some(Panne::Ecroule);
+    if dy == 0.0 && !p.emporte { ovale(PHARE_X + 5.0, sol(PHARE_X) + 1.5, if ecroule { 34.0 } else { 23.0 }, 3.4, alpha(l.o(0x4c5040), 0.4)); }
+    if ecroule {
+        // Il s'enfonce dans sa propre poussière, puis il ne reste qu'un tas.
+        let k = (t / 1.15).min(1.0);
+        gravats(l, lisse((t - 0.45) / 0.6));
+        if k < 1.0 { coupe(GALERIE_Y + 114.0, || avec(en(PHARE_X + (m.t * 60.0).sin() * 1.2, GALERIE_Y + k * k * 150.0) * rot((m.t * 31.0).sin() * 0.02), || { fut(m, l, 0, 6); lanterne(m, l, 0.0); })); }
+        return;
+    }
+    let casse = p.panne == Some(Panne::Casse);
+    avec(pivot(m) * en(PHARE_X, GALERIE_Y), || {
+        if p.etai { for (a, b, c) in [(-30.0, 113.0, 0xd8ac74), (-24.0, 113.5, 0xc89a60)] { trait_(vec2(a, b), vec2(-10.0, 58.0), 2.4, l.c(c)); } arrondi(-32.0, 111.0, 10.0, 2.6, 0.8, l.o(0x8a6048)); }
+        fut(m, l, if casse || p.pansement { 3 } else { 0 }, 6);
+        if casse { arrachement(l); }
+        porte(l);
+        if casse { return; }
+        if !p.pansement { fut(m, l, 0, 3); lanterne(m, l, lampe(m)); }
+        else {
+            // Le haut est revenu, à peu près au même endroit.
+            avec(en(2.2, 0.0) * en(0.0, 56.7) * rot(0.05) * en(0.0, -56.7), || { fut(m, l, 0, 3); lanterne(m, l, lampe(m)); });
+            pansement(l);
+        }
+        if p.trou > 0 || p.panne == Some(Panne::Trou) { trou(m, l); }
+        if m.temps.noel() && !p.pansement { guirlande(m, l); }
+    });
+    if casse {
+        // Le haut bascule vers la gauche et s'allonge par terre.
+        let k = (t / 0.75).min(1.0);
+        let a = 1.5708 * k * k + if t > 0.75 { (t * 24.0).sin() * 0.05 * (-(t - 0.75) * 5.0).exp() } else { 0.0 };
+        let tombe = lisse((t - 0.3) / 0.45) * 55.6;
+        let w = tour(56.7);
+        avec(pivot(m) * en(PHARE_X, GALERIE_Y) * en(-w - 4.0 * k, 56.7 + tombe) * rot(-a) * en(w, -56.7), || { fut(m, l, 0, 3); lanterne(m, l, 0.0); });
+        if (0.7..1.5).contains(&t) { let q = (t - 0.7) / 0.8; for i in 0..18 { let x = 206.0 + i as f32 * 5.2; let r = (2.0 + hasard(i) * 5.0) * (0.5 + q); rond(x + (hasard(i + 9) - 0.5) * q * 20.0, 205.0 - q * 9.0 * hasard(i + 3), r, alpha(l.c(0xf0e4cc), 0.8 * (1.0 - q))); } }
+    }
+}
+/// Les bandes de la tour, de a à b (0 en haut, 6 au sol), avec leurs fenêtres.
+fn fut(m: &Monde, l: &Lumiere, a: usize, b: usize) {
+    let p = &m.phare;
+    for i in a..b {
+        // Remonté dans le désordre : bandes de travers, couleurs mélangées.
+        let (dx, r, c) = if p.refait { [(-2.0, 0.05, 0xe0705c), (1.8, -0.06, 0xe0705c), (-1.4, 0.04, 0xfff3de), (2.0, 0.03, 0xc89a68), (-1.6, -0.03, 0xfff3de), (0.4, 0.0, 0xe0705c)][i] } else { (0.0, 0.0, if i % 2 == 1 { 0xe0705c } else { 0xfff3de }) };
+        let (y0, y1) = (i as f32 * 18.9 - 0.2, (i + 1) as f32 * 18.9);
+        let mil = (y0 + y1) / 2.0;
+        avec(en(dx, mil) * rot(r) * en(0.0, -mil), || {
+            anneau(y0, y1, -1.0, 1.0, l.c(c)); anneau(y0, y1, 0.22, 1.0, l.o(c));
+            if p.refait && i == 3 { for k in 0..4 { let y = y0 + 3.0 + k as f32 * 4.6; ligne(-tour(y) * 0.95, y + 1.0, tour(y) * 0.95, y + 1.0, 0.4, l.o(0x8a6040)); } }
+        });
+    }
+    let on = allume(m, l);
+    for (n, y) in [31.0, 66.0].into_iter().enumerate() {
+        if !((a as f32 * 18.9)..(b as f32 * 18.9)).contains(&y) || (n == 1 && p.panne == Some(Panne::Ecroule)) { continue; }
+        // La fenêtre du haut a été remise à l'envers.
+        let t = en(-1.0, y) * if p.refait { if n == 0 { rot(3.0) } else { rot(0.22) } } else { rot(0.0) };
+        if on { lueur(-1.0, y, 15.0, 15.0, hex(0xffc860), 0.6); }
+        avec(t, || {
+            trace("M-3.600 5.500L-3.600 -1.500C-3.600 -7 3.600 -7 3.600 -1.500L3.600 5.500Z", l.c(0xfffcec));
+            trace("M-2.600 4.600L-2.600 -1.300C-2.600 -5.400 2.600 -5.400 2.600 -1.300L2.600 4.600Z", if on { P::V(-5.0, hex(0xffe89a), 5.0, hex(0xffc658)) } else { P::V(-5.0, l.o(0x8fb4c4), 5.0, l.c(0xb8d4de)) });
+            ligne(0.0, -4.0, 0.0, 4.6, 0.6, if on { hex(0xd08a3c) } else { l.c(0xfffcec) }); ligne(-2.6, 0.2, 2.6, 0.2, 0.6, if on { hex(0xd08a3c) } else { l.c(0xfffcec) });
+            arrondi(-4.4, 5.0, 8.8, 1.5, 0.5, l.o(0xe8d8bc));
+        });
+    }
+}
+fn porte(l: &Lumiere) {
+    avec(en(-1.0, 113.0), || {
+        trace("M-7.500 0L-7.500 -13C-7.500 -23 7.500 -23 7.500 -13L7.500 0Z", l.o(0xe6d4b6));
+        trace("M-5.700 0L-5.700 -12.600C-5.700 -20.500 5.700 -20.500 5.700 -12.600L5.700 0Z", P::H(-5.7, l.c(0x6f9db4), 5.7, l.o(0x5c8aa4)));
+        for x in [-2.0, 1.8] { ligne(x, -16.6, x, 0.0, 0.35, alpha(l.o(0x2c4456), 0.6)); }
+        rond(3.7, -7.0, 0.8, l.c(0xffd878)); arrondi(-8.5, -0.8, 17.0, 2.4, 0.8, l.c(0xefdfc2));
+        rond(7.8, -15.5, 1.1, if l.nuit > 0.35 { hex(0xffe9a8) } else { l.c(0xfffcec) }); if l.nuit > 0.35 { lueur(7.8, -15.5, 11.0, 11.0, hex(0xffcf78), 0.65); }
+    });
+}
+/// La maçonnerie à nu, là où le haut est parti.
+fn arrachement(l: &Lumiere) {
+    let w = tour(56.7);
+    ovale(0.0, 57.4, w, 2.6, l.o(0x6a5450));
+    let v: Vec<Vec2> = [(-1.0, 57.0), (-0.85, 50.5), (-0.55, 55.0), (-0.3, 49.0), (0.0, 54.4), (0.25, 48.2), (0.5, 53.6), (0.8, 51.0), (1.0, 57.0), (0.0, 60.0)].map(|(x, y)| vec2(x * w, y)).to_vec();
+    forme(&v, l.o(0xb87c62)); for (x, y) in [(-7.0, 54.6), (-2.6, 53.4), (3.0, 52.6), (7.0, 55.0), (-4.6, 57.0), (0.6, 56.8), (5.0, 57.2)] { arrondi(x - 1.6, y - 0.8, 3.2, 1.6, 0.3, l.c(0xd08e6c)); }
+}
+fn pansement(l: &Lumiere) {
+    let c = l.c(0xf4d8b4);
+    for (a, y) in [(-0.28, 53.0), (0.25, 60.0), (-0.05, 56.6)] { avec(en(0.0, y) * rot(a), || { arrondi(-13.4, -2.0, 26.8, 4.0, 1.9, c); arrondi(-13.4, 0.8, 26.8, 1.2, 0.6, l.o(0xdcb890)); }); }
+    arrondi(-3.4, 53.4, 6.8, 6.4, 1.2, l.c(0xfff0dc)); for (x, y) in [(-1.6, 55.2), (0.0, 56.6), (1.6, 55.2), (-1.6, 58.0), (1.6, 58.0)] { rond(x, y, 0.35, l.o(0xc89a70)); }
+}
+fn trou(m: &Monde, l: &Lumiere) {
+    avec(en(-1.0, 50.0), || {
+        trace("M-6 -5L-2 -7L2.500 -5.500L6.500 -2L5 3L6 6L0.500 7L-4 5.500L-7 2Z", l.c(0xd08e6c)); trace("M-4.600 -3.800L-1.600 -5.200L2 -4L5 -1.400L3.800 2.600L4.400 4.600L0.400 5.400L-3 4.200L-5.400 1.400Z", l.o(0x3c3440));
+        match m.phare.trou {
+            1 => for (y, a) in [(-4.0, 0.2), (0.4, -0.16), (4.6, 0.1)] { avec(en(0.0, y) * rot(a), || { arrondi(-9.6, -1.6, 19.2, 3.2, 0.5, l.c(0xd8a870)); rect(-9.6, 0.7, 19.2, 0.8, l.o(0xb08254)); for x in [-7.8, 7.8] { rond(x, 0.0, 0.5, l.o(0x504040)); } }); },
+            2 => avec(rot(0.09), || { ligne(-5.0, -7.0, 0.0, -11.0, 0.35, l.o(0x6a5450)); ligne(5.0, -7.0, 0.0, -11.0, 0.35, l.o(0x6a5450)); arrondi(-8.4, -7.4, 16.8, 14.6, 0.8, l.c(0xe8bc60)); arrondi(-6.8, -5.8, 13.6, 11.4, 0.3, l.c(0x9cd0e8)); trace("M-6.800 2C-3 0.500 3 3 6.800 1.500L6.800 5.600L-6.800 5.600Z", l.c(0x5c9ab8)); rect(-1.0, -3.0, 2.4, 5.6, l.c(0xfff3de)); rect(-1.0, -1.4, 2.4, 1.6, l.c(0xe0705c)); rond(3.8, -3.6, 1.2, l.c(0xffd860)); }),
+            _ => {}
+        }
+    });
+}
+/// Le câble qui alimente la lampe depuis la maisonnette.
+fn cable(m: &Monde, l: &Lumiere) {
+    let p = &m.phare;
+    if effets::phare_dy(m) < -2.0 || p.emporte || p.panne == Some(Panne::Ecroule) { return; }
+    let c = l.o(0x2c2838);
+    // Il sort du pied du phare, court dans l'herbe et remonte sur le mur de la maison.
+    let brin = |a: Vec2, p: Vec2, q: Vec2, b: Vec2| { let v: Vec<(Vec2, f32)> = (0..=14).map(|i| { let k = i as f32 / 14.0; let u = 1.0 - k; (a * u * u * u + p * 3.0 * u * u * k + q * 3.0 * u * k * k + b * k * k * k, 1.5) }).collect(); ruban(&v, c); };
+    arrondi(313.0, 196.0, 3.4, 3.6, 0.6, l.c(0xc8d0dc)); arrondi(341.4, 196.0, 3.4, 3.6, 0.6, l.c(0xc8d0dc));
+    let (a, b) = (vec2(314.6, 199.0), vec2(343.0, 199.0));
+    if p.panne == Some(Panne::Courant) {
+        let s = (m.t * 19.0).sin();
+        brin(a, vec2(315.0, 210.0), vec2(322.0, 209.0), vec2(325.0, 203.0 + s * 0.5)); brin(b, vec2(342.0, 210.0), vec2(334.0, 210.0), vec2(330.6 + s * 0.7, 202.0 - s));
+        let o = vec2(328.0, 201.5);
+        lueur(o.x, o.y, 15.0, 15.0, hex(0xffe060), 0.5 + 0.4 * s);
+        for i in 0..7 { let q = (m.t * 2.7 + i as f32 / 7.0).fract(); let a = i as f32 * 1.7 + (m.t * 2.7 + i as f32 / 7.0).floor() * 2.1; let u = vec2(a.cos(), a.sin() * 0.7 - 0.7); let g = vec2(0.0, q * q * 7.0); trait_(o + u * q * 9.0 + g, o + u * (q * 9.0 + 3.2) + g, 0.9, alpha(hex(0xffe88c), 1.0 - q)); }
+        if s > 0.2 { eclat(o.x, o.y, 6.5, hex(0xfff6b0)); }
+    } else {
+        brin(a, vec2(315.0, 211.0), vec2(342.0, 211.0), b);
+        if p.scotch { avec(en(328.0, 207.6), || { for (r, d) in [(0.45, -1.0), (-0.45, 1.0)] { avec(rot(r), || arrondi(d * 2.8 - 3.0, -1.7, 6.0, 3.4, 1.4, l.c(0xe8604c))); } rond(0.0, 0.0, 2.1, l.c(0xf08070)); }); }
+    }
+}
+/// Ce qu'il reste du phare quand il ne reste rien.
+fn gravats(l: &Lumiere, k: f32) {
+    if k <= 0.0 { return; }
+    coupe(GALERIE_Y + 115.0, || avec(en(PHARE_X - 1.0, GALERIE_Y + 114.0 + (1.0 - k) * 26.0), || {
+        for i in 0..30 {
+            let u = (i % 10) as f32 / 9.0 * 2.0 - 1.0; let e = (i / 10) as f32;
+            let (x, y) = (u * (31.0 - e * 8.0) + (hasard(i) - 0.5) * 5.0, -2.0 - e * 6.4 - (1.0 - u * u) * 6.0 + hasard(i + 7) * 3.0);
+            let c = [0xfff3de, 0xe0705c, 0xc88e70, 0xf0e4cc][(hasard(i + 13) * 3.99) as usize];
+            let (w, h) = (5.0 + hasard(i + 21) * 5.0, 4.0 + hasard(i + 33) * 3.0);
+            avec(en(x, y) * rot((hasard(i + 51) - 0.5) * 1.6), || { arrondi(-w / 2.0, -h / 2.0, w, h, 0.9, l.c(c)); poly(&[vec2(w * 0.15, -h / 2.0), vec2(w / 2.0, -h / 2.0), vec2(w / 2.0, h / 2.0), vec2(-w * 0.1, h / 2.0)], l.o(c)); });
+        }
+        // La porte tient encore debout, évidemment. Le toit a glissé à côté.
+        avec(en(10.0, -11.0) * rot(0.34), || { trace("M-5.700 8L-5.700 -4.600C-5.700 -12.500 5.700 -12.500 5.700 -4.600L5.700 8Z", P::H(-5.7, l.c(0x6f9db4), 5.7, l.o(0x5c8aa4))); rond(3.7, 1.0, 0.8, l.c(0xffd878)); });
+        avec(en(-13.0, -12.0) * rot(-0.5) * en(0.0, 16.0), || dome(l, 0));
+    }));
+}
+/// Le toit, ou ce qui en tient lieu.
+pub fn dome(l: &Lumiere, n: u8) {
+    match n {
+        1 => { trace("M-8.600 -16L-8 -25C-7.600 -27.200 7.600 -27.200 8 -25L8.600 -16Z", l.c(0xb8c4d4)); trace("M2 -16L2.400 -26.600C5 -26.600 7.800 -26.200 8 -25L8.600 -16Z", l.o(0x98a6ba)); arrondi(-9.6, -17.4, 19.2, 1.9, 0.9, l.c(0xd4dce8)); arrondi(7.4, -24.6, 13.0, 2.2, 1.1, l.o(0x3a3448)); ovale(-3.6, -22.0, 1.0, 3.0, alpha(WHITE, 0.6)); }
+        2 => { ligne(0.0, -17.0, 0.0, -34.0, 0.8, l.o(0x59606e)); avec(en(0.0, -25.0) * ech(1.15, 1.0), || { trace("M-13 7C-12 -4 -5 -8 0 -8C5 -8 12 -4 13 7C10.500 5 8 5.200 6.500 7C4 5 2 5 0 7C-2 5 -4 5 -6.500 7C-8 5.200 -10.500 5 -13 7Z", l.c(0x6ca4d0)); trace("M0 -8C5 -8 12 -4 13 7C10.500 5 8 5.200 6.500 7C6 0 4 -6 0 -8Z", l.o(0x5a90bc)); trace("M0 -8C-4 -6 -6 0 -6.500 7C-4 5 -2 5 0 7Z", l.c(0xfff3de)); }); }
+        3 => { trace("M-15 -17C-13 -25 -7 -28 0 -28C7 -28 13 -25 15 -17Z", l.c(0xc8764c)); trace("M3 -17C5 -22 4 -26 2 -28C8 -27.600 13 -25 15 -17Z", l.o(0xb06440)); for y in [-19.6, -23.2] { courbe(vec2(-12.0, y + 0.6), vec2(0.0, y - 1.0), vec2(12.0, y + 0.6), 0.4, 0.4, l.o(0x8a4c34)); } arrondi(-16.0, -18.0, 32.0, 1.9, 0.9, l.c(0xf0d0a0)); }
+        4 => { trace("M-8.800 -16L-6 -28L6 -28L8.800 -16Z", l.c(0xf0b848)); trace("M2 -16L1.600 -28L6 -28L8.800 -16Z", l.o(0xd89a38)); arrondi(-9.4, -17.4, 18.8, 1.8, 0.8, l.c(0xffd878)); courbe(vec2(-8.0, -17.0), vec2(-15.0, -9.0), vec2(-7.6, -6.0), 0.5, 0.5, l.o(0x59606e)); }
+        _ => {
+            trace("M-9.500 -16.500C-8.500 -21.500 -4.500 -23 -1.500 -28.500L1.500 -28.500C4.500 -23 8.500 -21.500 9.500 -16.500Z", l.c(0xd8604e));
+            trace("M2.200 -16.500C3 -21 1.500 -25 0.800 -28.500L1.500 -28.500C4.500 -23 8.500 -21.500 9.500 -16.500Z", l.o(0xc8584c));
+            rond(0.0, -29.4, 1.8, l.c(0xf0c860));
+        }
+    }
+}
+fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
+    let p = &m.phare;
+    let vif = hex(couleur_lampe(m));
+    let nu = p.panne == Some(Panne::Toit);
+    let verre = if v > 0.5 { P::V(-17.0, mix(vif, WHITE, 0.4), 0.0, mix(vif, hex(0xffd870), 0.4)) } else { P::V(-17.0, l.o(0x5c6c84), 0.0, l.o(0x3e4a60)) };
+    rect(-6.8, -17.0, 13.6, 17.0, verre);
+    if m.effet(Effet::Disco).is_none() {
+        rect(-1.4, -4.6, 2.8, 4.6, l.o(0xa09078));
+        if p.panne == Some(Panne::Ampoule) {
+            // Le culot, trois éclats de verre, un filet de fumée.
+            trace("M-2.200 -4.600L-2.600 -7L-1.200 -5.800L-0.200 -8L0.900 -5.800L2.400 -7.400L2.200 -4.600Z", l.c(0xf2eed0));
+            for i in 0..4 { let k = (m.t * 0.5 + i as f32 / 4.0).fract(); rond((k * 7.0 + i as f32).sin() * 1.4, -8.0 - k * 8.0, 0.8 + k * 1.6, alpha(l.o(0x6a6878), 0.6 * (1.0 - k))); }
+        } else { rond(0.0, -7.6, 3.3, if v > 0.5 { WHITE } else { l.c(0xd8d2b8) }); }
+    }
+    if v <= 0.5 { poly(&[vec2(-5.0, -16.0), vec2(-2.4, -16.0), vec2(-5.8, -3.0), vec2(-6.6, -3.0)], alpha(WHITE, 0.16)); }
+    for x in [-6.8, -2.4, 2.4, 6.8] { ligne(x, -17.0, x, 0.0, 0.8, l.o(0x59606e)); }
+    if p.panne == Some(Panne::Vitres) { salissure(m, l); }
+    if !nu { dome(l, p.toit); } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
+    if !nu && p.toit == 0 {
+        ligne(0.0, -31.0, 0.0, -36.5, 0.6, l.o(0x59606e));
+        avec(en(0.0, -34.0) * ech((m.t * 0.35).sin(), 1.0), || { trace("M-4 -0.400L3 -0.400L3 -1.800L6 0L3 1.800L3 0.400L-4 0.400L-5.500 1.600L-5.500 -1.600Z", l.o(0x59606e)); });
+    }
+    arrondi(-14.5, -0.6, 29.0, 2.8, 1.2, l.c(0xf0e2c8)); rect(-14.0, 1.0, 28.0, 1.2, l.o(0xb8a690));
+}
+fn salissure(m: &Monde, l: &Lumiere) {
+    let k = lisse(m.phare.depuis / 0.25);
+    let coule = (m.phare.depuis * 1.6).min(5.0);
+    let c = match m.phare.salete { Salete::Fiente => 0xfdfbf0, Salete::Pizza => 0xf4b440, Salete::Encre => 0x4a3470, Salete::Poisson => 0x9cc8dc, Salete::Algues => 0x5c8850 };
+    let c = l.c(c);
+    for (x, y, r) in [(-3.0, -11.0, 5.0), (3.4, -9.0, 4.6), (0.0, -14.0, 4.4), (0.4, -5.6, 4.6)] { ovale(x, y, r * k, r * 0.9 * k, c); }
+    for (x, y, h) in [(-5.0, -8.0, 5.0), (-1.4, -4.0, 6.0), (2.6, -5.0, 8.0), (5.8, -7.0, 4.0)] { trait_(vec2(x, y), vec2(x, y + h * 0.4 + coule), 1.9 * k, c); }
+    match m.phare.salete {
+        Salete::Pizza => { for (x, y) in [(-3.4, -11.4), (2.8, -13.0), (3.6, -7.6), (-1.0, -6.4)] { rond(x, y, 1.5 * k, l.c(0xd8503c)); } trace("M-8 -17C-4 -19 4 -19 8 -17L7 -15.200C3 -16.600 -3 -16.600 -7 -15.200Z", l.c(0xd89a54)); }
+        Salete::Poisson => avec(en(0.4, -9.0) * rot(0.5) * ech(1.2, 1.2), || { ovale(0.0, 0.0, 5.0, 2.7, l.c(0x5c94cc)); trace("M4 0L8 -2.800L7.200 0L8 2.800Z", l.c(0x4a7cb0)); rond(-3.0, -0.6, 0.6, WHITE); ligne(-3.4, -1.0, -2.6, -0.2, 0.3, l.o(0x2a2436)); }),
+        Salete::Algues => for i in 0..5 { let x = -6.0 + i as f32 * 3.0; courbe(vec2(x, -10.0), vec2(x + 2.0, -4.0), vec2(x - 1.0 + (m.t * 2.0 + i as f32).sin(), 3.0), 1.6, 0.6, l.o(0x6c9a5c)); },
+        _ => {}
+    }
+}
+/// Le garde-corps, dessiné par-dessus quand le héros est sur la galerie.
+pub fn garde_corps(m: &Monde, l: &Lumiere) {
+    // Quand le haut est par terre, le garde-corps y est aussi.
+    if matches!(m.phare.panne, Some(Panne::Casse | Panne::Ecroule)) { return; }
+    avec(pivot(m) * en(PHARE_X, GALERIE_Y), || {
+        let c = l.o(0x59606e);
+        for i in 0..=8 { ligne(-14.0 + i as f32 * 3.5, -8.0, -14.0 + i as f32 * 3.5, -0.4, 0.6, c); }
+        ligne(-14.4, -8.2, 14.4, -8.2, 1.0, c); ligne(-14.4, -4.4, 14.4, -4.4, 0.5, c);
+    });
+}
+fn guirlande(m: &Monde, l: &Lumiere) {
+    let p = |k: f32| { let y = 7.0 + k * 88.0; let u = (k * 17.0).sin(); (vec2(u * tour(y), y + 2.0 * (1.0 - u * u)), (k * 17.0).cos()) };
+    let fil: Vec<(Vec2, f32)> = (0..=90).map(|i| (p(i as f32 / 90.0).0, 0.45)).collect();
+    ruban(&fil, l.o(0x3c5c48));
+    for i in 0..30 {
+        let q = p(i as f32 / 29.0).0 + vec2(0.0, 1.0);
+        let c = hex([0xff6a5c, 0x7fe08a, 0xffd860, 0x78b4ff][i % 4]);
+        let on = 0.35 + 0.65 * lisse(0.5 + 0.8 * (m.t * 1.6 + i as f32 * 2.1).sin());
+        if l.nuit > 0.2 { lueur(q.x, q.y, 6.5, 6.5, c, 0.6 * on * l.nuit); }
+        ovale(q.x, q.y, 1.0, 1.3, mix(l.c(0x908080), c, on));
+    }
+}
+
+/// La maisonnette du gardien.
+pub fn maison(m: &Monde, l: &Lumiere) {
+    // Quand il est dedans, la fenêtre s'allume et la cheminée fume plus fort.
+    let dedans = m.heros.pose == Pose::Cache && (m.heros.x - 340.0).abs() < 4.0 && !m.heros.haut;
+    let on = allume(m, l) || dedans;
+    avec(en(334.0, sol(334.0) + 1.5), || {
+        poly(&[vec2(-14.0, 0.0), vec2(17.0, 0.0), vec2(22.0, 2.4), vec2(-10.0, 2.4)], alpha(l.o(0x4c5040), 0.4));
+        rect(4.6, -28.0, 4.0, 9.0, l.c(0xd5967c)); rect(7.0, -28.0, 1.6, 9.0, l.o(0xd5967c)); arrondi(3.9, -29.0, 5.4, 1.8, 0.4, l.o(0xc8846c));
+        rect(-13.0, -13.5, 26.0, 13.5, l.c(0xfef0da)); poly(&[vec2(4.0, -13.5), vec2(13.0, -13.5), vec2(13.0, 0.0), vec2(1.0, 0.0)], l.o(0xf0dfc4));
+        trace("M-16 -12.500L-11 -23L11 -23L16 -12.500Z", l.c(0xe1907a)); trace("M4 -23L11 -23L16 -12.500L7 -12.500Z", l.o(0xd88874));
+        for (y, w) in [(-15.5, 14.6), (-18.5, 13.1)] { ligne(-w, y, w, y, 0.35, alpha(l.o(0x7c4848), 0.6)); }
+        ligne(-11.0, -23.0, 11.0, -23.0, 1.0, l.c(0xf2b49c));
+        if on { lueur(-6.0, -6.8, 14.0, 13.0, hex(0xffc860), 0.7); }
+        arrondi(-8.7, -9.6, 5.6, 6.0, 0.4, l.c(0xfffcec));
+        rect(-8.0, -9.0, 4.2, 4.8, if on { P::V(-9.0, hex(0xffe89a), -4.0, hex(0xffc658)) } else { P::V(-9.0, l.c(0xadcada), -4.0, l.c(0xcfe2e6)) });
+        ligne(-5.9, -9.0, -5.9, -4.2, 0.45, if on { hex(0xd08a3c) } else { l.c(0xfffcec) }); ligne(-8.0, -6.6, -3.8, -6.6, 0.45, if on { hex(0xd08a3c) } else { l.c(0xfffcec) });
+        for x in [-10.7, -2.9] { arrondi(x, -9.8, 1.9, 6.4, 0.3, l.c(0x7fa7b5)); }
+        trace("M2 0L2 -6.500C2 -11 8 -11 8 -6.500L8 0Z", l.o(0x7498a5)); rond(6.8, -4.0, 0.5, l.c(0xffd878));
+        rond(-12.0, 0.2, 2.4, l.c(0x8fae72)); rond(-9.4, 0.6, 1.8, l.c(0x7a9a5e)); for (x, y) in [(-12.8, -0.6), (-11.0, -1.2), (-9.6, 0.0)] { rond(x, y, 0.5, l.c(0xf08c9c)); }
+        if m.neige_au_sol() > 0.0 { trace("M-16.500 -12.200L-11 -23.600L11 -23.600L16.500 -12.200L13 -14L9 -12.600L5 -14.500L0 -13L-5 -14.600L-10 -12.800Z", alpha(l.c(0xfbfdff), m.neige_au_sol())); }
+        if !m.pluie() || dedans { fumee(m, l, 6.6, -30.0, if dedans { 1.7 } else { 0.8 }); }
+        // Son ombre va et vient derrière le carreau.
+        if dedans { let x = -5.9 + (m.t * 1.3).sin() * 1.6; coupe(sol(334.0) - 2.7, || { ovale(x, -5.2, 1.1, 1.9, alpha(hex(0x5c3c30), 0.7)); rond(x, -7.6, 0.8, alpha(hex(0x5c3c30), 0.7)); }); }
+    });
+}
+pub fn fumee(m: &Monde, l: &Lumiere, x: f32, y: f32, e: f32) {
+    for i in 0..6 {
+        let k = (m.t * 0.16 + i as f32 / 6.0).fract();
+        rond(x + (k * 5.0 + i as f32).sin() * 2.4 * e + k * 9.0 * e, y - k * 24.0 * e, (1.2 + k * 4.4) * e, alpha(l.c(0xffffff), 0.42 * (1.0 - k) * lisse(k * 6.0)));
+    }
+}
+
+pub fn camp(m: &Monde, l: &Lumiere) {
+    cable(m, l);
+    ardoise(m, l);
+    if m.temps.noel() { sapin(m, l); }
+    if m.enleves.contains(&Decor::Tente) { matelas(l); return; }
+    let y = sol(TENTE_X) + 1.0;
+    let b = |k: f32| (m.t * 1.4 + k * 5.0).sin() * (0.6 + 1.4 * m.air.vent);
+    ovale(164.0, y + 1.6, 29.0, 3.2, alpha(l.o(0x4c5040), 0.4));
+    // Fond de l'abri, dans l'ombre.
+    forme(&[vec2(143.0, y - 27.0), vec2(185.0, y - 20.0), vec2(184.0, y - 1.0), vec2(145.0, y - 1.0)], P::V(y - 26.0, l.o(0xb8623c), y, l.o(0x8c5648)));
+    if l.nuit > 0.3 { lueur(161.0, y - 15.0, 24.0, 18.0, hex(0xffb858), 0.65 * l.nuit); }
+    matelas(l);
+    ligne(142.5, y + 1.0, 143.5, y - 28.0, 1.5, l.c(0xb98a5c)); ligne(186.0, y + 1.0, 185.0, y - 21.0, 1.5, l.o(0xb98a5c));
+    ligne(143.0, y - 27.0, 134.0, y + 3.0, 0.4, l.o(0xd8c8b0)); ligne(185.0, y - 20.5, 193.0, y + 2.0, 0.4, l.o(0xd8c8b0));
+    // Lanterne suspendue.
+    ligne(161.0, y - 24.0, 161.0, y - 18.0, 0.4, l.o(0x4c4450)); arrondi(159.2, y - 18.0, 3.6, 4.6, 0.8, if l.nuit > 0.3 { hex(0xffe49a) } else { l.c(0xe8dcc0) }); arrondi(158.8, y - 18.8, 4.4, 1.2, 0.4, l.o(0x6a5a58));
+    // Toile, en lés clairs et foncés, avec un bord festonné.
+    let haut = |k: f32| y - 28.0 + k * 7.0 + (k * 3.14).sin() * 3.4 + b(k);
+    for i in 0..8 {
+        let (a, c) = (i as f32 / 8.0, (i + 1) as f32 / 8.0);
+        let xs = |k: f32| 138.0 + k * 52.0;
+        let mut v: Vec<Vec2> = (0..=4).map(|j| { let k = a + (c - a) * j as f32 / 4.0; vec2(xs(k), haut(k) - 1.0) }).collect();
+        v.extend((0..=6).map(|j| { let u = j as f32 / 6.0; let k = c - (c - a) * u; vec2(xs(k), haut(k) + 5.0 + (u * 3.14).sin() * 2.2) }));
+        forme(&v, P::V(y - 29.0, l.c(if i % 2 == 0 { 0xf79a4c } else { 0xffe6c4 }), y - 13.0, l.o(if i % 2 == 0 { 0xe88640 } else { 0xf0d0ac })));
+    }
+    let n = m.neige_au_sol();
+    if n > 0.0 { bande(138.0, 190.0, 3.0, |x| haut((x - 138.0) / 52.0) - 1.0 - 1.6 * n, |x| haut((x - 138.0) / 52.0) - 1.0 + (1.4 + (x * 0.5).sin() * 0.7) * n, alpha(l.c(0xfbfdff), (n * 4.0).min(1.0))); }
+}
+fn matelas(l: &Lumiere) {
+    let y = sol(TENTE_X) + 0.8;
+    arrondi(149.0, y - 3.6, 29.0, 4.4, 2.0, l.o(0x86b0c4)); arrondi(149.0, y - 4.4, 29.0, 3.4, 1.7, l.c(0x8cbacc)); arrondi(149.5, y - 6.8, 7.5, 3.6, 1.7, l.c(0xfff6e4));
+}
+fn sapin(m: &Monde, l: &Lumiere) {
+    let (x, y) = (229.0, sol(229.0));
+    ovale(x + 1.5, y + 1.0, 9.0, 1.8, alpha(l.o(0x4c5040), 0.4));
+    arrondi(x - 2.6, y - 3.6, 5.2, 4.6, 0.8, l.c(0xc8745c)); rect(x - 0.9, y - 6.5, 1.8, 3.5, l.o(0x8a6048));
+    avec(en(x, y - 5.0), || {
+        for (i, (w, h, b)) in [(9.0, 9.5, 0.0), (7.2, 8.5, -5.5), (5.2, 8.0, -10.8)].into_iter().enumerate() {
+            let s = (m.t * 0.8 + i as f32).sin() * 0.25;
+            forme(&[vec2(-w, b), vec2(-w * 0.45, b - 1.2), vec2(s, b - h), vec2(w * 0.45, b - 1.2), vec2(w, b), vec2(w * 0.4, b + 1.4), vec2(0.0, b + 0.8), vec2(-w * 0.4, b + 1.4)], l.c(0x5f9468));
+            forme(&[vec2(s, b - h), vec2(w * 0.45, b - 1.2), vec2(w, b), vec2(w * 0.4, b + 1.4), vec2(0.8, b + 0.9)], l.o(0x4c8060));
+        }
+        for (i, (dx, dy)) in [(-5.0, -0.6), (0.6, -1.6), (5.6, -0.4), (-3.0, -6.4), (3.4, -6.2), (-0.8, -11.4), (2.0, -12.6)].into_iter().enumerate() {
+            let c = hex([0xffd860, 0xff7a68, 0x9cd4ff][i % 3]); let on = 0.5 + 0.5 * (m.t * 1.7 + i as f32 * 1.9).sin();
+            lueur(dx, dy, 4.0, 4.0, c, 0.5 * on * l.nuit); rond(dx, dy, 0.9, mix(l.c(0xffe0c0), c, 0.4 + on * 0.6));
+        }
+        lueur(0.0, -20.0, 7.0, 7.0, hex(0xffe490), 0.5 * l.nuit); eclat(0.0, -19.6, 3.2, hex(0xffdf7c));
+    });
+}
+
+pub fn feu_eteint(m: &Monde) -> bool { m.air.pluie + m.air.grele > 0.3 || m.enleves.contains(&Decor::Feu) }
+pub fn halo_feu(m: &Monde, l: &Lumiere) {
+    if feu_eteint(m) { return; }
+    let s = 1.0 + (m.t * 5.0).sin() * 0.03 + (m.t * 7.7).sin() * 0.02;
+    lueur(FEU_X, sol(FEU_X) + 1.0, 58.0 * s, 13.0 * s, hex(0xffa04c), 0.12 + 0.6 * l.nuit);
+    lueur(FEU_X, sol(FEU_X) - 9.0, 46.0 * s, 42.0 * s, hex(0xff9a48), 0.08 + 0.34 * l.nuit);
+}
+pub fn feu(m: &Monde, l: &Lumiere) {
+    let (x, y) = (FEU_X, sol(FEU_X) + 1.0);
+    let brule = !feu_eteint(m);
+    let n = if brule { l.pres(0.5 * l.nuit) } else { l.pres(0.0) };
+    for (dx, r) in [(-6.0, 1.7), (-3.4, 1.9), (3.6, 1.9), (6.2, 1.6)] { ovale(x + dx, y - 0.6, r, r * 0.78, n.o(0xa8a4a8)); ovale(x + dx - 0.3, y - 1.0, r * 0.75, r * 0.5, n.c(0xc8c2c0)); }
+    trait_(vec2(x - 5.2, y - 0.8), vec2(x + 4.4, y - 4.2), 2.2, n.o(0x9a6c4c)); trait_(vec2(x + 5.2, y - 0.8), vec2(x - 4.4, y - 4.2), 2.2, n.c(0x8a5c40));
+    for d in [-1.0, 1.0] { ovale(x + 4.7 * d, y - if d > 0.0 { 4.2 } else { 4.2 }, 0.9, 1.1, n.c(0xe0b888)); }
+    if !brule { fumee(m, l, x, y - 5.0, 0.6); return; }
+    let flamme = |dx: f32, h: f32, w: f32, p: f32, c0: u32, c1: u32| {
+        let s = (m.t * 5.0 + p).sin() * 1.4 + (m.t * 8.3 + p * 2.0).sin() * 0.7;
+        let h = h * (0.88 + 0.14 * (m.t * 7.0 + p).sin());
+        let mut v = vec![];
+        for i in 0..=10 { let k = i as f32 / 10.0; v.push(vec2(x + dx - w * (k * 3.14).sin().powf(0.7) * (1.0 - k * 0.55) + s * k * k, y - 2.6 - h * k)); }
+        for i in (0..10).rev() { let k = i as f32 / 10.0; v.push(vec2(x + dx + w * (k * 3.14).sin().powf(0.7) * (1.0 - k * 0.55) + s * k * k, y - 2.6 - h * k)); }
+        forme(&v, P::V(y - 2.6 - h, hex(c0), y - 2.6, hex(c1)));
+    };
+    flamme(-2.4, 9.5, 2.6, 0.0, 0xf07a40, 0xe8553a); flamme(2.5, 10.5, 2.7, 2.0, 0xf07a40, 0xe8553a); flamme(0.0, 15.0, 3.9, 4.0, 0xf58a3c, 0xee6438);
+    flamme(0.2, 9.8, 2.5, 5.0, 0xffc04c, 0xf99a40); flamme(0.0, 5.4, 1.5, 7.0, 0xfff0a8, 0xffd868);
+    for i in 0..7 { let k = (m.t * 0.42 + i as f32 / 7.0).fract(); rond(x + (k * 6.0 + i as f32 * 2.0).sin() * 4.0, y - 10.0 - k * 34.0, 0.55 * (1.0 - k * 0.6), alpha(hex(0xffc868), (1.0 - k) * 0.9)); }
+}
+
+/// Le cône de lumière du phare.
+pub fn faisceau(m: &Monde, l: &Lumiere) {
+    let v = lampe(m);
+    // Même en plein jour, on voit s'il est allumé.
+    let f = 0.72 + 0.28 * l.nuit.max(l.gris * 0.55).max(m.air.brume);
+    if v < 0.5 || f < 0.03 || m.effet(Effet::Disco).is_some() { return; }
+    let c = pivot(m).transform_point2(vec2(PHARE_X, GALERIE_Y - 8.0));
+    let (x, y) = (c.x, c.y);
+    let vif = hex(couleur_lampe(m));
+    lueur(x, y, 34.0, 34.0, vif, 0.8 * f); lueur(x, y, 78.0, 70.0, vif, (0.22 + 0.3 * (1.0 - l.nuit)) * f); lueur(x, y, 20.0, 20.0, WHITE, 0.7 * (1.0 - l.nuit));
+    let a = m.t * 0.42;
+    for s in [1.0, -1.0] {
+        let c = a.cos() * s;
+        let prof = (a.sin() * s + 1.0) / 2.0;
+        for (e, o) in [(1.0, 0.26), (0.55, 0.3)] {
+            let long = 430.0 * c.abs().max(0.02) * c.signum();
+            let w = (13.0 + prof * 30.0) * e;
+            let mil = x + long * 0.45;
+            let (c0, c1) = (alpha(vif, o * f * c.abs().sqrt()), alpha(vif, o * 0.38 * f * c.abs().sqrt()));
+            poly(&[vec2(x, y - 2.0), vec2(mil, y - w * 0.45), vec2(mil, y + w * 0.45), vec2(x, y + 2.0)], P::H(x, c0, mil, c1));
+            poly(&[vec2(mil, y - w * 0.45), vec2(x + long, y - w), vec2(x + long, y + w), vec2(mil, y + w * 0.45)], P::H(mil, c1, x + long, alpha(c1, 0.0)));
+        }
+    }
+}
+
+/// Silhouettes sombres au tout premier plan, pour la profondeur.
+pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
+    let d = effets::vidange(m).min(0.25) * 4.0 * 60.0;
+    let c = P::V(v.y1 - 30.0, l.devant, v.y1, mix(l.devant, BLACK, 0.25));
+    let s = (m.t * 0.9).sin();
+    avec(en(v.x0, v.y1 + d), || {
+        trace("M-2 2L-2 -31C6 -34 9 -27 17 -26C26 -25 27 -17 37 -15C48 -13 52 -6 66 -4L78 2Z", c);
+        for i in 0..11 { let x = 3.0 + i as f32 * 4.6; let y = -28.0 + i as f32 * 2.2; let h = 9.0 + hasard(i * 3 + 5) * 9.0; courbe(vec2(x, y + 6.0), vec2(x + 0.5, y - h * 0.4), vec2(x + (hasard(i + 60) - 0.4) * 9.0 + s * 1.4, y - h), 1.5, 0.2, l.devant); }
+    });
+    avec(en(v.x1, v.y1 + d), || {
+        trace("M2 2L2 -24C-7 -27 -12 -20 -20 -19C-31 -18 -33 -9 -46 -8C-57 -7 -60 -2 -70 2Z", c);
+        for i in 0..9 { let x = -3.0 - i as f32 * 4.8; let y = -21.0 + i as f32 * 1.9; let h = 8.0 + hasard(i * 3 + 25) * 8.0; courbe(vec2(x, y + 6.0), vec2(x, y - h * 0.4), vec2(x + (hasard(i + 80) - 0.6) * 9.0 + s * 1.2, y - h), 1.4, 0.2, l.devant); }
+    });
+    // Une branche de pin entre par le coin.
+    avec(en(v.x1, v.y0 - d) * rot(s * 0.012), || {
+        courbe(vec2(4.0, -2.0), vec2(-20.0, 8.0), vec2(-56.0, 9.0), 3.4, 0.8, l.devant);
+        courbe(vec2(-18.0, 5.0), vec2(-26.0, 14.0), vec2(-40.0, 21.0), 1.8, 0.6, l.devant);
+        for (x, y, r) in [(-8.0, 10.0, 10.0), (-24.0, 4.0, 10.0), (-38.0, 6.0, 9.0), (-52.0, 8.0, 7.0), (-34.0, 18.0, 7.5), (-20.0, 14.0, 7.0), (-2.0, 2.0, 12.0)] {
+            for k in 0..15 { let a = k as f32 * 0.42 + hasard(x as i32 + 200) + s * 0.03; let r = r * (0.75 + hasard(k + x as i32 + 300) * 0.4); courbe(vec2(x, y), vec2(x + a.cos() * r * 0.5, y + a.sin() * r * 0.5 + 0.6), vec2(x + a.cos() * r, y + a.sin() * r + 1.6), 0.9, 0.15, l.devant); }
+        }
+    });
+}

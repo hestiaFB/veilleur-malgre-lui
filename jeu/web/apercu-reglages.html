@@ -1,0 +1,47 @@
+<style>
+nav,#menu{display:none!important}
+html #glcanvas{cursor:default!important}
+#glcanvas{height:calc(100% - var(--haut,150px))!important;bottom:auto}
+#essai{position:absolute;inset:auto 0 0;padding:12px max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));background:#fffdf6;color:#34405c;display:grid;gap:10px}
+#essai .temps{display:flex;flex-wrap:wrap;gap:6px}
+#essai .temps button{min-height:40px;padding:0 14px;background:#ffeed6}
+#essai .temps button[aria-pressed=true]{background:#34405c;color:#fffdf6}
+#essai .curseurs{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+#essai label{display:flex;gap:10px;align-items:center;flex:1 1 260px}
+#essai input{flex:1;min-width:90px;accent-color:#e0705c}
+#essai output{min-width:52px;font-variant-numeric:tabular-nums}
+</style>
+<form id="essai" aria-label="Réglages de l'aperçu">
+<div class="temps" role="group" aria-label="Le temps"></div>
+<div class="curseurs">
+<label>Heure <input name="heure" type="range" min="0" max="23.75" step="0.25"><output></output></label>
+<label>Durée d'une scénette <input name="duree" type="range" min="1" max="5" step="0.5" value="3"><output></output></label>
+<button type="button" id="autre">Scénette suivante</button>
+</div>
+</form>
+<script>
+{
+  // Les mêmes valeurs que la carte envoie pour chaque temps de Home Assistant.
+  const TEMPS = { "Soleil": "nuages 0.08", "Éclaircies": "nuages 0.4", "Couvert": "nuages 0.95", "Pluie": "nuages 1,pluie 0.8", "Pluie forte": "nuages 1,pluie 1.8", "Orage": "nuages 1,pluie 1.2,orage 1", "Vent": "nuages 0.2,vent 0.8", "Brouillard": "nuages 0.4,brume 1", "Neige": "nuages 0.9,neige 1", "Grêle": "nuages 1,grele 1,pluie 0.3" };
+  const f = document.getElementById("essai"), n = new Date();
+  let choisi = "Soleil";
+  f.heure.value = n.getHours() + Math.floor(n.getMinutes() / 15) / 4;
+  const envoyer = () => {
+    const h = Number(f.heure.value), d = Number(f.duree.value);
+    f.heure.nextElementSibling.textContent = `${Math.floor(h)} h ${String(h % 1 * 60).padStart(2, "0")}`;
+    f.duree.nextElementSibling.textContent = `${String(d).replace(".", ",")} min`;
+    for (const b of f.querySelectorAll(".temps button")) b.setAttribute("aria-pressed", b.textContent === choisi);
+    carte.ambiance = `${TEMPS[choisi]},heure ${h},duree ${d * 60}`; carte.nouveau = true;
+  };
+  for (const t of Object.keys(TEMPS)) {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: t });
+    b.onclick = () => { choisi = t; envoyer(); };
+    f.querySelector(".temps").append(b);
+  }
+  f.addEventListener("input", envoyer);
+  document.getElementById("autre").onclick = () => { commandes |= 1; };
+  const placer = () => { document.documentElement.style.setProperty("--haut", f.offsetHeight + "px"); dispatchEvent(new Event("resize")); };
+  new ResizeObserver(placer).observe(f);
+  envoyer();
+}
+</script>

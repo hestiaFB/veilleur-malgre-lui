@@ -1,0 +1,928 @@
+//! La simulation : le héros, les objets et le metteur en scène. Aucun dessin ici.
+use crate::air::{self, Air, Ambiance};
+use crate::sauvegarde::Sauvegarde;
+use crate::scenes::*;
+use crate::temps::{Meteo, Temps};
+use std::collections::{BTreeMap, VecDeque};
+
+pub const PHARE_X: f32 = 304.0;
+pub const GALERIE_Y: f32 = 92.0;
+/// Le perchoir de la mouette, en haut de l'ardoise.
+pub const PERCHOIR: (f32, f32) = (271.0, 167.0);
+pub const FEU_X: f32 = 196.0;
+pub const TENTE_X: f32 = 164.0;
+/// Il traîne les pieds quand tout va bien, et accélère quand il est énervé.
+const VITESSE: f32 = 36.0;
+
+/// Hauteur du sol du rocher.
+pub fn sol(x: f32) -> f32 {
+    let bord = ((132.0 - x).max(0.0) * 0.45) + ((x - 348.0).max(0.0) * 0.45);
+    (204.0 + bord + (x * 0.09).sin() * 0.9).round()
+}
+
+pub struct Rng(u32);
+impl Rng {
+    pub fn new(g: u32) -> Self { Rng(g | 1) }
+    pub fn n(&mut self, max: u32) -> u32 {
+        self.0 ^= self.0 << 13; self.0 ^= self.0 >> 17; self.0 ^= self.0 << 5;
+        self.0 % max.max(1)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Acteur {
+    pub x: f32, pub y: f32, pub tx: f32, pub ty: f32, pub v: f32,
+    pub sous: Option<Objet>,
+    pub gauche: bool,
+    pub age: f32,
+}
+impl Acteur {
+    fn en(x: f32, y: f32) -> Self { Acteur { x, y, tx: x, ty: y, v: 0.0, sous: None, gauche: false, age: 0.0 } }
+    fn arrive(&self) -> bool { self.x == self.tx && self.y == self.ty }
+}
+
+fn lisser(k: f32) -> f32 { let k = k.clamp(0.0, 1.0); k * k * (3.0 - 2.0 * k) }
+
+fn vers(x: &mut f32, y: &mut f32, tx: f32, ty: f32, pas: f32) -> bool {
+    let (dx, dy) = (tx - *x, ty - *y);
+    let d = dx.hypot(dy);
+    if d <= pas { *x = tx; *y = ty; true } else { *x += dx / d * pas; *y += dy / d * pas; false }
+}
+
+fn lieu(l: Lieu) -> (f32, bool) {
+    match l {
+            Lieu::Quai => (125.0, false),
+            Lieu::Tente => (TENTE_X, false),
+            Lieu::Feu => (FEU_X + 15.0, false),
+            Lieu::Milieu => (244.0, false),
+            Lieu::Ardoise => (254.0, false),
+            Lieu::Maison => (340.0, false),
+            Lieu::Pied => (PHARE_X - 21.0, false),
+            Lieu::Porte => (PHARE_X, false),
+            Lieu::Cable => (PHARE_X + 11.0, false),
+            Lieu::Pointe => (347.0, false),
+            Lieu::Galerie => (PHARE_X - 12.0, true),
+    }
+}
+
+pub struct Heros { pub x: f32, pub y: f32, pub gauche: bool, pub pose: Pose, pub haut: bool, escalier: f32, suit: Option<(Objet, f32, f32)>,
+    /// Chemin parcouru à pied : c'est lui qui anime les jambes, pour qu'elles ne patinent pas.
+    pub chemin: f32,
+    /// La pose précédente, pour passer en douceur de l'une à l'autre.
+    pub avant: Pose }
+
+/// L'état du phare. Tout ce qui est rafistolé reste visible jusqu'au fondu.
+#[derive(Clone, Copy, Debug)]
+pub struct Phare {
+    pub panne: Option<Panne>,
+    pub salete: Salete,
+    /// Secondes depuis la dernière panne, et depuis la dernière réparation.
+    pub depuis: f32, pub repare: f32,
+    /// Éteint à l'interrupteur.
+    pub eteint: bool,
+    /// Inclinaison en radians, qui rejoint doucement `vise`.
+    pub angle: f32, vise: f32,
+    /// 0 = le vrai toit, 1 casserole, 2 parapluie, 3 barque, 4 seau.
+    pub toit: u8,
+    /// Le toit qu'on lui a pris.
+    pub toit_perdu: u8,
+    /// Couleur de l'ampoule de rechange : 0 normale, 1 rose, 2 verte.
+    pub teinte: u8,
+    /// 0 rien, 1 planches, 2 tableau accroché sur le trou.
+    pub trou: u8,
+    pub scotch: bool, pub etai: bool, pub pansement: bool,
+    /// Remonté à la va-vite, dans le désordre.
+    pub refait: bool,
+    pub retourne: bool,
+    /// Il suit la main géante.
+    pub emporte: bool,
+    /// Pannes depuis le début de la scénette, notées à la craie sur l'ardoise.
+    pub compte: u8,
+}
+impl Phare {
+    fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0 } }
+}
+
+/// Un morceau de scénette, choisi au moment où il commence.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Morceau { Scene(usize), Calme(f32), Panne, Chute }
+
+/// Le rideau de cinéma entre deux sketchs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Rideau { Ouvre, Ouvert, Ferme, Noir }
+const FERME: f32 = 2.4;
+const NOIR: f32 = 0.55;
+const OUVRE: f32 = 1.1;
+
+pub struct Monde {
+    /// Horloge des animations. Remise à zéro derrière chaque fondu : au bout de quelques heures, un f32 n'est plus assez fin et tout saccade.
+    pub t: f32,
+    /// Dérive des nuages, en secondes. En f64, et jamais liée à l'heure : ils glissent sans à-coup.
+    pub derive: f64,
+    /// Le petit voilier, lui, garde son cap quel que soit le vent.
+    pub cap: f64,
+    /// L'air qu'on voit : il rejoint en douceur le temps qu'il fait.
+    pub air: Air,
+    /// Neige au sol, de 0 à 1. Elle s'épaissit tant qu'il neige, puis fond lentement.
+    pub blanc: f32,
+    /// Chemins parcourus par le vent et par la houle : ils avancent plus ou moins vite, sans jamais sauter.
+    pub souffle: f32, pub houle: f32,
+    /// Le dernier éclair : son âge en secondes, et sa forme.
+    pub eclair: (f32, i32), prochain_eclair: f32,
+    /// La vraie météo, quand une carte Home Assistant l'envoie.
+    pub ambiance: Option<Ambiance>,
+    pub temps: Temps,
+    /// Le temps qu'il fait, tiré au sort à chaque sketch, sauf si --meteo l'impose.
+    pub meteo: Meteo,
+    pub heros: Heros,
+    pub objets: BTreeMap<Objet, Acteur>,
+    pub bulle: Option<(Option<Objet>, Icone)>,
+    pub enleves: Vec<Decor>,
+    pub ploufs: Vec<(f32, f32, f32)>,
+    /// Depuis combien de temps le héros a cette attitude.
+    pub depuis: f32,
+    attitude_prec: Pose,
+    dernier_rale: usize,
+    /// Secondes de calme qui restent avant le prochain ennui. Il tombe à zéro n'importe quand.
+    reste: f32,
+    /// L'occupation que le dernier ennui a coupée : il la reprend souvent après.
+    coupee: Option<(usize, Vec<Etape>)>,
+    /// Ce qu'il porte dans les bras.
+    pub charge: Option<Charge>,
+    /// La mouette est sur sa tête.
+    perchee: bool,
+    /// La mouette porte l'écharpe qu'il lui a tricotée.
+    pub echarpe: bool,
+    /// Heure imposée le temps d'une saynète de nuit choisie au menu en plein jour.
+    pub heure_forcee: Option<f32>,
+    pub effets: Vec<(Effet, f32, f32)>,
+    pub sauvegarde: Sauvegarde,
+    pub phare: Phare,
+    programme: VecDeque<Morceau>,
+    /// Ce qui a déjà cassé dans cette scénette.
+    casses: Vec<Panne>,
+    rideau: Rideau,
+    rideau_t: f32,
+    /// Vrai : l'iris se referme sur le héros. Faux : simple fondu au noir.
+    pub iris: bool,
+    /// Faux pendant les tests et les captures : rien n'est écrit sur le disque.
+    pub persistant: bool,
+    scenes: Vec<Scene>,
+    courante: Option<usize>,
+    etapes: Vec<Etape>,
+    etape: usize,
+    chrono: f32,
+    recentes: Vec<usize>,
+    rng: Rng,
+}
+
+impl Monde {
+    pub fn new(scenes: Vec<Scene>, sauvegarde: Sauvegarde, temps: Temps, ambiance: Option<Ambiance>, graine: u32) -> Self {
+        let mut m = Monde {
+            t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
+            heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, heure_forcee: None, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
+            persistant: false,
+            scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
+            rng: Rng::new(graine),
+        };
+        m.air = m.air_voulu();
+        m.blanc = if m.air.neige > 0.0 { 1.0 } else { 0.0 };
+        m.lever_de_rideau(None);
+        m
+    }
+
+    /// Le phare fait son travail.
+    pub fn eclaire(&self) -> bool { self.phare.panne.is_none() && !self.phare.eteint }
+    /// Le rideau : 1 = grand ouvert, 0 = noir.
+    pub fn rideau(&self) -> f32 {
+        let t = self.rideau_t;
+        match self.rideau {
+            Rideau::Ouvert => 1.0,
+            Rideau::Noir => 0.0,
+            Rideau::Ouvre => (t / OUVRE).min(1.0),
+            // L'iris marque un temps d'arrêt sur sa tête, puis se ferme.
+            Rideau::Ferme if self.iris => if t < 0.9 { 1.0 - 0.82 * lisser(t / 0.9) } else if t < 1.9 { 0.18 } else { 0.18 * (1.0 - lisser((t - 1.9) / 0.5)) },
+            Rideau::Ferme => 1.0 - lisser(t / (FERME - 0.9)),
+        }
+    }
+    /// À quel point il est énervé, de 0 à 1. Ça monte à chaque panne, et ça retombe quand le phare remarche.
+    pub fn enerve(&self) -> f32 { if self.phare.panne.is_some() { (0.4 + 0.12 * self.phare.compte as f32).min(1.0) } else { 0.0 } }
+    /// La mouette rit quand il lui arrive malheur.
+    pub fn moquerie(&self) -> bool { matches!(self.attitude(), Pose::Plante | Pose::Sonne | Pose::Poing | Pose::Colere | Pose::Trepigne | Pose::JetteCap | Pose::Facepalm | Pose::Carbonise | Pose::Trempe) }
+    /// Ce que le héros exprime vraiment : quand il est debout sans rien faire, la bulle prend le dessus.
+    pub fn attitude(&self) -> Pose {
+        if self.heros.pose != Pose::Debout { return self.heros.pose; }
+        match self.bulle {
+            Some((None, Icone::Colere)) => Pose::Colere,
+            Some((None, Icone::Exclamation)) => Pose::Surprise,
+            Some((None, Icone::Question)) => Pose::Doute,
+            Some((None, Icone::Points)) => Pose::Croise,
+            _ => Pose::Debout,
+        }
+    }
+    /// Le temps à rejoindre : celui de la scénette, le vrai si on le connaît, ou la tempête d'une carte.
+    fn air_voulu(&self) -> Air {
+        let a = self.ambiance.map_or_else(|| Air::de(self.meteo), |a| a.air);
+        if self.effet(Effet::Tempete).is_some() { return Air { orage: a.orage, neige: a.neige, ..air::TEMPETE }; }
+        if self.effet(Effet::Eclaircie).is_some() { return Air { pluie: 0.0, grele: 0.0, orage: 0.0, ..a }; }
+        a
+    }
+    /// Une nouvelle météo arrive de Home Assistant. Elle s'installe en douceur ; la durée compte dès la scénette suivante.
+    pub fn recevoir(&mut self, a: Ambiance) { self.meteo = a.air.meteo(); self.ambiance = Some(a); }
+    /// Un flocon, même à Noël sans vraie météo.
+    fn noel_blanc(&self) -> bool { self.ambiance.is_none() && self.temps.neige() }
+    pub fn flocons(&self) -> f32 { if self.noel_blanc() { 1.0 } else { self.air.neige } }
+    pub fn neige_au_sol(&self) -> f32 { if self.noel_blanc() { 1.0 } else { self.blanc } }
+    pub fn gouttes(&self) -> f32 { if self.noel_blanc() { 0.0 } else { self.air.pluie } }
+    pub fn gris(&self) -> f32 { self.air.gris() }
+    /// Le temps qu'aime une carte.
+    fn fait(&self, c: Ciel) -> bool {
+        let Some(a) = &self.ambiance else { return false };
+        match c { Ciel::Orage => a.air.orage > 0.3, Ciel::Vent => a.air.vent > 0.5, Ciel::Neige => a.air.neige > 0.1, Ciel::Brume => a.air.brume > 0.4 }
+    }
+    fn poids(&self, i: usize) -> u32 { let s = &self.scenes[i]; s.poids * if s.aime.is_some_and(|c| self.fait(c)) { 4 } else { 1 } }
+    /// Depuis combien de temps la bulle est affichée.
+    pub fn age_bulle(&self) -> f32 { self.chrono }
+    pub fn effet(&self, e: Effet) -> Option<f32> { self.effets.iter().find(|f| f.0 == e).map(|f| f.1) }
+    pub fn pluie(&self) -> bool { self.effet(Effet::Eclaircie).is_none() && self.meteo == Meteo::Pluie || self.effet(Effet::Tempete).is_some() }
+    pub fn scene(&self) -> Option<&Scene> { self.courante.map(|i| &self.scenes[i]) }
+
+    /// Remet tout en place entre deux saynètes.
+    fn ranger(&mut self) {
+        // La mouette reste, et rentre sur son tableau.
+        self.objets.retain(|o, _| *o == Objet::Goeland);
+        {
+            let g = self.objets.entry(Objet::Goeland).or_insert(Acteur::en(PERCHOIR.0, PERCHOIR.1));
+            g.sous = None; (g.tx, g.ty) = PERCHOIR; g.v = 85.0;
+        }
+        self.bulle = None;
+        (self.charge, self.perchee) = (None, false);
+        self.effets.clear();
+        self.enleves.clear();
+        let h = &mut self.heros;
+        h.escalier = 0.0;
+        h.suit = None;
+        h.pose = Pose::Debout;
+        if !h.haut {
+            h.x = h.x.clamp(124.0, 350.0);
+            h.y = sol(h.x);
+        }
+    }
+
+    fn possible(&self, s: &Scene) -> bool {
+        (s.moments.is_empty() || s.moments.contains(&self.temps.moment()))
+            && (s.dates.is_empty() || s.dates.iter().any(|p| dans_periode(self.temps.md(), *p)))
+            && s.pluie.map_or(true, |p| p == self.pluie())
+            && !(s.prudente && self.ambiance.is_some_and(|a| a.prudence))
+    }
+
+    /// Pioche sans remise : une carte ne revient que lorsque toutes celles possibles sont sorties.
+    fn piocher(&mut self, garder: impl Fn(&Scene) -> bool) -> Option<usize> {
+        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && garder(s) && self.possible(s) }).collect();
+        if tous.is_empty() { return None; }
+        let mut choix: Vec<usize> = tous.iter().copied().filter(|&i| !self.sauvegarde.vus.contains(&self.scenes[i].nom)).collect();
+        if choix.is_empty() {
+            // Pioche épuisée : on remélange.
+            let noms: Vec<String> = tous.iter().map(|&i| self.scenes[i].nom.clone()).collect();
+            self.sauvegarde.vus.retain(|v| !noms.contains(v));
+            choix = tous;
+        }
+        // On écarte les dernières cartes jouées, tant qu'il en reste d'autres.
+        for n in (0..=self.recentes.len().min(24)).rev() {
+            let frais = &self.recentes[self.recentes.len() - n..];
+            let autres: Vec<usize> = choix.iter().copied().filter(|i| !frais.contains(i)).collect();
+            if !autres.is_empty() { choix = autres; break; }
+        }
+        let total: u32 = choix.iter().map(|&i| self.poids(i)).sum();
+        if total == 0 { return None; }
+        let mut n = self.rng.n(total);
+        let i = choix.into_iter().find(|&i| { let p = self.poids(i); if n < p { true } else { n -= p; false } })?;
+        self.sauvegarde.vus.push(self.scenes[i].nom.clone());
+        self.enregistrer();
+        Some(i)
+    }
+
+    /// La suite de la scénette, ou rien si elle est finie. Une panne est toujours réparée avant de continuer.
+    fn choisir(&mut self) -> Option<usize> {
+        if let Some(p) = self.phare.panne { if let Some(i) = self.piocher(|s| s.repare == Some(p)) { return Some(i); } }
+        if self.reste > 4.0 && !matches!(self.programme.front(), Some(Morceau::Scene(_))) { return self.occupation(); }
+        while let Some(m) = self.programme.pop_front() {
+            let i = match m {
+                Morceau::Scene(i) => Some(i),
+                Morceau::Calme(s) => { self.reste = s; self.occupation() }
+                Morceau::Panne => {
+                    // On évite de casser deux fois la même chose dans une scénette.
+                    let deja = self.casses.clone();
+                    self.piocher(|s| s.role == Role::Panne && s.casse().map_or(true, |c| !deja.contains(&c))).or_else(|| self.piocher(|s| s.role == Role::Panne))
+                }
+                Morceau::Chute => self.piocher(|s| s.role == Role::Chute),
+            };
+            if i.is_some() { return i; }
+        }
+        None
+    }
+
+    /// Remet tout à zéro et compose une nouvelle scénette, au hasard ou autour d'une carte.
+    fn lever_de_rideau(&mut self, autour: Option<usize>) {
+        self.t = 0.0;
+        self.objets.clear();
+        self.ranger();
+        self.ploufs.clear();
+        self.phare = Phare::neuf();
+        self.casses.clear();
+        self.heure_forcee = None;
+        (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
+        self.heros.y = sol(self.heros.x);
+        self.courante = None;
+        self.chrono = 0.0;
+        self.rideau = Rideau::Ouvre;
+        self.rideau_t = 0.0;
+        self.meteo = if let Some(a) = &self.ambiance { a.air.meteo() } else if self.temps.meteo_fixe { self.temps.meteo } else { match self.rng.n(10) { 0..=4 => Meteo::Clair, 5..=7 => Meteo::Nuages, _ => Meteo::Pluie } };
+        // Derrière le rideau, le temps tiré au sort s'installe d'un coup. Le vrai, lui, continue sa vie.
+        if self.ambiance.is_none() { self.air = self.air_voulu(); }
+        (self.souffle, self.houle, self.eclair.0) = (0.0, 0.0, 9.0);
+        self.derive += 137.0;
+        self.iris = self.rng.n(4) > 0;
+        (self.reste, self.coupee, self.echarpe) = (0.0, None, false);
+        use Morceau::*;
+        let v: Vec<Morceau> = match autour {
+            // Choisie au menu : elle passe tout de suite, puis une chute.
+            Some(i) => match self.scenes[i].role {
+                Role::Panne => vec![Scene(i), Calme(14.0), Chute],
+                Role::Vie | Role::Travail | Role::Ouverture => { self.reste = 24.0; vec![Scene(i), Panne, Calme(16.0), Chute] }
+                Role::Reparation => { if let Some(p) = self.scenes[i].repare { self.casser(p); (self.phare.depuis, self.phare.angle) = (9.0, self.phare.vise); } vec![Scene(i), Chute] }
+                _ => vec![Scene(i)],
+            },
+            None => {
+                let premier = if self.sauvegarde.sketchs == 0 { self.scenes.iter().position(|s| s.nom == "l_arrivee") } else { None };
+                let arrivee = premier.is_some();
+                let debut = premier.or_else(|| self.occupation());
+                self.sauvegarde.sketchs += 1;
+                self.enregistrer();
+                let mut v: Vec<Morceau> = debut.map(Scene).into_iter().collect();
+                // Des petites pannes, séparées par des temps de calme tous différents, puis la catastrophe.
+                let mut calmes = self.partager().into_iter();
+                let d = calmes.next().unwrap_or(20.0);
+                if arrivee { v.push(Calme(d)); } else { self.reste = d; }
+                for d in calmes { v.extend([Panne, Calme(d)]); }
+                v.push(Chute);
+                v
+            }
+        };
+        self.programme = v.into();
+        // S'il commence ailleurs (en barque, au lit...), il y est déjà quand le rideau s'ouvre.
+        if let Some(Scene(i)) = self.programme.front() {
+            // S'il vit sa vie, il y est déjà bien installé.
+            let e = &self.scenes[*i].etapes;
+            match e.first() {
+                Some(Etape::Placer(x, y, p)) => (self.heros.x, self.heros.y, self.heros.pose) = (*x, *y, *p),
+                Some(Etape::Marcher(l)) => {
+                    let (x, haut) = lieu(*l);
+                    (self.heros.x, self.heros.haut) = (x, haut);
+                    self.heros.y = if haut { GALERIE_Y } else { sol(x) };
+                    for e in e { match e { Etape::Regarder(c) => self.heros.gauche = *c == Cote::Gauche, Etape::Pose(p, _) => { self.heros.pose = *p; break; } _ => {} } }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn commencer(&mut self, i: usize) {
+        // Une panne le surprend dans ce qu'il est en train de faire.
+        let occupe = self.heros.pose;
+        self.ranger();
+        if self.scenes[i].role == Role::Panne && !matches!(occupe, Pose::Cache | Pose::Marche | Pose::Trot) { self.heros.pose = occupe; }
+        self.courante = Some(i);
+        self.etape = 0;
+        self.chrono = 0.0;
+        let mut l = vec![];
+        let brut = self.scenes[i].etapes.clone();
+        self.derouler(&brut, &mut l);
+        // Interrompu tout à l'heure, il revient au même endroit et continue.
+        if self.calme() { if let Some((j, suite)) = self.coupee.take() { if j == i { l = suite; } } }
+        self.etapes = l;
+        // Une carte jouée d'office (annoncée, ou choisie au menu) sort aussi de sa pioche.
+        let nom = &self.scenes[i].nom;
+        if !self.sauvegarde.vus.contains(nom) { self.sauvegarde.vus.push(nom.clone()); }
+        self.recentes.push(i);
+        if self.recentes.len() > 24 { self.recentes.remove(0); }
+    }
+
+    /// Tire au sort les variantes et déplie les répétitions.
+    fn derouler(&mut self, brut: &[Etape], l: &mut Vec<Etape>) {
+        for e in brut {
+            match e {
+                Etape::Hasard(v) => if !v.is_empty() { let k = self.rng.n(v.len() as u32) as usize; self.derouler(&v[k], l); },
+                Etape::Raler => {
+                    let l_ = [
+                        vec![Etape::Pose(Pose::Trepigne, 0.2), Etape::Penser(Icone::Juron, 1.1)],
+                        vec![Etape::Pose(Pose::Colere, 0.2), Etape::Penser(Icone::Juron, 1.0)],
+                        vec![Etape::Pose(Pose::Poing, 1.2)],
+                        vec![Etape::Pose(Pose::JetteCap, 1.5)],
+                        vec![Etape::Pose(Pose::Trepigne, 1.2)],
+                        vec![Etape::Pose(Pose::Poing, 0.2), Etape::Penser(Icone::Juron, 1.0)],
+                    ];
+                    let mut k = self.rng.n(l_.len() as u32) as usize;
+                    if k == self.dernier_rale { k = (k + 1) % l_.len(); }
+                    self.dernier_rale = k;
+                    l.extend(l_[k].clone());
+                }
+                Etape::Repeter(n, v) => for _ in 0..*n { self.derouler(v, l); },
+                e => l.push(e.clone()),
+            }
+        }
+    }
+
+    /// Une panne au hasard, tout de suite (touche E).
+    pub fn evenement(&mut self) { if let Some(i) = self.piocher(|s| s.role == Role::Panne) { self.autour(i); } }
+
+    /// Réaction à un clic. Une réparation, une panne en cours ou la chute ne s'interrompent pas.
+    pub fn jouer(&mut self, nom: &str) -> bool {
+        if self.rideau != Rideau::Ouvert || self.phare.panne.is_some() || self.scene().map_or(true, |s| !matches!(s.role, Role::Ouverture | Role::Vie | Role::Travail | Role::Clic)) && self.courante.is_some() { return false; }
+        match self.scenes.iter().position(|s| s.nom == nom) {
+            Some(i) => { self.commencer(i); true }
+            None => false,
+        }
+    }
+
+    /// Le menu : (nom, titre, rayon). Rayons : 0 petites pannes, 1 grosses catastrophes, 2 sa petite vie.
+    pub fn menu(&self) -> Vec<(String, String, u8)> {
+        self.scenes.iter().filter(|s| !s.titre.is_empty()).filter_map(|s| Some((s.nom.clone(), s.titre.clone(), match s.role { Role::Panne => 0, Role::Chute => 1, Role::Vie | Role::Travail => 2, _ => return None }))).collect()
+    }
+    /// Joue tout de suite une scénette construite autour de la carte choisie.
+    pub fn montrer(&mut self, nom: &str) -> bool {
+        let Some(i) = self.scenes.iter().position(|s| s.nom == nom) else { return false };
+        self.autour(i);
+        true
+    }
+    fn autour(&mut self, i: usize) {
+        self.lever_de_rideau(Some(i));
+        if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
+        let m = &self.scenes[i].moments;
+        if !m.is_empty() && !m.contains(&self.temps.moment()) {
+            self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
+        }
+    }
+
+    /// Pour --scene : joue la saynète tout de suite.
+    pub fn forcer(&mut self, nom: &str) -> Result<(), String> {
+        let Some(i) = self.scenes.iter().position(|s| s.nom == nom) else {
+            let l: Vec<&str> = self.scenes.iter().map(|s| s.nom.as_str()).collect();
+            return Err(format!("saynète « {nom} » inconnue. Disponibles : {}", l.join(", ")));
+        };
+        self.autour(i);
+        self.programme.clear();
+        self.rideau = Rideau::Ouvert;
+        self.commencer(i);
+        Ok(())
+    }
+
+    /// Sketch suivant : le rideau tombe tout de suite.
+    pub fn passer(&mut self) { if matches!(self.rideau, Rideau::Ouvert | Rideau::Ouvre) { self.programme.clear(); self.tomber(false); } }
+    fn tomber(&mut self, iris: bool) { self.rideau = Rideau::Ferme; self.rideau_t = 0.0; self.iris = iris; }
+
+    fn calme(&self) -> bool { self.scene().is_some_and(|s| matches!(s.role, Role::Vie | Role::Travail)) }
+    /// Ce qu'il fait quand il ne se passe rien : une fois sur deux son travail, sinon sa vie.
+    fn occupation(&mut self) -> Option<usize> {
+        // Il reprend presque toujours où il en était : `coupee` sera lue par commencer().
+        if let Some((i, _)) = &self.coupee { if self.rng.n(10) < 8 && self.possible(&self.scenes[*i]) { return Some(*i); } }
+        self.coupee = None;
+        let r = if self.rng.n(2) == 0 { Role::Travail } else { Role::Vie };
+        self.piocher(|s| s.role == r).or_else(|| self.piocher(|s| matches!(s.role, Role::Vie | Role::Travail)))
+    }
+    /// Un temps de calme : souvent court, parfois très long. On ne peut pas le deviner.
+    fn attente(&mut self) -> f32 { let u = self.rng.n(1000) as f32 / 1000.0; 16.0 + 44.0 * u.powf(1.5) }
+    /// Les temps de calme d'une scénette. Il y en a un de plus que de pannes.
+    /// Une durée voulue change ce qui lui arrive, jamais sa vitesse : une minute, c'est une panne et la catastrophe.
+    fn partager(&mut self) -> Vec<f32> {
+        let duree = self.ambiance.and_then(|a| a.duree);
+        let pannes = match duree {
+            None => [2, 2, 2, 3, 3, 3, 4, 5],
+            Some(d) if d < 90.0 => [1; 8],
+            Some(d) if d < 150.0 => [1, 1, 2, 2, 2, 2, 2, 3],
+            Some(d) if d < 210.0 => [2, 2, 2, 3, 3, 3, 4, 4],
+            Some(d) if d < 270.0 => [2, 3, 3, 3, 4, 4, 4, 5],
+            Some(_) => [3, 3, 4, 4, 4, 5, 5, 6],
+        }[self.rng.n(8) as usize];
+        let mut v: Vec<f32> = (0..=pannes).map(|_| self.attente()).collect();
+        if let Some(d) = duree {
+            // Une panne et sa réparation prennent environ 12 secondes ; la chute, le rideau et la fin d'un geste, 16.
+            let libre = (d - 16.0 - 12.0 * pannes as f32).max(9.0 * v.len() as f32);
+            // Chacun garde un minimum, le reste se partage au hasard.
+            let (mini, total) = (9.0, v.iter().sum::<f32>());
+            let plus = libre - mini * v.len() as f32;
+            for c in &mut v { *c = mini + plus * *c / total; }
+        }
+        v
+    }
+    fn enregistrer(&self) { if self.persistant { self.sauvegarde.ecrire(); } }
+    fn casser(&mut self, p: Panne) {
+        let f = &mut self.phare;
+        // Une nouvelle panne pendant une réparation (la mouette récidive) ne compte qu'une fois.
+        if f.panne.is_none() { f.compte += 1; }
+        if p == Panne::Toit { f.toit_perdu = f.toit; }
+        if p == Panne::Penche { f.vise = -0.24; }
+        // Cassé net : le bas se remet d'aplomb, et le haut tombe bien à plat.
+        if p == Panne::Casse { (f.vise, f.angle) = (-0.01, -0.01); }
+        f.panne = Some(p);
+        f.depuis = 0.0;
+        f.eteint = false;
+        self.casses.push(p);
+    }
+    fn reparer(&mut self, n: u8) {
+        let Some(p) = self.phare.panne else { return };
+        let mut de = |max: u32| if n > 0 { n } else { 1 + self.rng.n(max) as u8 };
+        match p {
+            Panne::Ampoule => { let k = de(4); self.phare.teinte = if k > 2 { 0 } else { k }; }
+            Panne::Vitres => {}
+            Panne::Courant => self.phare.scotch = true,
+            Panne::Toit => { let k = de(4); self.phare.toit = k; }
+            Panne::Trou => { let k = de(2); self.phare.trou = k; }
+            Panne::Penche => { self.phare.vise = -0.045; self.phare.etai = true; }
+            Panne::Casse => self.phare.pansement = true,
+            Panne::Ecroule => {
+                let f = self.phare;
+                self.phare = Phare { refait: true, compte: f.compte, teinte: f.teinte, scotch: f.scotch, ..Phare::neuf() };
+            }
+        }
+        self.phare.panne = None;
+        self.phare.repare = 0.0;
+    }
+
+    /// Fin d'une saynète : on enchaîne, ou le rideau tombe en laissant tout en place.
+    fn terminer(&mut self) {
+        if self.programme.is_empty() { let i = self.iris; self.tomber(i); return; }
+        self.courante = None;
+        self.chrono = 0.0;
+        self.ranger();
+    }
+
+    pub fn avancer(&mut self, dt: f32) {
+        self.t += dt;
+        // Le vent souffle vers la gauche : il retourne les nuages et les emporte.
+        self.derive += (dt * (1.0 - 5.0 * self.air.vent)) as f64;
+        self.cap += dt as f64;
+        self.rideau_t += dt;
+        match self.rideau {
+            Rideau::Ouvre if self.rideau_t > OUVRE => self.rideau = Rideau::Ouvert,
+            Rideau::Ferme if self.rideau_t > if self.iris { FERME } else { FERME - 0.9 } => { self.rideau = Rideau::Noir; self.rideau_t = 0.0; self.courante = None; return; }
+            Rideau::Noir => { if self.rideau_t > NOIR { self.lever_de_rideau(None); } return; }
+            _ => {}
+        }
+        let f = &mut self.phare;
+        f.depuis += dt;
+        f.repare += dt;
+        // Il bascule d'un coup, et se redresse à la force des bras.
+        let v = if f.vise < f.angle { 0.9 } else { 0.16 };
+        f.angle += (f.vise - f.angle).clamp(-dt * v, dt * v);
+        let p = self.attitude();
+        if p != self.attitude_prec { self.heros.avant = self.attitude_prec; self.attitude_prec = p; self.depuis = 0.0; } else { self.depuis += dt; }
+        self.respirer(dt);
+        self.ploufs.retain_mut(|p| { p.2 += dt; p.2 < 1.0 });
+        self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
+        for a in self.objets.values_mut() {
+            a.age += dt;
+            if a.sous.is_none() && !a.arrive() {
+                if (a.tx - a.x).abs() > 0.5 { a.gauche = a.tx < a.x; }
+                vers(&mut a.x, &mut a.y, a.tx, a.ty, a.v * dt);
+            }
+        }
+        let porteurs = self.objets.clone();
+        for a in self.objets.values_mut() {
+            if let Some(p) = a.sous.and_then(|s| porteurs.get(&s)) {
+                a.x = p.x; a.y = p.y + 12.0; a.tx = a.x; a.ty = a.y;
+            }
+        }
+        if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
+        if let Some((o, dx, dy)) = self.heros.suit {
+            if let Some(a) = self.objets.get(&o) { self.heros.x = a.x + dx; self.heros.y = a.y + dy; }
+        }
+        if self.rideau == Rideau::Ferme { self.chrono += dt; return; }
+        if self.courante.is_none() {
+            self.chrono += dt;
+            if self.chrono > 0.12 { match self.choisir() { Some(n) => self.commencer(n), None => { self.programme.clear(); self.tomber(true); } } }
+            return;
+        }
+        if self.calme() {
+            self.reste -= dt;
+            // L'ennui n'attend pas la fin de ce qu'il fait. Seulement qu'il soit redescendu du phare.
+            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.len() <= 1 && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
+            if self.reste <= 0.0 && libre && !self.programme.is_empty() {
+                let avant = &self.etapes[..self.etape.min(self.etapes.len())];
+                let mut suite: Vec<Etape> = avant.iter().rev().find(|e| matches!(e, Etape::Marcher(_))).cloned().into_iter().collect();
+                suite.extend(avant.iter().rev().find(|e| matches!(e, Etape::Regarder(_))).cloned());
+                suite.extend_from_slice(&self.etapes[self.etape.min(self.etapes.len())..]);
+                // S'il avait presque fini, inutile d'y revenir pour deux secondes.
+                let reste: f32 = suite.iter().map(|e| match e { Etape::Pose(_, s) | Etape::Penser(_, s) | Etape::Parler(_, _, s) => *s, _ => 0.0 }).sum();
+                self.coupee = if reste > 3.5 { self.courante.map(|i| (i, suite)) } else { None };
+                if let Some(n) = self.choisir() { self.commencer(n); return; }
+            }
+        }
+        let Some(e) = self.etapes.get(self.etape).cloned() else { self.terminer(); return; };
+        let debut = self.chrono == 0.0;
+        self.chrono += dt;
+        if self.executer(e, debut, dt) { self.etape += 1; self.chrono = 0.0; self.bulle = None; }
+    }
+
+    /// L'air rejoint le temps qu'il fait : en quelques secondes, ou d'un coup de tempête.
+    fn respirer(&mut self, dt: f32) {
+        let but = self.air_voulu();
+        self.air.vers(&but, dt, if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() { 1.0 } else { 8.0 });
+        self.blanc = (self.blanc + dt * if self.air.neige > 0.05 { self.air.neige / 90.0 } else { -1.0 / 600.0 }).clamp(0.0, 1.0);
+        self.souffle += dt * (0.16 + 0.39 * self.air.vent);
+        self.houle += dt * (1.0 + 1.6 * self.air.vent);
+        self.eclair.0 += dt;
+        if self.air.orage > 0.5 {
+            self.prochain_eclair -= dt;
+            // Un seul éclair à la fois, jamais deux de suite rapprochés.
+            if self.prochain_eclair <= 0.0 { self.eclair = (0.0, self.rng.n(400) as i32 * 20); self.prochain_eclair = 6.0 + self.rng.n(1200) as f32 / 100.0; }
+        }
+    }
+
+    /// Renvoie vrai quand l'étape est finie.
+    fn executer(&mut self, e: Etape, debut: bool, dt: f32) -> bool {
+        let c = self.chrono;
+        match e {
+            Etape::Marcher(l) => return self.marcher(l, dt, false),
+            Etape::Trotter(l) => return self.marcher(l, dt, true),
+            Etape::Pose(p, s) => { self.heros.pose = p; return c >= s; }
+            Etape::Penser(i, s) => { self.bulle = Some((None, i)); return c >= s; }
+            Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
+            Etape::Suivre(o, dx, dy) => self.heros.suit = Some((o, dx, dy)),
+            Etape::Lacher => self.heros.suit = None,
+            Etape::Enlever(d) => self.enleves.push(d),
+            Etape::Remettre(d) => self.enleves.retain(|e| *e != d),
+            Etape::Hasard(_) | Etape::Repeter(..) | Etape::Raler => {}
+            Etape::Attendre(s) => return c >= s,
+            Etape::Regarder(k) => self.heros.gauche = k == Cote::Gauche,
+            Etape::Montrer(o, x, y) => { self.objets.insert(o, Acteur::en(x, y)); }
+            Etape::Aller(o, x, y, v) => if let Some(a) = self.objets.get_mut(&o) { a.sous = None; a.tx = x; a.ty = y; a.v = v; },
+            // La limite de temps évite qu'une saynète mal écrite reste bloquée.
+            Etape::Rejoindre(o) => return c > 60.0 || self.objets.get(&o).map_or(true, |a| a.arrive()),
+            Etape::Cacher(o) => { self.objets.remove(&o); }
+            Etape::Accrocher(a, b) => if let Some(a) = self.objets.get_mut(&a) { a.sous = Some(b); },
+            Etape::Decrocher(o) => if let Some(a) = self.objets.get_mut(&o) { a.sous = None; },
+            Etape::Placer(x, y, p) => { let h = &mut self.heros; h.x = x; h.y = y; h.pose = p; h.haut = false; h.suit = None; }
+            Etape::Glisser(x, y, v, p) => {
+                let h = &mut self.heros;
+                if p == Pose::Marche { h.chemin += v * dt; }
+                h.pose = p;
+                h.haut = false;
+                h.suit = None;
+                if (x - h.x).abs() > 0.5 { h.gauche = x < h.x; }
+                return vers(&mut h.x, &mut h.y, x, y, v * dt) || c > 60.0;
+            }
+            Etape::Plouf(x, y) => if debut { self.ploufs.push((x, y, 0.0)); },
+            Etape::Effet(f, s) => self.effets.push((f, 0.0, s)),
+            Etape::Casser(p) => self.casser(p),
+            Etape::Salir(k) => { self.phare.salete = k; self.casser(Panne::Vitres); }
+            Etape::Reparer(n) => self.reparer(n),
+            Etape::Porter(c) => self.charge = Some(c),
+            Etape::Poser => self.charge = None,
+            Etape::Percher => self.perchee = true,
+            Etape::Envoler => { self.perchee = false; if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.tx, g.ty) = PERCHOIR; g.v = 90.0; } }
+            Etape::Echarpe => self.echarpe = true,
+            Etape::Eteindre => self.phare.eteint = true,
+            Etape::Allumer => { self.phare.eteint = false; self.phare.repare = 0.0; }
+            Etape::Emporter => self.phare.emporte = true,
+            Etape::Reposer => self.phare.emporte = false,
+            Etape::Retourner => self.phare.retourne = !self.phare.retourne,
+        }
+        true
+    }
+
+    fn marcher(&mut self, l: Lieu, dt: f32, fuite: bool) -> bool {
+        let (lx, haut) = lieu(l);
+        // Énervé, il marche plus vite.
+        let vif = if self.phare.panne.is_some() { 1.3 + 0.4 * self.enerve() } else { 1.0 };
+        let h = &mut self.heros;
+        if h.escalier > 0.0 {
+            h.escalier -= dt;
+            if h.escalier <= 0.0 { h.haut = haut; h.pose = Pose::Debout; }
+            return false;
+        }
+        let change = h.haut != haut;
+        let cible = if change { PHARE_X } else { lx };
+        h.pose = if fuite { Pose::Trot } else { Pose::Marche };
+        if (cible - h.x).abs() > 0.5 { h.gauche = cible < h.x; }
+        let y = |x: f32, haut: bool| if haut { GALERIE_Y } else { sol(x) };
+        let d = cible - h.x;
+        let pas = VITESSE * dt * vif * if fuite { 1.6 } else { 1.0 };
+        let la = d.abs() <= pas;
+        h.chemin += pas.min(d.abs());
+        h.x = if la { cible } else { h.x + pas * d.signum() };
+        h.y = y(h.x, h.haut);
+        if la && change { h.escalier = 0.75; h.pose = Pose::Cache; h.y = y(h.x, haut); return false; }
+        if la { h.pose = Pose::Debout; }
+        la
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::temps::Reglages;
+
+    fn temps(h: f32, d: (u32, u32), m: Meteo) -> Temps { Temps::maintenant(&Reglages { heure: Some(h), date: Some(d), meteo: Some(m), lieu: None }) }
+    fn monde(h: f32, me: Meteo, g: u32) -> Monde {
+        Monde::new(lire(INTEGREES).unwrap(), Sauvegarde { sketchs: 1, vus: vec![] }, temps(h, (6, 10), me), None, g * 104_729)
+    }
+
+    /// Chaque carte se termine vite, chaque panne casse, chaque réparation répare.
+    #[test]
+    fn les_cartes() {
+        for s in lire(INTEGREES).unwrap() {
+            let mut long: f32 = 0.0;
+            for graine in 1..14 {
+                let mut m = monde(12.0, Meteo::Clair, graine);
+                m.forcer(&s.nom).unwrap();
+                let mut t = 0.0;
+                while m.rideau == Rideau::Ouvert && m.courante.is_some() {
+                    m.avancer(1.0 / 30.0);
+                    t += 1.0 / 30.0;
+                    assert!(t < 45.0, "{} bloquée à l'étape {} : {:?}", s.nom, m.etape, m.etapes.get(m.etape));
+                }
+                long = long.max(t);
+                match s.role { Role::Panne => assert!(m.phare.panne.is_some() && !m.eclaire(), "{} ne casse rien", s.nom), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
+            }
+            println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
+            let max = match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 30.0, Role::Panne => 7.0, Role::Reparation => 9.0, _ => 17.0 };
+            assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
+            assert!(s.role != Role::Panne || s.casse().is_some(), "{}", s.nom);
+        }
+    }
+
+    /// Du calme, une panne quand on ne l'attend pas, une réparation, du calme... puis une catastrophe.
+    #[test]
+    fn les_scenettes() {
+        for (h, me) in [(12.0, Meteo::Clair), (17.5, Meteo::Pluie), (23.0, Meteo::Pluie), (23.0, Meteo::Clair)] {
+            let mut m = monde(h, me, 5);
+            m.temps = temps(h, (12, 22), me);
+            let dt = 1.0 / 30.0;
+            // Pour chaque scénette : les cartes jouées, et le temps passé dans chacune.
+            let (mut tous, mut un, mut avant): (Vec<Vec<(String, Role, f32)>>, Vec<(String, Role, f32)>, _) = (vec![], vec![], None);
+            while tous.len() < 120 {
+                m.avancer(dt);
+                if let Some(s) = m.scene() { if m.courante != avant { un.push((s.nom.clone(), s.role, 0.0)); } un.last_mut().unwrap().2 += dt; }
+                avant = m.courante;
+                if m.rideau == Rideau::Noir && !un.is_empty() { tous.push(std::mem::take(&mut un)); avant = None; }
+            }
+            println!("\n{h} h {me:?}");
+            for l in &tous[..4] { println!("  {}", l.iter().map(|c| format!("{} {:.0}", c.0, c.2)).collect::<Vec<_>>().join(" > ")); }
+            let calme = |r: Role| matches!(r, Role::Vie | Role::Travail);
+            let (mut nombres, mut attentes, mut t) = ([0; 7], vec![], [0.0f32; 3]);
+            for l in &tous {
+                assert!(calme(l[0].1), "{l:?}");
+                assert_eq!(l.last().unwrap().1, Role::Chute, "{l:?}");
+                assert_eq!(l.iter().filter(|c| c.1 == Role::Chute).count(), 1);
+                let p = l.iter().filter(|c| c.1 == Role::Panne).count();
+                assert!((2..=5).contains(&p), "{p} pannes : {l:?}");
+                nombres[p] += 1;
+                let mut a = 0.0;
+                for (i, c) in l.iter().enumerate() {
+                    if calme(c.1) { a += c.2; t[0] += c.2; continue; }
+                    if c.1 == Role::Reparation { t[1] += c.2; continue; }
+                    t[if c.1 == Role::Chute { 2 } else { 1 }] += c.2;
+                    assert!(i > 0 && calme(l[i - 1].1), "deux ennuis d'affilée : {l:?}");
+                    attentes.push(a); a = 0.0;
+                }
+            }
+            let total: f32 = t.iter().sum();
+            attentes.sort_by(f32::total_cmp);
+            let q = |k: f32| attentes[(attentes.len() as f32 * k) as usize];
+            println!("  moyenne {:.0} s ; quotidien {:.0} %, pannes et réparations {:.0} %, catastrophe {:.0} % ; pannes {nombres:?}", total / 120.0, t[0] / total * 100.0, t[1] / total * 100.0, t[2] / total * 100.0);
+            println!("  attente avant un ennui : {:.0} s au moins, {:.0} s une fois sur deux, {:.0} s et plus une fois sur dix", q(0.0), q(0.5), q(0.9));
+            // Une occupation commencée se voit : pas de clignotement d'une fraction de seconde.
+            let breves = tous.iter().flatten().filter(|c| calme(c.1) && c.2 < 2.0).count();
+            println!("  occupations de moins de 2 s : {breves}");
+            assert!(breves == 0);
+            assert!(t[0] > total * 0.7 && q(0.0) > 11.0 && q(0.9) > 1.4 * q(0.5));
+            for w in tous.windows(2) { assert_ne!(w[0].last().unwrap().0, w[1].last().unwrap().0, "même chute deux fois de suite"); }
+        }
+    }
+
+    #[test]
+    fn toujours_de_quoi_jouer() {
+        for h in 0..24 { for me in [Meteo::Clair, Meteo::Nuages, Meteo::Pluie] {
+            let mut m = monde(12.0, me, 3);
+            m.temps = temps(h as f32, (2, 3), me);
+            let n = |f: &dyn Fn(&Scene) -> bool| m.scenes.iter().filter(|s| s.poids > 0 && f(s) && m.possible(s)).count();
+            assert!(n(&|s| s.role == Role::Panne) >= 14 && n(&|s| s.role == Role::Vie) >= 7 && n(&|s| s.role == Role::Travail) >= 6, "{h} h {me:?} : {}", n(&|s| s.role == Role::Vie));
+            for p in [Panne::Ampoule, Panne::Vitres, Panne::Courant, Panne::Toit, Panne::Trou, Panne::Penche] { assert!(n(&|s| s.repare == Some(p)) >= 2, "{p:?}"); }
+            assert!(n(&|s| s.role == Role::Chute) >= 6);
+        } }
+    }
+
+    #[test]
+    fn le_menu() {
+        let mut m = monde(12.0, Meteo::Clair, 2);
+        assert!(m.scenes.iter().all(|s| !matches!(s.role, Role::Panne | Role::Chute | Role::Vie | Role::Travail) || !s.titre.is_empty()), "une carte sans titre");
+        for (n, _, _) in m.menu() {
+            assert!(m.montrer(&n), "{n}");
+            for _ in 0..45 { m.avancer(1.0 / 30.0); }
+            assert_eq!(m.scene().map(|s| s.nom.clone()), Some(n));
+        }
+        assert!(m.montrer("la_boum") && m.heure_forcee.is_some());
+        assert!(!m.montrer("inconnue"));
+        m.passer();
+        for _ in 0..90 { m.avancer(1.0 / 30.0); }
+        assert!(m.heure_forcee.is_none());
+    }
+
+    /// Les nuages avancent d'un pas régulier, même après des heures et quand l'heure change.
+    #[test]
+    fn les_nuages_glissent() {
+        let mut m = monde(12.0, Meteo::Clair, 4);
+        m.derive = 40_000.0;
+        let x = |m: &Monde| (m.derive * 2.0).rem_euclid(680.0) as f32;
+        let mut avant = x(&m);
+        for i in 0..600 {
+            if i % 60 == 0 { m.temps = temps(12.0 + i as f32 / 3600.0, (6, 10), Meteo::Clair); }
+            m.avancer(1.0 / 60.0);
+            let (p, d) = (x(&m), x(&m) - avant);
+            if m.rideau == Rideau::Ouvert && d.abs() < 100.0 { assert!((d - 2.0 / 60.0).abs() < 0.001, "pas de {d}"); }
+            avant = p;
+        }
+        assert!(m.t < 60.0);
+    }
+
+    #[test]
+    fn le_premier_sketch_est_l_arrivee() {
+        let mut m = Monde::new(lire(INTEGREES).unwrap(), Sauvegarde::default(), temps(12.0, (6, 10), Meteo::Clair), None, 9);
+        for _ in 0..60 { m.avancer(1.0 / 30.0); }
+        assert_eq!(m.scene().unwrap().nom, "l_arrivee");
+    }
+
+    fn carte(texte: &str, g: u32) -> Monde {
+        let a = Ambiance::lire(texte);
+        Monde::new(lire(INTEGREES).unwrap(), Sauvegarde { sketchs: 1, vus: vec![] }, temps(12.0, (6, 10), Meteo::Clair), Some(a), g * 7919)
+    }
+
+    /// De 1 à 5 minutes : la durée voulue est tenue, avec toujours une panne au moins et une seule catastrophe.
+    #[test]
+    fn la_duree_choisie() {
+        for d in [60.0f32, 120.0, 180.0, 240.0, 300.0] {
+            let mut m = carte(&format!("duree {d}\nnuages 0.2"), 3);
+            let (mut durees, mut t, mut pannes, mut min_pannes, mut avant) = (vec![], 0.0f32, 0, 9, None);
+            while durees.len() < 80 {
+                m.avancer(1.0 / 30.0);
+                t += 1.0 / 30.0;
+                if m.courante != avant { if m.scene().is_some_and(|s| s.role == Role::Panne) { pannes += 1; } avant = m.courante; }
+                if m.rideau == Rideau::Noir && t > 5.0 { durees.push(t); min_pannes = min_pannes.min(pannes); (t, pannes) = (0.0, 0); }
+            }
+            durees.sort_by(f32::total_cmp);
+            let moyenne = durees.iter().sum::<f32>() / 80.0;
+            println!("voulu {d:.0} s : moyenne {moyenne:.0} s, de {:.0} à {:.0} s, {min_pannes} panne(s) au moins", durees[4], durees[75]);
+            assert!((moyenne - d).abs() < d * 0.12, "{d} s voulues, {moyenne} s en moyenne");
+            assert!(min_pannes >= 1);
+        }
+    }
+
+    /// La vraie météo arrive en douceur, sans couper la scénette, et les cartes la suivent.
+    #[test]
+    fn la_vraie_meteo() {
+        let mut m = carte("nuages 0.1", 2);
+        for _ in 0..200 { m.avancer(1.0 / 30.0); }
+        let (scene, gris) = (m.scene().map(|s| s.nom.clone()), m.gris());
+        m.recevoir(Ambiance::lire("nuages 1\npluie 1\norage 1\nvent 0.8"));
+        m.avancer(1.0 / 30.0);
+        assert!(m.gris() - gris < 0.2 && m.pluie() && m.scene().map(|s| s.nom.clone()) == scene);
+        let mut eclairs = 0;
+        for _ in 0..1800 { m.avancer(1.0 / 30.0); if m.eclair.0 == 0.0 || m.eclair.0 < 1.0 / 60.0 { eclairs += 1; } }
+        assert!(m.gris() > 0.9 && m.air.vent > 0.75 && (3..=10).contains(&eclairs), "{eclairs} éclairs en une minute");
+        // La neige s'accumule tant qu'elle tombe, et ne disparaît pas d'un coup.
+        m.recevoir(Ambiance::lire("nuages 1\nneige 1"));
+        for _ in 0..3600 { m.avancer(1.0 / 30.0); }
+        assert!(m.neige_au_sol() == 1.0 && m.meteo == Meteo::Nuages);
+        m.recevoir(Ambiance::lire("nuages 0.1"));
+        for _ in 0..900 { m.avancer(1.0 / 30.0); }
+        assert!(m.neige_au_sol() > 0.9 && m.flocons() == 0.0);
+    }
+
+    /// En vigilance orange ou rouge, la foudre et le coup de vent ne sont plus des gags.
+    #[test]
+    fn pas_de_blague_sur_le_danger() {
+        let n = |t: &str| { let m = carte(t, 1); m.scenes.iter().filter(|s| s.prudente && m.possible(s)).count() };
+        assert_eq!((n("orage 1\npluie 1"), n("orage 1\npluie 1\nprudence 1")), (3, 0));
+        let m = carte("orage 1\npluie 1\nprudence 1", 1);
+        assert!(m.scenes.iter().filter(|s| s.role == Role::Panne && m.possible(s)).count() >= 12);
+        let foudre = |m: &Monde| m.poids(m.scenes.iter().position(|s| s.nom == "la_foudre").unwrap());
+        assert_eq!(foudre(&carte("orage 1", 1)), 4 * foudre(&carte("nuages 0", 1)));
+    }
+
+    #[test]
+    fn un_message_mal_ecrit() {
+        let a = Ambiance::lire("pluie 9\nvent NaN\nneige\nbidule 3\nduree 5\nlatitude 45\nnuages -2");
+        assert_eq!((a.air.pluie, a.air.vent, a.air.neige, a.air.nuages, a.duree, a.lieu), (2.0, 0.0, 0.0, 0.0, Some(60.0), None));
+    }
+
+    #[test]
+    fn periodes_et_soleil() {
+        assert!(dans_periode((1, 1), ((12, 31), (1, 1))));
+        assert!(!dans_periode((6, 1), ((12, 31), (1, 1))));
+        let (l, c) = crate::temps::soleil(356.0, 1.0, (43.3, 5.4)); // Marseille, le 22 décembre : vers 8h05 et 17h05
+        assert!((l - 8.08).abs() < 0.2 && (c - 17.1).abs() < 0.2, "{l} {c}");
+    }
+}

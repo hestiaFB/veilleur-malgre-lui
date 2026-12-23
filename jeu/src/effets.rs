@@ -1,0 +1,282 @@
+//! Les grands effets : décollage du phare, baignoire, vague, disco, pluie, éclairs...
+use crate::decor::{Vue, HORIZON};
+use crate::lumiere::Lumiere;
+use crate::monde::*;
+use crate::pinceau::*;
+use crate::scenes::*;
+use crate::visiteurs::{ecume, voile_parachute};
+use macroquad::prelude::*;
+
+/// Où en est le vol du phare, sur une échelle de 22 s jouée 2,6 fois plus vite.
+fn vol(m: &Monde) -> Option<f32> { m.effet(Effet::Depart).map(|t| (t * 1.7).min(11.9)).or(m.effet(Effet::Decollage).map(|t| t * 2.6)) }
+pub fn phare_dy(m: &Monde) -> f32 {
+    let Some(t) = vol(m) else { return 0.0 };
+    if t < 3.5 { -0.6 - (m.t * 47.0).sin() * 0.6 * (t / 3.0).min(1.0) }
+    else if t < 7.5 { -((t - 3.5) / 4.0).powi(2) * 260.0 }
+    else if t < 12.0 { -260.0 }
+    else if t < 20.0 { -260.0 * (1.0 - (t - 12.0) / 8.0) }
+    else { 0.0 }
+}
+pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
+    let Some(t) = vol(m) else { return };
+    let (x, s) = (PHARE_X, sol(PHARE_X));
+    if dy < -2.0 { ovale(x, s + 2.0, 17.0, 3.2, l.o(0x5c4c50)); ovale(x + 1.0, s + 2.5, 14.0, 2.2, l.o(0x2c2a38)); }
+    if t < 7.5 {
+        let f = (t / 3.0).min(1.0);
+        lueur(x, s + dy + 6.0, 60.0, 50.0, hex(0xffa850), 0.6 * f);
+        for (w, h, c0, c1, p) in [(12.0, 44.0, 0xf07a40, 0xf5953c, 0.0), (7.5, 31.0, 0xffc04c, 0xffd868, 2.0), (3.8, 18.0, 0xfff6d0, 0xffffff, 4.0)] {
+            let h = h * f * if t > 3.5 { 1.0 } else { 0.3 } * (0.9 + 0.12 * (m.t * 19.0 + p).sin());
+            let v: Vec<Vec2> = (0..=16).map(|i| { let u = i as f32 / 8.0 - 1.0; let k = 1.0 - u.abs(); vec2(x + u * w * (1.0 - k * 0.2) + (m.t * 23.0 + k * 6.0 + p).sin() * k * 1.4, s + dy + h * k.powf(0.7)) }).collect();
+            forme(&v, P::V(s + dy, hex(c1), s + dy + h, hex(c0)));
+        }
+        for i in 0..34 {
+            let k = (m.t * 0.42 + i as f32 / 34.0).fract();
+            let c = if i % 2 == 0 { 1.0 } else { -1.0 };
+            let r = 4.0 + k * 10.0;
+            rond(x + c * lisse(k * 0.8 + 0.1) * (50.0 + hasard(i) * 60.0), s - r * 0.4 - hasard(i + 40) * 14.0 * k, r, alpha(mix(l.c(0xffffff), l.o(0xc8c0cc), hasard(i + 7)), 0.85 * f * (1.0 - k)));
+        }
+    }
+    if (12.0..22.0).contains(&t) {
+        // Une fois posé, il se dégonfle.
+        let g = (1.0 - (t - 20.3).max(0.0) / 1.7).max(0.04);
+        avec(en(x + (m.t * 1.5).sin() * 1.6, GALERIE_Y + dy - 36.0) * ech(1.45, 0.92), || {
+            for d in [-24.0, -12.0, 12.0, 24.0] { ligne(d, -34.0 * g, 0.0, 0.0, 0.45, l.o(0x6a5870)); }
+            avec(en(0.0, 34.0 * (1.0 - g)), || voile_parachute(l, 0xf79a4c, 0xfff3de, g));
+        });
+    }
+}
+
+// ------------------------------------------------------------------- Baignoire
+/// 0 = mer pleine, 1 = mer vide.
+pub fn vidange(m: &Monde) -> f32 {
+    let Some(t) = m.effet(Effet::Vidange) else { return 0.0 };
+    (if t < 9.0 { t / 9.0 } else if t < 14.0 { 1.0 } else { 1.0 - (t - 14.0) / 9.5 }).clamp(0.0, 1.0)
+}
+pub fn baignoire(m: &Monde, l: &Lumiere, v: &Vue, vide: f32) {
+    let t = m.effet(Effet::Vidange).unwrap_or(0.0);
+    let (w, bas) = (v.x1 - v.x0, v.y1.max(270.0));
+    // L'émail apparaît sous la mer.
+    rect(v.x0, HORIZON, w, bas - HORIZON, P::V(HORIZON, l.c(0xf4f8fa), bas, l.o(0xe0e8f0)));
+    ovale(240.0, 262.0, 330.0, 66.0, alpha(l.c(0xffffff), 0.6)); ovale(250.0, 244.0, 158.0, 13.0, alpha(l.o(0x8898b0), 0.35));
+    for x in [30.0, 96.0, 400.0] { courbe(vec2(x, HORIZON + 6.0), vec2(x - 4.0, HORIZON + 30.0), vec2(x - 2.0, HORIZON + 52.0), 2.6, 0.6, alpha(WHITE, 0.7)); }
+    rect(v.x0, HORIZON - 7.0, w, 9.0, P::V(HORIZON - 7.0, l.c(0xffffff), HORIZON + 2.0, l.c(0xe8eef4))); rect(v.x0, HORIZON + 2.0, w, 2.4, alpha(l.o(0x8898b0), 0.5));
+    // La bonde, son bouchon et sa chaînette.
+    ovale(56.0, 248.0, 19.0, 5.6, l.c(0xc8d2de)); ovale(56.0, 248.4, 14.5, 4.0, l.o(0x59606e)); ovale(56.0, 249.0, 12.0, 3.0, l.o(0x20202c));
+    for i in -1..=1 { ligne(56.0 + i as f32 * 5.0, 246.0, 56.0 + i as f32 * 5.0, 251.6, 0.9, l.o(0x8a94a4)); }
+    if t < 14.0 {
+        for i in 0..15 { let x = 76.0 + i as f32 * 2.9; rond(x, 250.0 + (i as f32 * 0.6).sin() * 3.0, 1.0, l.o(0xa8b4c4)); }
+        ovale(124.0, 253.0, 11.0, 4.6, l.o(0x34384a)); ovale(124.0, 251.0, 11.0, 4.2, l.o(0x59606e)); ovale(124.0, 250.4, 3.0, 1.4, l.c(0xc8d2de));
+    }
+    let y0 = HORIZON + vide * 122.0;
+    if y0 < bas {
+        let q = |x: f32| y0 + (x * 0.05 + m.t * 2.0).sin() * 0.9;
+        bande(v.x0, v.x1, 4.0, q, |_| bas, P::V(y0, mix(l.mer[0], l.mer[1], vide), bas + 10.0, l.mer[2]));
+        let e: Vec<(Vec2, f32)> = (0..=60).map(|i| { let x = v.x0 + w * i as f32 / 60.0; (vec2(x, q(x)), 1.7) }).collect(); ruban(&e, alpha(WHITE, 0.85));
+        // Tourbillon pendant la vidange.
+        if t < 9.0 && vide < 0.72 {
+            for b in 0..3 { let s: Vec<(Vec2, f32)> = (0..=40).map(|i| { let k = i as f32 / 40.0; let a = k * 7.5 + b as f32 * 2.09 + m.t * 4.6; let r = 4.0 + k * 32.0; (vec2(56.0 + a.cos() * r, 247.0 + a.sin() * r * 0.3), 1.8 * (1.0 - k) + 0.2) }).collect(); ruban(&s, alpha(WHITE, 0.65)); }
+            ovale(56.0, 247.0, 6.0, 1.9, l.mer[2]);
+        }
+    }
+    // Un robinet géant pour tout remplir.
+    if t > 12.0 {
+        let d = lisse((13.2 - t).max(0.0) + (t - 22.6).max(0.0)) * 150.0;
+        if t > 14.0 && t < 22.6 { rect(409.0, 74.0, 13.0, y0 - 73.0, P::H(409.0, alpha(l.c(0xc8ecf8), 0.95), 422.0, alpha(l.o(0x86c0dc), 0.95))); for i in 0..5 { let k = (m.t * 2.2 + i as f32 / 5.0).fract(); ligne(412.0 + i as f32 * 1.7, 74.0 + k * (y0 - 96.0), 412.0 + i as f32 * 1.7, 86.0 + k * (y0 - 96.0), 0.8, alpha(WHITE, 0.8)); } ecume(m, l, 415.5, y0, 54.0); ecume(m, l, 415.5, y0 + 5.0, 78.0); }
+        avec(en(0.0, -d), || {
+            let (a, b) = (l.c(0xe8eef4), l.o(0x9aa8bc));
+            trace("M520 34L428 34C412 34 404 44 404 58L404 74L427 74L427 62C427 58 430 56 434 56L520 56Z", P::V(34.0, a, 74.0, b)); ligne(426.0, 38.5, 520.0, 38.5, 2.0, alpha(WHITE, 0.8)); arrondi(402.0, 71.0, 27.0, 5.0, 2.0, b);
+            rect(451.0, 20.0, 10.0, 15.0, b); arrondi(434.0, 11.0, 44.0, 10.0, 5.0, l.c(0xea6a5a)); arrondi(438.0, 12.6, 22.0, 2.4, 1.2, alpha(WHITE, 0.5));
+        });
+    }
+}
+
+// --------------------------------------------------------------------- Effets
+pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
+    let (hx, hy, t) = (m.heros.x, m.heros.y, m.t);
+    if m.effet(Effet::Rayon).is_some() {
+        if let Some(s) = m.objets.get(&Objet::Soucoupe) {
+            let (y0, y1) = (s.y + 7.0, sol(s.x) + 2.0);
+            let c = hex(0xc8ffc0);
+            poly(&[vec2(s.x - 11.0, y0), vec2(s.x + 11.0, y0), vec2(s.x + 34.0, y1), vec2(s.x - 34.0, y1)], P::V(y0, alpha(c, 0.62), y1, alpha(c, 0.2)));
+            poly(&[vec2(s.x - 5.0, y0), vec2(s.x + 5.0, y0), vec2(s.x + 18.0, y1), vec2(s.x - 18.0, y1)], P::V(y0, alpha(c, 0.4), y1, alpha(c, 0.12)));
+            for i in 0..6 { let k = 1.0 - (t * 0.5 + i as f32 / 6.0).fract(); let y = y0 + (y1 - y0) * k; ovale(s.x, y, 11.0 + 23.0 * k, 2.0 + 2.0 * k, alpha(c, 0.22)); }
+            ovale(s.x, y1, 34.0, 4.6, alpha(c, 0.4));
+        }
+    }
+    if m.effet(Effet::Poussiere).is_some() {
+        for i in 0..26 {
+            let a = hasard(i) * 6.28 + t * (1.6 + hasard(i + 30) * 1.8);
+            let r = 7.0 + hasard(i + 60) * 14.0;
+            rond(hx + a.cos() * r, hy - 14.0 + a.sin() * r * 0.75, 7.0 + hasard(i + 9) * 5.0, mix(l.c(0xfff3e0), l.o(0xd8c0ac), hasard(i + 3)));
+        }
+        for i in 0..5 {
+            let a = t * 4.4 + i as f32 * 1.256;
+            avec(en(hx + a.cos() * 27.0, hy - 15.0 + a.sin() * 19.0) * rot(t * 7.0 + i as f32), || if i % 2 == 0 { ligne(0.0, -3.0, 0.0, 4.0, 1.3, l.c(0xb8825a)); arrondi(-3.0, -5.0, 6.0, 3.0, 0.8, l.c(0xb4bcc8)); } else { arrondi(-5.0, -1.2, 10.0, 2.4, 0.5, l.c(0xf0ca90)); });
+        }
+        for i in 0..3 { let k = (t * 1.3 + i as f32 / 3.0).fract(); eclat(hx + (hasard(i + (t * 1.3) as i32 * 3) - 0.5) * 52.0, hy - 16.0 - k * 20.0, 4.5 * (1.0 - k), hex(0xffe07a)); }
+    }
+    if let Some(k) = m.effet(Effet::Vague) {
+        let cx = v.x0 - 110.0 + k * (v.x1 - v.x0 + 230.0) / 4.0;
+        // Une grande lame qui déferle, crête en volute.
+        avec(en(cx, 238.0) * ech(1.1, 1.0), || {
+            trace("M-120 14C-70 10 -44 -20 -28 -52C-16 -78 10 -92 34 -82C52 -74 56 -54 44 -46C46 -56 38 -62 28 -58C14 -52 16 -26 38 -6C52 6 72 10 96 14Z", P::V(-88.0, mix(l.mer[0], WHITE, 0.15), 14.0, l.mer[2]));
+            trace("M-58 0C-34 -22 -22 -58 0 -72C-10 -40 -4 -14 26 6L-40 8Z", alpha(mix(l.mer[0], WHITE, 0.45), 0.55)); trace("M-86 8C-50 0 -34 -30 -22 -54C-26 -24 -26 -4 -8 10Z", alpha(l.mer[2], 0.4));
+            for (x, y, r) in [(-30.0, -48.0, 4.0), (-26.0, -57.0, 5.5), (-20.0, -66.0, 6.5), (-12.0, -74.0, 7.5), (-3.0, -81.0, 8.5), (8.0, -85.0, 8.5), (19.0, -86.0, 9.0), (30.0, -83.0, 9.0), (40.0, -76.0, 8.5), (47.0, -67.0, 7.5), (49.0, -58.0, 6.5), (45.0, -50.0, 5.0)] { rond(x + (t * 5.0 + y).sin(), y, r, l.c(0xffffff)); }
+            for i in 0..16 { let q = (t * 1.4 + i as f32 / 16.0).fract(); rond(30.0 + hasard(i) * 40.0 + q * 16.0, -76.0 + q * q * 74.0 - hasard(i + 5) * 16.0, 1.9 * (1.0 - q * 0.6), alpha(l.c(0xffffff), 1.0 - q)); }
+            for i in 0..34 { let k = i as f32 / 33.0; rond(-112.0 + k * 216.0, 13.0 + (i as f32 * 2.0 + t * 4.0).sin() * 1.6, 2.0 + (k * 3.14).sin() * 4.6, l.c(0xffffff)); }
+        });
+    }
+    if let Some(k) = m.effet(Effet::Disco) { disco(m, l, k); }
+    if m.phare.panne == Some(Panne::Ecroule) && m.phare.depuis < 2.6 {
+        // La poussière monte du pied et avale tout, puis retombe.
+        let k = m.phare.depuis;
+        let f = (1.0 - (k - 1.2).max(0.0) / 1.4).clamp(0.0, 1.0);
+        for i in 0..46 { let q = (k * 0.5 + i as f32 / 46.0).fract(); let d = if i % 2 == 0 { 1.0 } else { -1.0 }; let r = 6.0 + q * 12.0; rond(PHARE_X + d * (4.0 + q * (30.0 + hasard(i) * 34.0)), 207.0 - r * 0.5 - hasard(i + 8) * 46.0 * q, r, alpha(mix(l.c(0xf4e8d4), l.o(0xd8c8b4), hasard(i + 4)), 0.9 * f * (1.0 - q * q))); }
+        if k < 1.3 { for i in 0..26 { let q = (k * (0.7 + hasard(i) * 0.4) + hasard(i + 60)).fract(); let x = PHARE_X + (hasard(i + 20) - 0.5) * 40.0; let y = GALERIE_Y - 10.0 + hasard(i + 40) * 60.0 + q * q * 110.0; if y < 206.0 { avec(en(x + (hasard(i + 5) - 0.5) * q * 40.0, y) * rot(q * 9.0 + i as f32), || arrondi(-3.0, -1.8, 6.0, 3.6, 0.5, if i % 3 == 0 { l.c(0xe0705c) } else { l.c(0xf0e4cc) })); } } }
+    }
+    if let Some(k) = m.effet(Effet::Chantier) {
+        // On ne voit pas comment il fait, et c'est sans doute mieux.
+        let f = lisse(k / 0.25);
+        for i in 0..44 { let a = hasard(i) * 6.28 + t * (1.3 + hasard(i + 30) * 1.6); let r = 8.0 + hasard(i + 60) * 16.0; rond(PHARE_X + a.cos() * r, 196.0 - hasard(i + 80) * 126.0 * f + a.sin() * r * 0.6, (8.0 + hasard(i + 9) * 8.0) * f, mix(l.c(0xfff3e0), l.o(0xd8c0ac), hasard(i + 3))); }
+        for i in 0..7 { let a = t * 4.4 + i as f32 * 0.9; avec(en(PHARE_X + a.cos() * 34.0, 190.0 - i as f32 * 17.0 + a.sin() * 13.0) * rot(t * 7.0 + i as f32), || match i % 3 { 0 => { ligne(0.0, -3.0, 0.0, 4.0, 1.4, l.c(0xb8825a)); arrondi(-3.4, -5.4, 6.8, 3.4, 0.8, l.c(0xb4bcc8)); } 1 => arrondi(-5.0, -1.2, 10.0, 2.4, 0.5, l.c(0xf0ca90)), _ => arrondi(-3.0, -1.8, 6.0, 3.6, 0.5, l.c(0xe0705c)) }); }
+    }
+    if m.effet(Effet::Foudre).is_some() {
+        let c = hex(0xfff6b0); let (x, y) = (PHARE_X, GALERIE_Y - 30.0); let s = if (t * 40.0).sin() > 0.0 { 3.0 } else { -3.0 };
+        lueur(x, y + 10.0, 90.0, 90.0, c, 0.8);
+        ruban(&[(vec2(x - 2.0, y - 26.0), 3.4), (vec2(x + 5.0 + s, y - 17.0), 3.0), (vec2(x - 5.0 + s, y - 10.0), 2.6), (vec2(x + 3.0, y), 2.0)], WHITE);
+    }
+    if m.effet(Effet::Zap).is_some() {
+        lueur(hx, hy - 16.0, 48.0, 48.0, hex(0xfff4b0), 0.8);
+        forme(&[vec2(hx + 2.0, hy - 62.0), vec2(hx - 6.0, hy - 45.0), vec2(hx - 1.0, hy - 45.0), vec2(hx - 5.0, hy - 26.0), vec2(hx + 7.0, hy - 49.0), vec2(hx + 2.0, hy - 49.0), vec2(hx + 7.0, hy - 62.0)], hex(0xfff0a0));
+    }
+}
+
+fn disco(m: &Monde, l: &Lumiere, k: f32) {
+    let (f, t) = (lisse(k / 1.5), m.t);
+    // Les couleurs glissent lentement : aucun clignotement.
+    let teinte = |i: f32| { let a = t * 0.9 + i * 1.57; Color::new(0.68 + 0.32 * a.sin(), 0.62 + 0.32 * (a + 2.1).sin(), 0.72 + 0.28 * (a + 4.2).sin(), 1.0) };
+    let (bx, by) = (PHARE_X, GALERIE_Y - 8.5);
+    for i in 0..5 {
+        let c = teinte(i as f32);
+        let x = 238.0 + (t * (0.5 + i as f32 * 0.11) + i as f32 * 1.7).sin() * 108.0;
+        poly(&[vec2(bx - 1.5, by), vec2(bx + 1.5, by), vec2(x + 17.0, 206.0), vec2(x - 17.0, 206.0)], P::V(by, alpha(c, 0.5 * f), 206.0, alpha(c, 0.12 * f)));
+        ovale(x, 206.0, 19.0, 4.6, alpha(c, 0.55 * f)); lueur(x, 204.0, 34.0, 18.0, c, 0.3 * f);
+    }
+    lueur(bx, by, 40.0, 40.0, teinte(2.0), 0.5 * f);
+    rond(bx, by, 9.0, P::V(by - 9.0, l.pres(0.6).c(0xe8eef8), by + 9.0, l.pres(0.6).o(0x9aa8c8)));
+    for j in -3..=3i32 { let y = j as f32 * 2.4; let r = (80.0 - y * y).max(0.0).sqrt(); for i in 0..6 { let a = (i as f32 + (t * 0.6).fract()) / 6.0 * 3.1416; let x = -a.cos() * (r - 0.6); arrondi(bx + x - a.sin() * 1.3, by + y - 0.9, a.sin() * 2.6, 1.8, 0.2, alpha(teinte(i as f32 * 0.8 + j as f32), 0.85)); } }
+    eclat(bx - 4.0, by - 4.5, 3.0 + (t * 3.0).sin(), WHITE);
+}
+
+pub fn intemperies(m: &Monde, l: &Lumiere, v: &Vue) {
+    let (w, h, t) = (v.x1 - v.x0, v.y1 - v.y0, m.t);
+    let tempete = m.effet(Effet::Tempete);
+    let vent = 0.16 + 0.39 * m.air.vent;
+    if m.gouttes() > 0.0 {
+        let fort = m.gouttes().min(1.0);
+        for i in 0..(150.0 * m.gouttes()) as i32 {
+            let pres = hasard(i + 500);
+            let vit = 170.0 + pres * 170.0;
+            let y = v.y0 + (hasard(i * 2 + 1) * h + t * vit).rem_euclid(h + 12.0) - 6.0;
+            let x = v.x0 + (hasard(i * 3) * w - m.souffle * vit).rem_euclid(w);
+            let lg = 5.0 + pres * 7.0;
+            ligne(x, y, x - lg * vent, y + lg, 0.25 + pres * 0.35, alpha(mix(l.ciel[4], WHITE, 0.45), 0.22 + pres * 0.3));
+        }
+        for i in 0..(34.0 * fort) as i32 { let k = (t * 1.1 + hasard(i + 70)).fract(); let g = ((t * 1.1 + hasard(i + 70)) as i32) * 41 + i; let (x, y) = (v.x0 + hasard(g) * w, HORIZON + 6.0 + hasard(g + 9).powf(0.8) * 100.0); if (108.0..372.0).contains(&x) && y > 196.0 && y < 240.0 { continue; } let r = 1.0 + k * 4.5 * (0.4 + (y - HORIZON) / 100.0); ovale(x, y, r, r * 0.3, alpha(l.c(0xffffff), 0.3 * (1.0 - k))); }
+    }
+    if m.air.grele > 0.0 {
+        // Des grêlons : ils tombent vite et droit, et rebondissent sur l'île.
+        for i in 0..(130.0 * m.air.grele) as i32 {
+            let p = hasard(i + 500);
+            let y = v.y0 + (hasard(i * 2 + 7) * h + t * (230.0 + p * 150.0)).rem_euclid(h + 8.0) - 4.0;
+            let x = v.x0 + (hasard(i * 3 + 2) * w - m.souffle * (230.0 + p * 150.0) * 0.5).rem_euclid(w);
+            rond(x, y, 0.55 + p * 0.75, alpha(mix(l.ciel[4], WHITE, 0.8), 0.6 + p * 0.35));
+        }
+        for i in 0..(26.0 * m.air.grele) as i32 {
+            let q = t * 1.9 + hasard(i + 70); let (k, g) = (q.fract(), q as i32 * 41 + i);
+            let x = 126.0 + hasard(g) * 228.0;
+            rond(x + (hasard(g + 3) - 0.5) * 12.0 * k, sol(x) + 2.0 - (k * 3.1416).sin() * (4.0 + hasard(g + 5) * 6.0), 0.8, alpha(l.c(0xffffff), 1.0 - k * k));
+        }
+    }
+    if m.air.vent > 0.3 {
+        // Le vent se voit : de longs traits qui s'enroulent, et des feuilles.
+        let f = lisse((m.air.vent - 0.3) / 0.4);
+        for i in 0..5 {
+            let q = m.souffle * 0.75 + i as f32 / 5.0; let (k, g) = (q.fract(), q as i32 * 17 + i * 5);
+            let (x0, y0) = (v.x1 + 60.0 - k * (w + 200.0), 34.0 + hasard(g) * 150.0);
+            let pts: Vec<(Vec2, f32)> = (0..=22).map(|j| {
+                let u = j as f32 / 22.0;
+                // La tête s'enroule sur elle-même.
+                let a = ((0.28 - u) / 0.28).max(0.0) * 4.6;
+                (vec2(x0 + u * 74.0 + a.sin() * 5.0, y0 + (u * 5.0 + g as f32).sin() * 2.2 - (1.0 - a.cos()) * 4.0), 0.9 * (u * 3.1416).sin().max(0.12))
+            }).collect();
+            ruban(&pts, alpha(mix(l.ciel[4], WHITE, 0.7), 0.5 * f * (k * 3.1416).sin()));
+        }
+        for i in 0..9 {
+            let q = m.souffle * (0.9 + hasard(i + 4) * 0.7) + hasard(i + 60); let (k, g) = (q.fract(), q as i32 * 23 + i);
+            avec(en(v.x1 + 10.0 - k * (w + 20.0), 90.0 + hasard(g) * 118.0 + (k * 14.0 + i as f32).sin() * 7.0) * rot(k * 22.0 + i as f32), || ovale(0.0, 0.0, 1.9, 0.8, alpha(l.c([0x8fae72, 0xc8a052, 0xb87a4a][i as usize % 3]), f)));
+        }
+    }
+    if m.flocons() > 0.0 {
+        let pousse = m.souffle - 0.16 * t;
+        for i in 0..(150.0 * m.flocons().sqrt()) as i32 {
+            let p = hasard(i + 40);
+            let y = v.y0 + (hasard(i * 2 + 1) * h + t * (8.0 + p * 14.0)).rem_euclid(h + 6.0) - 3.0;
+            let x = v.x0 + (hasard(i * 3) * w + (t * 0.6 + i as f32).sin() * 7.0 - pousse * (90.0 + p * 60.0)).rem_euclid(w);
+            rond(x, y, 0.5 + p * 1.1, alpha(mix(l.ciel[4], WHITE, 0.7), 0.55 + p * 0.4));
+        }
+    }
+    // Un seul éclair à la fois, étalé dans le temps : pas de clignotement rapide.
+    let foudre = tempete.map(|q| ((q + 2.0) % 6.0, (q / 6.0) as i32 * 20)).filter(|f| f.0 < 0.7).or(Some(m.eclair));
+    if let Some((k, g)) = foudre {
+        if k < 0.7 {
+            let f = 1.0 - k / 0.7;
+            rect(v.x0, v.y0, w, h, alpha(hex(0xe0e4ff), 0.22 * f));
+            let mut p = vec2(60.0 + hasard(g + 11) * 200.0, v.y0);
+            let mut pts = vec![(p, 2.6)];
+            for i in 0..9 { p += vec2((hasard(i + g) - 0.5) * 24.0, (HORIZON - v.y0) / 9.0); pts.push((p, 2.4 - i as f32 * 0.22)); }
+            lueur(pts[4].0.x, pts[4].0.y, 60.0, 90.0, hex(0xd8dcff), 0.5 * f); ruban(&pts, alpha(hex(0xfffbe8), f.sqrt()));
+            let b = pts[4].0; ruban(&[(b, 1.4), (b + vec2(12.0, 14.0), 1.0), (b + vec2(9.0, 28.0), 0.4)], alpha(hex(0xfffbe8), f.sqrt()));
+        }
+    }
+}
+
+pub fn artifice(m: &Monde) {
+    let Some(t) = m.effet(Effet::FeuArtifice) else { return };
+    for i in 0..15 {
+        let k = t - i as f32 * 1.0;
+        if !(0.0..3.0).contains(&k) { continue; }
+        let (x, y) = (36.0 + hasard(i * 9) * 240.0, 30.0 + hasard(i * 9 + 1) * 56.0);
+        let c = hex([0xff8a78, 0xffdc70, 0x90e8a8, 0x90c8ff, 0xf0a8f0][i as usize % 5]);
+        if k < 0.8 { let q = 1.0 - (1.0 - k / 0.8).powi(2); let py = HORIZON - (HORIZON - y) * q; ligne(x, py, x, py + 14.0 * (1.0 - q) + 2.0, 0.9, hex(0xffe8b8)); continue; }
+        let q = (k - 0.8) / 2.2;
+        let e = 1.0 - (1.0 - q).powi(3);
+        lueur(x, y, 60.0, 60.0, c, 0.45 * (1.0 - q).powi(2));
+        for j in 0..42 {
+            let a = j as f32 / 42.0 * std::f32::consts::TAU + hasard(i) * 3.0;
+            let r = e * (20.0 + (j % 3) as f32 * 9.0);
+            let p = |r: f32| vec2(x + a.cos() * r, y + a.sin() * r + q * q * 16.0 * r / 38.0);
+            ruban(&[(p(r * 0.72), 0.2), (p(r), 1.2 * (1.0 - q * 0.6))], alpha(mix(c, WHITE, 0.3 * (1.0 - q)), 1.0 - q));
+        }
+    }
+}
+
+/// Le rideau entre deux sketchs : un iris qui se referme sur le gardien, ou un fondu au noir.
+pub fn rideau(m: &Monde, v: &Vue) {
+    let k = m.rideau();
+    if k >= 1.0 { return; }
+    let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
+    let noir = hex(0x14131f);
+    if !m.iris || k <= 0.0 { rect(v.x0 - 1.0, v.y0 - 1.0, w + 2.0, h + 2.0, alpha(noir, 1.0 - k)); return; }
+    let vu = m.heros.pose != Pose::Cache && (v.x0..v.x1).contains(&m.heros.x) && (v.y0..v.y1).contains(&(m.heros.y - 20.0));
+    let c = if vu { vec2(m.heros.x, m.heros.y - 24.0) } else { vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0) };
+    // Assez grand pour dégager les quatre coins quand il est ouvert.
+    let grand = [vec2(v.x0, v.y0), vec2(v.x1, v.y0), vec2(v.x0, v.y1), vec2(v.x1, v.y1)].into_iter().map(|p| p.distance(c)).fold(0.0, f32::max) + 6.0;
+    let r = if k < 0.18 { 34.0 * k / 0.18 } else { 34.0 + (grand - 34.0) * (k - 0.18) / 0.82 };
+    const N: usize = 96;
+    let p = |i: usize, r: f32| { let a = i as f32 / N as f32 * std::f32::consts::TAU; c + vec2(a.cos(), a.sin()) * r };
+    let loin = grand + w;
+    for i in 0..N { poly(&[p(i, r), p(i, loin), p(i + 1, loin), p(i + 1, r)], noir); }
+    let bord: Vec<(Vec2, f32)> = (0..=N).map(|i| (p(i, r), 1.4)).collect();
+    ruban(&bord, hex(0xf79a4c));
+}

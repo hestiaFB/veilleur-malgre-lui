@@ -1,0 +1,9 @@
+node_modules/
+target/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Built by jeu/web/construire.sh: the game alone, in one page.
+jeu/web/index.html
+jeu/web/apercu.html

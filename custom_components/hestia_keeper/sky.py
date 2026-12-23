@@ -1,0 +1,182 @@
+"""The weather over the island, from what is observed at home now. A forecast or a mere risk never changes the sky.
+
+Hestia Weather is read through its published interface only (`hass.data["hestia_weather_api"]`, version 1) and its
+entities by their stable unique id. Without it, any weather entity of Home Assistant does.
+"""
+from __future__ import annotations
+
+import math
+
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_track_state_added_domain, async_track_state_change_event
+from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import SpeedConverter
+
+from .const import DOMAIN, PLACE, SIGNAL_SETTINGS, WEATHER_ENTITY
+
+WEATHER = "hestia_weather"
+API_KEY = "hestia_weather_api"
+API_VERSION = 1
+
+# What each Home Assistant condition looks like on the island: 0 (none) to 1 (a lot), rain up to 2. The names are the game's.
+CONDITIONS = {
+    "clear-night": {"nuages": .08}, "sunny": {"nuages": .08}, "partlycloudy": {"nuages": .4}, "cloudy": {"nuages": .95},
+    "exceptional": {"nuages": .6}, "fog": {"nuages": .4, "brume": 1}, "rainy": {"nuages": 1, "pluie": .8},
+    "pouring": {"nuages": 1, "pluie": 1.8}, "lightning": {"nuages": 1, "orage": 1},
+    "lightning-rainy": {"nuages": 1, "pluie": 1.2, "orage": 1}, "hail": {"nuages": 1, "grele": 1, "pluie": .3},
+    "snowy": {"nuages": .9, "neige": 1}, "snowy-rainy": {"nuages": 1, "neige": .5, "pluie": .5},
+    "windy": {"nuages": .2, "vent": .8}, "windy-variant": {"nuages": .75, "vent": .8},
+}
+# The clouds measured only refine these: under rain or snow the sky stays covered.
+DRY = ("sunny", "clear-night", "partlycloudy", "cloudy")
+CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0}
+
+
+def air(condition, *, cover=None, wind=None, gust=None, rain=None, storm=False, alert=False) -> dict:
+    """The island's air. `cover` in %, `wind` and `gust` in km/h, `rain` in mm/h; None when unknown."""
+    a = {**CALM, **CONDITIONS.get(condition, {})}
+    if condition in DRY and cover is not None:
+        a["nuages"] = cover / 100
+    # A breeze already ruffles the sea; from 70 km/h it blows a gale.
+    a["vent"] = max(a["vent"], min(1, max(0, (max(wind or 0, (gust or 0) * .7) - 10) / 60)))
+    if a["pluie"] and rain:
+        a["pluie"] = max(a["pluie"], min(1.8, .4 + rain / 6))
+    if storm:
+        a["orage"], a["nuages"] = 1, max(a["nuages"], .9)
+    # Orange or red vigilance: no joke about the danger.
+    a["prudence"] = int(alert)
+    return {k: round(v, 2) for k, v in a.items()}
+
+
+def api(hass):
+    """Hestia Weather's interface, when it is installed and says the sky."""
+    link = hass.data.get(API_KEY)
+    return link if getattr(link, "version", None) == API_VERSION and hasattr(link, "sky_now") else None
+
+
+def places(hass) -> list[dict]:
+    link = api(hass)
+    return link.places() if link else []
+
+
+def _finite(value):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _speed(value, unit):
+    value = _finite(value)
+    if value is None or unit not in SpeedConverter.VALID_UNITS:
+        return value
+    return SpeedConverter.convert(value, unit, "km/h")
+
+
+def _source(hass, options, place=None):
+    """Where the weather comes from: (« hestia », a place), (« entity », a weather entity) or None."""
+    if found := places(hass):
+        wanted = place or options.get(PLACE)
+        return "hestia", next((p for p in found if p["entry_id"] == wanted), found[0])
+    entity = options.get(WEATHER_ENTITY)
+    if not entity or hass.states.get(entity) is None:
+        entity = next(iter(sorted(hass.states.async_entity_ids("weather"))), None)
+    return ("entity", entity) if entity else None
+
+
+def _from_hestia(hass, link, entry_id):
+    sky = link.sky_now(entry_id) or {}
+    sensors = (link.station(entry_id) or {}).get("sensors", {})
+
+    def measured(role):
+        state = hass.states.get(sensors.get(role, ""))
+        return (state.state, state.attributes.get("unit_of_measurement")) if state else (None, None)
+
+    wind, gust = _speed(*measured("wind_speed")), _speed(*measured("wind_gust"))
+    if wind is None and gust is None:
+        # No anemometer: the wind the forecast gives for the hour under way.
+        now = dt_util.utcnow()
+        hour = next((h for h in link.hourly(entry_id)
+                     if (at := dt_util.parse_datetime(h["time"])) and 0 <= (now - at).total_seconds() < 3600), {})
+        wind, gust = hour.get("wind_speed"), hour.get("wind_gust")
+    rate, unit = measured("rain_rate")
+    rate = _finite(rate)
+    if rate is not None and unit == "in/h":
+        rate *= 25.4
+    vigilance = er.async_get(hass).async_get_entity_id("sensor", WEATHER, f"{entry_id}_vigilance")
+    vigilance = hass.states.get(vigilance) if vigilance else None
+    return sky.get("condition"), air(
+        sky.get("condition"), cover=sky.get("cloud_coverage"), wind=wind, gust=gust, rain=rate,
+        storm=bool((link.lightning(entry_id) or {}).get("near")),
+        alert=vigilance is not None and vigilance.state in ("orange", "rouge"))
+
+
+def read(hass, options, place=None) -> dict:
+    """What a card needs: the island's `air`, and the `source` it comes from (None: a calm sky, no weather found)."""
+    source = _source(hass, options, place)
+    if source is None:
+        return {"air": air(None), "source": None}
+    kind, target = source
+    if kind == "hestia":
+        condition, found = _from_hestia(hass, api(hass), target["entry_id"])
+        return {"air": found, "source": {"kind": kind, "name": target["title"], "condition": condition}}
+    state = hass.states.get(target)
+    a, unit = state.attributes, state.attributes.get("wind_speed_unit")
+    return {"air": air(state.state, cover=_finite(a.get("cloud_coverage")), wind=_speed(a.get("wind_speed"), unit),
+                       gust=_speed(a.get("wind_gust_speed"), unit)),
+            "source": {"kind": kind, "name": state.name, "condition": state.state if state.state in CONDITIONS else None}}
+
+
+@callback
+def follow(hass, options, place, send):
+    """Calls `send(view)` now, then each time the island's weather changes. `options()` gives the entry's options.
+
+    Listens only while a card does: nothing runs when nobody looks. Returns what stops it.
+    """
+    stops, last = [], None
+
+    @callback
+    def update(*_):
+        nonlocal last
+        view = read(hass, options(), place)
+        if view != last:
+            last = view
+            send(view)
+
+    @callback
+    def unwire():
+        while stops:
+            stops.pop()()
+
+    @callback
+    def wire(*_):
+        unwire()
+        source = _source(hass, options(), place)
+        if source is None:
+            stops.append(async_track_state_added_domain(hass, "weather", wire))
+        elif source[0] == "hestia":
+            stops.append(api(hass).add_listener(source[1]["entry_id"], update, brick=DOMAIN))
+        else:
+            stops.append(async_track_state_change_event(hass, source[1], update))
+        update()
+
+    @callback
+    def entry_changed(_change, entry):
+        # Hestia Weather loaded, reloaded or removed: its former listener is gone with it.
+        if entry.domain == WEATHER:
+            wire()
+
+    always = [async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed),
+              async_dispatcher_connect(hass, SIGNAL_SETTINGS, wire)]
+    wire()
+
+    @callback
+    def stop():
+        unwire()
+        while always:
+            always.pop()()
+    return stop

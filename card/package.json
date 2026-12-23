@@ -1,0 +1,17 @@
+{
+  "name": "hestia-keeper-card",
+  "version": "1.0.0b1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_card.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "validate": "npm run test && npm run build",
+    "test:loading": "node scripts/test-loading.mjs"
+  },
+  "devDependencies": {
+    "@webcomponents/scoped-custom-element-registry": "0.0.10",
+    "esbuild": "0.25.12",
+    "playwright": "1.63.0"
+  }
+}

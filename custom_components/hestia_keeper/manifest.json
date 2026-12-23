@@ -1,0 +1,28 @@
+{
+  "domain": "hestia_keeper",
+  "name": "Veilleur malgré lui",
+  "after_dependencies": [
+    "hestia_comfort",
+    "hestia_energy",
+    "hestia_heating",
+    "hestia_weather",
+    "lovelace",
+    "weather"
+  ],
+  "codeowners": [
+    "@hestiaFB"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/hestiaFB/veilleur-malgre-lui",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/hestiaFB/veilleur-malgre-lui/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0b1"
+}

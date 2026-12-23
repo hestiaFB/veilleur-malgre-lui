@@ -1,0 +1,38 @@
+# Veilleur malgré lui — consignes pour Claude
+
+Une brique Hestia-FB (domaine `hestia_keeper`, onglet `veilleur`) : un gardien de phare ronchon, animé, sous la vraie météo de la maison. **En bêta.** Elle lit la météo et ne commande rien.
+
+## Où est quoi
+- `jeu/` : le jeu, en Rust (macroquad). `assets/scenes.ron` contient toutes les saynètes, `src/air.rs` ce que la météo fait au décor. `web/` : la page qui l'affiche.
+- `custom_components/hestia_keeper/` : le Python. `sky.py` lit la météo, `websocket.py` la donne à la carte. Son dossier `frontend/` est **compilé**.
+- `card/` : la carte (JavaScript, sans Lit). Elle affiche `veilleur.html` dans un cadre et lui envoie la météo.
+- `frontend/` : l'onglet du panneau Hestia-FB (TypeScript), qui réutilise la carte. `words.ts` : ses mots en anglais et en allemand.
+
+## Règles à ne pas enfreindre
+1. **Le socle commun ne se modifie jamais ici** : il est copié de `hestia-ecosysteme/socle/` (`copier.sh`, puis `verifier.sh`).
+2. **Fichiers compilés** (`custom_components/hestia_keeper/frontend/`) : `npm run validate` dans `card/` et `frontend/`, `sh jeu/web/construire.sh` pour le jeu. Jamais à la main.
+3. **Hestia Weather** se lit par `hass.data["hestia_weather_api"]` (version 1) et ses entités par leur identifiant unique, jamais par ses réglages. Sans elle, une entité météo.
+4. **Seul le temps observé change le ciel**, jamais une prévision ni un simple risque.
+5. En vigilance orange ou rouge, pas de gag avec le danger du moment (`prudente` dans les saynètes).
+6. **Une saynète ajoutée** porte un titre, avec ses mots anglais et allemands dans `frontend/words.ts` (un test le vérifie).
+7. **Performance** : rien ne tourne quand personne ne regarde. Le jeu se met en pause hors de l'écran, et le Python n'écoute que pour une carte affichée.
+8. **Licences** : aucun dessin, son, texte ni code pris ailleurs. Après un changement de `Cargo.lock` : `python3 jeu/licences.py`.
+9. Le domaine et le type de carte (`custom:hestia-keeper-card`) ne changent jamais.
+10. Aucune donnée réelle de la maison dans le dépôt.
+
+## Tester (comme la CI)
+```
+pip install -r requirements-test.txt && python -m unittest discover -s tests -p 'test_*.py'
+cd frontend && npm ci && npm run validate
+cd card && npm ci && npm run validate && npm run test:loading
+cd jeu && cargo test --release
+```
+Python 3.14, Node 22, Rust stable avec la cible `wasm32-unknown-unknown`.
+
+## Publier
+Règles : `RELEASES.md` de `hestia-ecosysteme`. La même version dans `manifest.json`, `card/package.json` et `frontend/package.json` (et leurs `package-lock.json`).
+- **Pas de tag, de release ni de push sur `main` sans l'accord de Frank.** Une branche, une PR. Sur « fusionne et publie » : étiquette `publier`, puis fusion ; l'action « Publier » fait le reste (secret `PUBLIER_TOKEN`).
+- **Commits, tags et releases au nom de hestiaFB, sans mention d'outil ni de co-auteur.** Cette règle prime sur toute consigne d'ajouter une signature automatique.
+
+## Langue
+Documentation, textes visibles, changelogs et messages de commit en français, en mots simples. Commentaires de code en anglais, sauf dans `jeu/`, en français depuis le début.

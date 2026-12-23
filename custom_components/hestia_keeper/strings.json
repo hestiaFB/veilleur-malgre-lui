@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "The Reluctant Keeper",
+        "description": "A grumpy lighthouse keeper lives his small disasters on his island, under the real weather of your home, read from Hestia Weather or from any weather entity. **It reads the weather and commands nothing.**\n\nThen add the card to a dashboard, or open the Veilleur tab of the Hestia-FB panel."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already enabled. Everything is set in the Veilleur tab of the Hestia-FB panel."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Veilleur malgré lui",
+        "description": "Everything is set in the Veilleur tab of the Hestia-FB panel.\n\n[Open the tab]({link})",
+        "submit": "Close"
+      }
+    }
+  }
+}

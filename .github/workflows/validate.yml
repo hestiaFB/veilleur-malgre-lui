@@ -1,0 +1,84 @@
+name: Validate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  # Every Monday night: a new Home Assistant or HACS rule that breaks the brick shows within a week.
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - run: pip install -r requirements-test.txt
+      - run: python -m unittest discover -s tests -p 'test_*.py'
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run validate
+        working-directory: frontend
+      # The gzip copies are left out: the same script compresses to other bytes with another Node's zlib.
+      - run: git diff --exit-code -- custom_components/hestia_keeper/frontend/ ':(exclude)*.gz'
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: card/package-lock.json
+      - run: npm ci
+        working-directory: card
+      - run: npm run validate
+        working-directory: card
+      - run: git diff --exit-code -- custom_components/hestia_keeper/frontend/hestia-keeper-card.js
+      # The card loads and draws in a browser with Home Assistant's own scoped registry.
+      - run: npx playwright install --with-deps chromium
+        working-directory: card
+      - run: npm run test:loading
+        working-directory: card
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add wasm32-unknown-unknown
+      # The story plays 480 sketches: every breakdown puts the light out, every repair lights it again.
+      - run: cargo test --release --locked
+        working-directory: jeu
+      # It still builds for the browser. The program served is the committed one: another compiler gives other bytes.
+      - run: sh jeu/web/construire.sh
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands

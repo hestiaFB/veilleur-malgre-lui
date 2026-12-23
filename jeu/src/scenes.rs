@@ -1,0 +1,240 @@
+//! Le petit langage des saynètes (voir assets/scenes.ron).
+use serde::Deserialize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Moment { Matin, Jour, Soir, Nuit }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Lieu { Quai, Tente, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Pose {
+    Debout, Marche, Trot, Assis, Peche, Dort, Coucou, Rame, Lance, Boit, Nage, Longuevue, Parapluie, Cache,
+    /// Sa petite vie.
+    Cuisine, Pompes, Halteres, Corde, Yoga, Lit, Tricote, Arrose, Balaye, Harmonica, Peigne,
+    /// Son travail de tous les jours : le registre, la manivelle, regarder la mer.
+    Ecrit, Manivelle, Morose, Hache, Etend,
+    /// Accroupi, les mains vers le sol : il caresse, il puise, il arrange le feu.
+    Accroupi,
+    /// Les réparations.
+    Marteau, Peint, Frotte, Visse, Bricole, Pousse, Tire, Interrupteur, CoupDePied, Lanterne,
+    /// Son humeur, mauvaise en général : il croise les bras, soupire, ronchonne, brandit le poing.
+    Croise, Soupire, Colere, Poing, Facepalm, Blase, Doute, Montre, Adosse,
+    /// Quand ça va trop loin : il trépigne, il jette sa casquette par terre et saute dessus.
+    Trepigne, JetteCap,
+    /// « Mouais » : le maximum de sa satisfaction.
+    Mouais,
+    /// Ce qui lui tombe dessus.
+    Surprise, Eternue, Trempe, Carbonise, Sonne, Plante, Vole, Suspendu,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Objet {
+    Croisiere, Tortue, BebeTortue, Canard, Iceberg, Poulpe, Navire, Baleine,
+    Barque, Caisse, Valise, Inspecteur, Bouteille, Poisson, Botte, Citrouille, Fantome, Crabe, Casquette,
+    Pingouin, Scooter, Pizza, Girafe, Tabouret, Parachute, Aileron, NuagePerso,
+    Meteore, Casserole, PhareNeuf, Damier, Linge, Buche, Crepe,
+    /// Le toit du phare, quand quelqu'un l'emporte.
+    Toit,
+    Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
+    /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
+    Goeland,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Icone {
+    Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
+    Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone,
+    /// Des gros mots de bande dessinée.
+    Juron,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Effet {
+    Tempete, FeuArtifice, PhareClignote,
+    /// Arrête la pluie.
+    Eclaircie,
+    /// Nuage de bricolage autour du héros.
+    Poussiere,
+    /// Rayon tracteur sous la soucoupe.
+    Rayon,
+    /// Une énorme vague traverse l'écran (4 s).
+    Vague,
+    /// Les passagers du paquebot prennent des photos.
+    Photos,
+    Disco,
+    /// La mer se vide comme une baignoire, puis se remplit (24 s).
+    Vidange,
+    /// Le phare décolle, puis revient en parachute (8,5 s).
+    Decollage,
+    /// Éclair sur le héros.
+    Zap,
+    /// Éclair sur le phare.
+    Foudre,
+    /// Grand nuage de travaux autour du phare.
+    Chantier,
+    /// Le phare décolle et ne revient pas.
+    Depart,
+}
+
+/// Ce qui peut lâcher, de la simple ampoule au phare en tas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule }
+
+/// Ce qu'il peut porter dans les bras en marchant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Charge { Bois, Seau, Linge, Poisson, Damier }
+
+/// Ce qui recouvre les vitres.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Salete { Fiente, Pizza, Encre, Poisson, Algues }
+
+/// La place d'une carte dans la scénette.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Role {
+    /// L'arrivée en barque, une seule fois.
+    Ouverture,
+    /// Son travail de gardien : monotone. Le phare marche.
+    Travail,
+    /// Sa petite vie, à temps perdu. Le phare marche.
+    Vie,
+    /// Une petite panne, réparable.
+    Panne,
+    /// Il répare. Le champ `repare` dit quoi.
+    Reparation,
+    /// La grosse catastrophe finale, et sa chute, juste avant le fondu. Rien n'est réparé.
+    Chute,
+    /// Réaction à un clic.
+    Clic,
+}
+
+/// Le temps qui rend une carte plus probable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Ciel { Orage, Vent, Neige, Brume }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Decor { Tente, Feu }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Cote { Gauche, Droite }
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub enum Etape {
+    /// Le héros marche jusqu'à un lieu (il prend l'escalier du phare s'il le faut).
+    Marcher(Lieu),
+    /// La même chose, au trot.
+    Trotter(Lieu),
+    /// Prend une pose pendant N secondes. La pose est gardée jusqu'à la suivante.
+    Pose(Pose, f32),
+    /// Bulle de pensée pendant N secondes.
+    Penser(Icone, f32),
+    /// La même bulle, au-dessus d'un objet.
+    Parler(Objet, Icone, f32),
+    Attendre(f32),
+    Regarder(Cote),
+    /// Fait apparaître un objet en (x, y). L'écran fait 480 x 270, (0, 0) en haut à gauche.
+    Montrer(Objet, f32, f32),
+    /// Lance le déplacement d'un objet vers (x, y) à N pixels/seconde, sans attendre.
+    Aller(Objet, f32, f32, f32),
+    /// Attend que l'objet soit arrivé.
+    Rejoindre(Objet),
+    Cacher(Objet),
+    /// Le premier objet est suspendu sous le second.
+    Accrocher(Objet, Objet),
+    Decrocher(Objet),
+    /// Place directement le héros en (x, y).
+    Placer(f32, f32, Pose),
+    /// Déplace le héros en ligne droite jusqu'à (x, y), et attend l'arrivée.
+    Glisser(f32, f32, f32, Pose),
+    Plouf(f32, f32),
+    /// Le héros suit un objet, avec un décalage (dx, dy), jusqu'à Lacher, Placer ou Glisser.
+    Suivre(Objet, f32, f32),
+    Lacher,
+    Enlever(Decor),
+    Remettre(Decor),
+    /// Joue une seule des suites proposées, tirée au sort.
+    Hasard(Vec<Vec<Etape>>),
+    Repeter(u32, Vec<Etape>),
+    /// Lance un effet pendant N secondes, sans attendre.
+    Effet(Effet, f32),
+    /// Le phare tombe en panne. Il s'éteint.
+    Casser(Panne),
+    /// Les vitres sont couvertes de quelque chose. C'est aussi une panne.
+    Salir(Salete),
+    /// La panne en cours est réparée, avec un rafistolage visible. Le numéro choisit la variante, 0 au hasard.
+    Reparer(u8),
+    /// L'interrupteur.
+    Eteindre,
+    Allumer,
+    /// Le phare suit la main géante.
+    Emporter,
+    Reposer,
+    /// Le phare se retrouve la tête en bas.
+    Retourner,
+    /// Il prend quelque chose dans les bras, ou le pose.
+    Porter(Charge),
+    Poser,
+    /// La mouette reste sur sa tête, où qu'il aille, jusqu'à Envoler.
+    Percher,
+    Envoler,
+    /// Il offre l'écharpe à la mouette. Elle la garde jusqu'au fondu.
+    Echarpe,
+    /// Il montre son agacement, d'une façon tirée au sort.
+    Raler,
+}
+
+fn un() -> u32 { 1 }
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Scene {
+    pub nom: String,
+    /// Nom affiché dans le menu. Vide = absente du menu.
+    #[serde(default)]
+    pub titre: String,
+    /// Chances relatives d'être tirée.
+    #[serde(default = "un")]
+    pub poids: u32,
+    /// Vide = à toute heure.
+    #[serde(default)]
+    pub moments: Vec<Moment>,
+    /// Périodes ((mois, jour), (mois, jour)) incluses. Vide = toute l'année.
+    #[serde(default)]
+    pub dates: Vec<((u32, u32), (u32, u32))>,
+    /// Some(true) : seulement sous la pluie. Some(false) : seulement au sec.
+    #[serde(default)]
+    pub pluie: Option<bool>,
+    /// Quatre fois plus de chances par ce temps-là. Elle reste possible par les autres.
+    #[serde(default)]
+    pub aime: Option<Ciel>,
+    /// Vrai : elle se tait pendant une vigilance orange ou rouge.
+    #[serde(default)]
+    pub prudente: bool,
+    pub role: Role,
+    /// Pour une réparation : la panne qu'elle répare.
+    #[serde(default)]
+    pub repare: Option<Panne>,
+    pub etapes: Vec<Etape>,
+}
+
+impl Scene {
+    /// Ce que cette carte casse, si elle casse quelque chose.
+    pub fn casse(&self) -> Option<Panne> {
+        fn chercher(l: &[Etape]) -> Option<Panne> {
+            l.iter().find_map(|e| match e { Etape::Casser(p) => Some(*p), Etape::Salir(_) => Some(Panne::Vitres), Etape::Hasard(v) => v.iter().find_map(|l| chercher(l)), Etape::Repeter(_, v) => chercher(v), _ => None })
+        }
+        chercher(&self.etapes)
+    }
+}
+
+/// La période peut enjamber le nouvel an.
+pub fn dans_periode(d: (u32, u32), (a, b): ((u32, u32), (u32, u32))) -> bool {
+    if a <= b { a <= d && d <= b } else { d >= a || d <= b }
+}
+
+pub fn lire(texte: &str) -> Result<Vec<Scene>, String> {
+    let v: Vec<Scene> = ron::from_str(texte).map_err(|e| e.to_string())?;
+    if v.is_empty() { return Err("aucune saynète".into()); }
+    Ok(v)
+}
+
+pub const INTEGREES: &str = include_str!("../assets/scenes.ron");

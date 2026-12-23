@@ -1,0 +1,197 @@
+//! Veilleur malgré lui : une île, un phare, un gardien, et rien qui se passe comme prévu.
+mod air;
+mod bulles;
+mod decor;
+mod dessin;
+mod effets;
+mod heros;
+mod lumiere;
+mod monde;
+mod pinceau;
+mod plateforme;
+mod sauvegarde;
+mod scenes;
+mod temps;
+mod visiteurs;
+
+use macroquad::miniquad::conf::{LinuxBackend, Platform};
+use macroquad::prelude::*;
+use monde::Monde;
+use sauvegarde::Sauvegarde;
+use temps::{Meteo, Reglages, Temps};
+
+const AIDE: &str = "Veilleur malgré lui
+
+  veilleur [options]
+
+  --veille            plein écran, se ferme au premier mouvement
+  --plein-ecran       plein écran, sans fermeture automatique
+  --taille 1280x720   taille de la fenêtre
+  --scene NOM         commence par cette carte (sans sauvegarder)
+  --heure 21.5        force l'heure
+  --date 12-25        force la date (mois-jour)
+  --meteo clair|nuages|pluie
+  --lieu 48.85,2.35   le lieu, pour le lever et le coucher du soleil (latitude,longitude)
+  --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, duree
+  --recommencer       oublie ce qui a été vu, et reprend à l'arrivée du gardien
+  --capture F.png --apres S   enregistre une image après S secondes simulées
+  --capture F.png --pas S     enregistre une image toutes les S secondes, jusqu'à la fin de la carte
+
+En fenêtre : clic pour interagir, Espace scénette suivante, E panne au hasard,
+F1 à F12 une grosse catastrophe précise (dans l'ordre de assets/scenes.ron), F plein écran, Échap quitter.";
+
+#[derive(Default)]
+struct Options {
+    veille: bool, plein: bool, recommencer: bool,
+    scene: Option<String>, reglages: Reglages,
+    ambiance: Option<air::Ambiance>,
+    capture: Option<String>, apres: f32, pas: Option<f32>, taille: (i32, i32),
+}
+
+fn options(mut a: impl Iterator<Item = String>) -> Result<Options, String> {
+    let mut o = Options { apres: 1.0, taille: (1280, 720), ..Default::default() };
+    while let Some(x) = a.next() {
+        let mut v = || a.next().ok_or(format!("{x} attend une valeur"));
+        let faux = |v: &str| format!("valeur incorrecte pour {x} : {v}");
+        match x.as_str() {
+            "--veille" => o.veille = true,
+            "--plein-ecran" => o.plein = true,
+            "--recommencer" => o.recommencer = true,
+            "--scene" => o.scene = Some(v()?),
+            "--heure" => { let s = v()?; o.reglages.heure = Some(s.parse().ok().filter(|h| (0.0..24.0).contains(h)).ok_or(faux(&s))?); }
+            "--date" => {
+                let s = v()?;
+                let d = s.split_once('-').and_then(|(m, j)| Some((m.parse().ok()?, j.parse().ok()?)));
+                o.reglages.date = Some(d.filter(|(m, j)| (1..=12).contains(m) && (1..=31).contains(j)).ok_or(faux(&s))?);
+            }
+            "--meteo" => { let s = v()?; o.reglages.meteo = Some(match s.as_str() { "clair" => Meteo::Clair, "nuages" => Meteo::Nuages, "pluie" => Meteo::Pluie, _ => return Err(faux(&s)) }); }
+            "--lieu" => { let s = v()?; o.reglages.lieu = Some(s.split_once(',').and_then(|(a, b)| Some((a.trim().parse().ok()?, b.trim().parse().ok()?))).filter(|(a, b)| (-90.0..=90.0).contains(a) && (-180.0..=180.0).contains(b)).ok_or(faux(&s))?); }
+            "--ambiance" => o.ambiance = Some(air::Ambiance::lire(&v()?)),
+            "--taille" => { let s = v()?; o.taille = s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).filter(|(a, b)| (100..8000).contains(a) && (100..8000).contains(b)).ok_or(faux(&s))?; }
+            "--pas" => { let s = v()?; o.pas = Some(s.parse().ok().filter(|p| *p > 0.0).ok_or(faux(&s))?); }
+            "--capture" => o.capture = Some(v()?),
+            "--apres" => { let s = v()?; o.apres = s.parse().map_err(|_| faux(&s))?; }
+            "-h" | "--help" | "--aide" => { println!("{AIDE}"); std::process::exit(0); }
+            _ => return Err(format!("option inconnue : {x}")),
+        }
+    }
+    Ok(o)
+}
+
+fn charger_scenes() -> Vec<scenes::Scene> {
+    if let Some((nom, t)) = plateforme::scenes_perso() {
+        match scenes::lire(&t) {
+            Ok(s) => return s,
+            Err(e) => eprintln!("{nom} ignoré : {e}"),
+        }
+    }
+    scenes::lire(scenes::INTEGREES).expect("saynètes intégrées")
+}
+
+fn main() {
+    let o = options(plateforme::arguments().into_iter()).unwrap_or_else(|e| {
+        eprintln!("{e}\n\n{AIDE}");
+        // Une adresse web mal écrite ne doit pas empêcher de jouer.
+        if cfg!(target_arch = "wasm32") { return Options { taille: (1280, 720), ..Default::default() }; }
+        std::process::exit(2)
+    });
+    let conf = Conf {
+        window_title: "Veilleur malgré lui".into(),
+        window_width: o.taille.0,
+        window_height: o.taille.1,
+        fullscreen: o.veille || o.plein,
+        high_dpi: true,
+        sample_count: 4,
+        platform: Platform { linux_backend: LinuxBackend::X11WithWaylandFallback, ..Default::default() },
+        ..Default::default()
+    };
+    let conf = macroquad::conf::Conf { miniquad_conf: conf, draw_call_vertex_capacity: 12000, draw_call_index_capacity: 36000, ..Default::default() };
+    macroquad::Window::from_config(conf, jeu(o));
+}
+
+/// Relit l'heure et la météo, sauf si la saynète impose son heure.
+fn actualiser(m: &mut Monde, r: &Reglages) { m.temps = Temps::maintenant(&Reglages { heure: m.heure_forcee.or(m.ambiance.and_then(|a| a.heure)).or(r.heure), lieu: m.ambiance.and_then(|a| a.lieu).or(r.lieu), ..*r }); }
+
+async fn jeu(o: Options) {
+    let essai = o.scene.is_some() || o.capture.is_some();
+    let s = if o.recommencer { Sauvegarde::default() } else { Sauvegarde::charger() };
+    let graine = if o.capture.is_some() { 7 } else { macroquad::miniquad::date::now() as u64 as u32 };
+    let mut m = Monde::new(charger_scenes(), s, Temps::maintenant(&o.reglages), o.ambiance, graine);
+    actualiser(&mut m, &o.reglages);
+    m.persistant = !essai;
+    if let Some(n) = &o.scene { if let Err(e) = m.forcer(n) { eprintln!("{e}"); if !cfg!(target_arch = "wasm32") { std::process::exit(2); } } }
+    let atelier = dessin::Atelier::new();
+    let peindre = |m: &Monde| {
+        let v = dessin::cadrer(screen_width(), screen_height());
+        // Le haut de l'image est en haut de l'écran : zoom vertical positif avec macroquad 0.4.
+        set_camera(&Camera2D { target: vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0), zoom: vec2(2.0 / (v.x1 - v.x0), 2.0 / (v.y1 - v.y0)), ..Default::default() });
+        dessin::tout(m, &atelier, &v);
+        set_default_camera();
+        v
+    };
+
+    if let Some(f) = &o.capture {
+        let base = f.trim_end_matches(".png").to_string();
+        let nom = m.scene().map(|s| s.nom.clone());
+        next_frame().await;
+        if o.pas.is_none() { for _ in 0..(o.apres * 30.0) as u32 { m.avancer(1.0 / 30.0); } }
+        for n in 0.. {
+            peindre(&m);
+            // Force l'envoi du dessin avant de relire l'écran.
+            unsafe { get_internal_gl().flush(); }
+            // Même orientation que la fenêtre ; la transparence relue n'a pas de sens.
+            let mut im = get_screen_data();
+            for a in im.bytes.iter_mut().skip(3).step_by(4) { *a = 255; }
+            im.export_png(&match o.pas { Some(_) => format!("{base}-{n:03}.png"), None => f.clone() });
+            next_frame().await;
+            let Some(pas) = o.pas else { return };
+            for _ in 0..(pas * 30.0) as u32 { m.avancer(1.0 / 30.0); }
+            if m.scene().map(|s| &s.nom) != nom.as_ref() { return; }
+        }
+    }
+
+    plateforme::publier_menu(&m.menu());
+    let evenements: Vec<String> = m.menu().into_iter().filter(|e| e.2 == 1).map(|e| e.0).collect();
+    const TOUCHES: [KeyCode; 12] = [KeyCode::F1, KeyCode::F2, KeyCode::F3, KeyCode::F4, KeyCode::F5, KeyCode::F6, KeyCode::F7, KeyCode::F8, KeyCode::F9, KeyCode::F10, KeyCode::F11, KeyCode::F12];
+    let mut plein = o.veille || o.plein;
+    if o.veille { show_mouse(false); }
+    let debut = get_time();
+    let mut souris: Option<(f32, f32)> = None;
+    let mut maj_temps = 0.0;
+    loop {
+        #[cfg(not(target_arch = "wasm32"))]
+        let t0 = std::time::Instant::now();
+        let dt = get_frame_time().min(0.1);
+        maj_temps += dt;
+        if maj_temps > 1.0 { maj_temps = 0.0; actualiser(&mut m, &o.reglages); }
+        m.avancer(dt);
+        let v = peindre(&m);
+
+        let p = mouse_position();
+        let clic = is_mouse_button_pressed(MouseButton::Left);
+        if o.veille {
+            // Une seconde de grâce, le temps que la fenêtre s'installe.
+            if get_time() - debut > 1.0 {
+                let r = *souris.get_or_insert(p);
+                if (p.0 - r.0).hypot(p.1 - r.1) > 8.0 || clic || get_last_key_pressed().is_some() { break; }
+            }
+        } else {
+            let bouton = plateforme::commandes();
+            if is_key_pressed(KeyCode::Escape) && !cfg!(target_arch = "wasm32") { break; }
+            if is_key_pressed(KeyCode::Space) || bouton & 1 != 0 { m.passer(); }
+            if is_key_pressed(KeyCode::E) || bouton & 2 != 0 { m.evenement(); }
+            if is_key_pressed(KeyCode::F) && !cfg!(target_arch = "wasm32") { plein = !plein; set_fullscreen(plein); }
+            if bouton & 4 != 0 { if let Some(t) = plateforme::ambiance() { m.recevoir(air::Ambiance::lire(&t)); actualiser(&mut m, &o.reglages); } }
+            if let Some(n) = plateforme::demande() { m.montrer(&n); actualiser(&mut m, &o.reglages); }
+            if !cfg!(target_arch = "wasm32") { for (t, n) in TOUCHES.iter().zip(&evenements) { if is_key_pressed(*t) { m.montrer(n); actualiser(&mut m, &o.reglages); } } }
+            if clic {
+                let k = (v.x1 - v.x0) / screen_width();
+                if let Some(n) = dessin::cible(&m, v.x0 + p.0 * k, v.y0 + p.1 * k) { m.jouer(n); }
+            }
+        }
+        // 60 images par seconde au plus, et le ventilateur reste calme.
+        #[cfg(not(target_arch = "wasm32"))]
+        { let reste = 1.0 / 60.0 - t0.elapsed().as_secs_f32(); if reste > 0.0 { std::thread::sleep(std::time::Duration::from_secs_f32(reste)); } }
+        next_frame().await;
+    }
+}

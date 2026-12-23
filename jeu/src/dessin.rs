@@ -1,0 +1,118 @@
+//! Compose l'image, du fond vers l'avant.
+use crate::decor::*;
+use crate::lumiere::Lumiere;
+use crate::monde::*;
+use crate::pinceau::*;
+use crate::scenes::*;
+use crate::{bulles, effets, heros, visiteurs};
+use macroquad::prelude::*;
+
+/// Grain de papier et textures, créés une fois.
+pub struct Atelier { grain: Texture2D }
+impl Atelier {
+    pub fn new() -> Self {
+        let n = 256u16;
+        let mut o = Vec::with_capacity(n as usize * n as usize * 4);
+        for i in 0..(n as i32 * n as i32) { let g = hasard(i * 3 + 1) + hasard(i * 7 + 5) - 1.0; let c = if g > 0.0 { 255 } else { 0 }; o.extend([c, c, c, (g.abs() * 19.0) as u8]); }
+        let grain = Texture2D::from_rgba8(n, n, &o);
+        grain.set_filter(FilterMode::Linear);
+        Atelier { grain }
+    }
+}
+
+/// Le cadrage : 480 de large, et la hauteur qui va avec l'écran. Sur un téléphone tenu droit, on se rapproche du rocher.
+pub fn cadrer(l: f32, h: f32) -> Vue {
+    let r = l / h;
+    let (w, haut) = if r >= 480.0 / 226.0 { (226.0 * r, 226.0) } else if r >= 1.2 { (480.0, 480.0 / r) } else { let w = (480.0 * (r / 1.2).sqrt()).max(320.0); (w, w / r) };
+    let xc = if w < 480.0 { 236.0 } else { 240.0 };
+    // Ce qu'on gagne ou perd en hauteur se partage entre le ciel et la mer.
+    let d = haut - 270.0;
+    let y0 = if d < 0.0 { -d * 0.62 } else { -d * 0.6 };
+    Vue { x0: xc - w / 2.0, y0, x1: xc + w / 2.0, y1: y0 + haut }
+}
+
+/// Force du grain de papier selon la largeur affichée : rien jusqu'à 1000 points, entier à partir de 1400.
+fn grain(largeur: f32) -> f32 { lisse((largeur - 1000.0) / 400.0) }
+
+/// Plan fixe : le cadrage ne dépend que de la fenêtre.
+pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
+    let l = &Lumiere::new(m);
+    ciel(m, l, v);
+    effets::artifice(m);
+    nuages(m, l, v);
+    lointain(m, l, v);
+    mer(m, l, v);
+    if effets::vidange(m) == 0.0 { voilier(m, l, v); }
+    let loin = (1.0 - l.nuit) * (1.0 - l.gris * 1.6).max(0.0);
+    if loin > 0.05 {
+        // Des goélands au loin.
+        for i in 0..5 {
+            let a = m.t * 0.07 + i as f32 * 0.16 + if i > 2 { 2.6 } else { 0.0 };
+            let (x, y) = (240.0 + a.cos() * 215.0, 66.0 + (a * 2.3).sin() * 20.0 + (i % 3) as f32 * 8.0);
+            let b = (m.t * 4.4 + i as f32 * 1.7).sin() * 1.5;
+            let c = alpha(l.devant, 0.75 * loin);
+            courbe(vec2(x - 4.6, y - b), vec2(x - 2.0, y - 1.8 - b * 0.3), vec2(x, y), 0.4, 0.9, c); courbe(vec2(x, y), vec2(x + 2.0, y - 1.8 - b * 0.3), vec2(x + 4.6, y - b), 0.9, 0.4, c);
+        }
+    }
+    brume(m, l, v);
+    for o in visiteurs::DERRIERE { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
+    rocher(m, l);
+    pin(m, l);
+    maison(m, l);
+    phare(m, l);
+    if m.heros.haut { avec(pivot(m), || heros::dessiner(m, l)); }
+    garde_corps(m, l);
+    camp(m, l);
+    halo_feu(m, l);
+    // Au sol, le héros passe devant les objets posés, mais derrière le feu.
+    if !m.heros.haut { heros::dessiner(m, l); }
+    feu(m, l);
+    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    plantes(m, l);
+    brume_devant(m, l, v);
+    eclats(m, l);
+    for (x, y, t) in &m.ploufs {
+        let k = 1.0 - t;
+        for i in 0..18 {
+            // Chaque goutte a son élan et sa taille.
+            let g = i + (*x as i32) * 19;
+            let d = (hasard(g) - 0.5) * 2.0;
+            let h = (1.0 - d.abs() * 0.7) * (12.0 + hasard(g + 3) * 14.0);
+            let q = (t * (1.0 + hasard(g + 5) * 0.4)).min(1.0);
+            let r = (0.7 + hasard(g + 7) * 1.5) * (1.0 - q * 0.5);
+            ovale(x + d * 17.0 * q, y - (q * 3.1416).sin() * h, r, r * 1.25, alpha(l.c(0xf0fbff), (1.0 - q).sqrt()));
+        }
+        forme(&(0..=12).map(|i| { let u = i as f32 / 6.0 - 1.0; vec2(x + u * 8.0, y - (1.0 - u * u) * 11.0 * (t * 3.1416).sin() * (0.7 + 0.3 * (i as f32 * 2.4).sin())) }).collect::<Vec<_>>(), alpha(l.c(0xe4f6fc), 0.8 * k));
+        for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
+    }
+    faisceau(m, l);
+    effets::devant_scene(m, l, v);
+    effets::intemperies(m, l, v);
+    devant(m, l, v);
+    // Vignette douce, puis grain de papier.
+    let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
+    let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
+    rect(v.x0, v.y0, w, h * 0.24, P::V(v.y0, n, v.y0 + h * 0.24, z));
+    rect(v.x0, v.y0, w * 0.13, h, P::H(v.x0, n, v.x0 + w * 0.13, z)); rect(v.x1 - w * 0.13, v.y0, w * 0.13, h, P::H(v.x1 - w * 0.13, z, v.x1, n));
+    bulles::bulle(m, v);
+    vider();
+    // Le grain ne va qu'aux grandes images : sur un téléphone ou dans une petite carte, il salit le dessin.
+    let grain = grain(screen_width());
+    if grain > 0.0 {
+        // Un point de grain par point de l'écran, même très fin.
+        let t = 256.0 * w / (screen_width() * screen_dpi_scale().max(1.0));
+        let (nx, ny) = ((w / t).ceil() as i32, (h / t).ceil() as i32);
+        for i in 0..nx { for j in 0..ny { draw_texture_ex(&at.grain, v.x0 + i as f32 * t, v.y0 + j as f32 * t, alpha(WHITE, grain), DrawTextureParams { dest_size: Some(vec2(t, t)), ..Default::default() }); } }
+    }
+    effets::rideau(m, v);
+    vider();
+}
+
+/// Carte jouée par un clic en (x, y).
+pub fn cible(m: &Monde, x: f32, y: f32) -> Option<&'static str> {
+    if let Some(g) = m.objets.get(&Objet::Goeland) { if (x - g.x).abs() < 12.0 && (y - g.y + 4.0).abs() < 13.0 { return Some("moquerie"); } }
+    if (x - m.heros.x).abs() < 11.0 && y < m.heros.y + 3.0 && y > m.heros.y - 36.0 { return Some("coucou"); }
+    if (x - PHARE_X).abs() < 17.0 && (56.0..208.0).contains(&y) { return Some("l_ampoule"); }
+    if y > HORIZON && (!(110.0..=372.0).contains(&x) || y > 246.0) { return Some("la_baleine"); }
+    None
+}

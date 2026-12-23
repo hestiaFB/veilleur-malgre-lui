@@ -1,0 +1,61 @@
+// Le mode carte : la page est affichée dans une carte Home Assistant (?carte dans l'adresse).
+// Ce fichier passe avant gl.js, pour régler la cadence, la finesse et les gestes.
+"use strict";
+const CARTE = new URLSearchParams(location.search).has("carte") && window.parent !== window;
+/** Ce que la carte envoie, lu par veilleur.js. */
+const carte = { ambiance: "", nouveau: false, dire() {} };
+
+if (CARTE) {
+  document.documentElement.classList.add("carte");
+  carte.dire = (etat, texte) => window.parent.postMessage({ veilleur: etat, texte }, location.origin);
+
+  // La cadence et la pause. En pause, plus rien n'est dessiné : l'image reste là.
+  const image = window.requestAnimationFrame.bind(window);
+  let cadence = 0, pause = false, attente = null, prochaine = 0;
+  const tourner = (f) => image((t) => {
+    if (pause) { attente = f; return; }
+    if (cadence) {
+      if (t < prochaine - 2) { tourner(f); return; }
+      // On garde le rythme, sans rattraper le retard d'un onglet resté caché.
+      prochaine = Math.max(prochaine + 1000 / cadence, t);
+    }
+    f(t);
+  });
+  window.requestAnimationFrame = (f) => { if (pause) attente = f; else tourner(f); return 0; };
+  const reprendre = () => { const f = attente; attente = null; if (f) tourner(f); };
+
+  // La finesse de l'image : c'est elle qui coûte le plus cher sur une tablette. Une petite carte a peu de points à dessiner :
+  // elle a droit à toute la finesse de l'écran, tant que l'image reste sous « budget » points.
+  let finesse = 2, budget = 0;
+  const vraie = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+  Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => Math.min(vraie.get ? vraie.get.call(window) : vraie.value, 3, Math.max(finesse, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)))) });
+
+  // Le doigt et la molette font défiler le tableau de bord ; un simple appui fait réagir le gardien.
+  for (const e of ["touchstart", "touchmove", "touchend", "touchcancel", "wheel"]) window.addEventListener(e, (x) => x.stopImmediatePropagation(), { capture: true, passive: true });
+  // Pas de fenêtre d'alerte par-dessus la maison : la carte dit elle-même ce qui ne va pas.
+  window.alert = (m) => { console.error(m); carte.dire("impossible"); };
+  // Le jeu ne prend jamais le clavier du tableau de bord.
+  document.getElementById("glcanvas").focus = () => {};
+  document.getElementById("glcanvas").removeAttribute("tabindex");
+
+  const regler = (d) => {
+    if (typeof d.ambiance === "string" && d.ambiance !== carte.ambiance) { carte.ambiance = d.ambiance; carte.nouveau = true; }
+    if (typeof d.cadence === "number") cadence = Math.min(60, Math.max(0, d.cadence));
+    if (typeof d.finesse === "number" && d.finesse !== finesse) { finesse = Math.min(3, Math.max(0.5, d.finesse)); window.onresize?.(); }
+    if (typeof d.budget === "number" && d.budget !== budget) { budget = Math.min(4e6, Math.max(0, d.budget)); window.onresize?.(); }
+    // Le panneau Hestia-FB lance une saynète précise, ou la suivante. Ces deux-là appartiennent à veilleur.js.
+    if (typeof d.scene === "string") demande = d.scene;
+    if (d.suivante === true) commandes |= 1;
+    if (typeof d.pause === "boolean" && d.pause !== pause) { pause = d.pause; if (!pause) reprendre(); }
+  };
+  window.addEventListener("message", (e) => {
+    if (e.source === window.parent && e.origin === location.origin && e.data && typeof e.data.veilleur === "object" && e.data.veilleur) regler(e.data.veilleur);
+  });
+  const p = new URLSearchParams(location.search);
+  regler({ cadence: Number(p.get("cadence")) || 0, finesse: Number(p.get("finesse")) || 2, budget: Number(p.get("budget")) || 0 });
+  // En plein écran, la carte montre son bouton quand on touche l'image ou qu'on bouge la souris.
+  let dit = 0;
+  for (const e of ["pointerdown", "pointermove"]) window.addEventListener(e, (x) => { if (x.timeStamp - dit > 500) { dit = x.timeStamp; carte.dire("touche"); } }, { capture: true, passive: true });
+  // Une tablette peut reprendre sa carte graphique au bout de quelques heures : la carte relance alors la page.
+  document.getElementById("glcanvas").addEventListener("webglcontextlost", () => carte.dire("perdu"));
+}
