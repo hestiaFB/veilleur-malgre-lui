@@ -8,7 +8,7 @@ use crate::visiteurs::{ecume, voile_parachute};
 use macroquad::prelude::*;
 
 /// Où en est le vol du phare, sur une échelle de 22 s jouée 2,6 fois plus vite.
-fn vol(m: &Monde) -> Option<f32> { m.effet(Effet::Depart).map(|t| (t * 1.7).min(11.9)).or(m.effet(Effet::Decollage).map(|t| t * 2.6)) }
+fn vol(m: &Monde) -> Option<f32> { m.effet(Effet::Decollage).map(|t| t * 2.6) }
 pub fn phare_dy(m: &Monde) -> f32 {
     let Some(t) = vol(m) else { return 0.0 };
     if t < 3.5 { -0.6 - (m.t * 47.0).sin() * 0.6 * (t / 3.0).min(1.0) }
@@ -49,9 +49,16 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
 // ------------------------------------------------------------------- Chocs
 /// Le décalage de l'image et son zoom pendant un choc : fort d'abord, puis il s'éteint.
 pub fn tremblement(m: &Monde) -> (Vec2, f32) {
-    let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2), _ => 0.0 }).fold(0.0, f32::max);
+    let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2),
+        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Gant => coup(1.6, 0.5, *t, 0.3), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
+        Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
+    // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
+    let p = m.phare.depuis;
+    let f = f.max(match m.phare.panne { Some(Panne::Ecroule) => if p < 1.05 { 1.0 } else { coup(3.6, 1.05, p, 0.8) }, Some(Panne::Casse) => coup(3.2, 0.75, p, 0.6), Some(Panne::TombeG | Panne::TombeD) => if p < 1.0 { 0.5 } else { coup(5.0, 1.0, p, 1.0) }, Some(Panne::Envole) => coup(4.6, 0.0, p, 0.6), _ => 0.0 });
     (vec2((m.t * 43.0).sin(), (m.t * 57.0 + 1.0).sin() * 0.8) * f, 1.0 + 0.009 * f)
 }
+/// Un coup de force `f` à l'instant `a`, qui dure `d`.
+fn coup(f: f32, a: f32, t: f32, d: f32) -> f32 { if t < a { 0.0 } else { f * (1.0 - (t - a) / d).max(0.0).powi(2) } }
 /// Un conteneur du cargo, centré.
 pub fn conteneur(l: &Lumiere, c: u32) { arrondi(-6.0, -5.5, 12.0, 11.0, 0.4, l.c(c)); rect(2.0, -5.5, 4.0, 11.0, l.o(c)); for x in [-4.2, -2.2, -0.2, 3.6] { ligne(x, -4.2, x, 4.2, 0.5, alpha(l.o(0x3a3448), 0.35)); } }
 /// Quand le cargo touche : la roche éclate, la mer gicle, et ses conteneurs continuent sans lui.
@@ -84,6 +91,87 @@ fn avalanche(l: &Lumiere, t: f32) {
     }
     let k = (t - 0.45) / 1.0;
     if (0.0..1.0).contains(&k) { for i in 0..44 { let d = (hasard(i) - 0.62) * 2.0; let r = (4.0 + hasard(i + 7) * 7.0) * (0.5 + k); rond(280.0 + d * 62.0 * lisse(k * 0.8 + 0.2), 203.0 - r * 0.4 - hasard(i + 14) * 26.0 * (k * 3.1416).sin(), r, alpha(l.c(0xfbfdff), 0.92 * (1.0 - k * k))); } }
+}
+
+/// La poussière, les briques et les éclats, sur toute la longueur du phare tombé.
+fn fracas(m: &Monde, l: &Lumiere) {
+    let t = m.phare.depuis;
+    let s = if m.phare.panne == Some(Panne::TombeG) { -1.0 } else { 1.0 };
+    // Au départ, les briques sautent là où ça casse.
+    if t < 0.9 { let k = t / 0.9; for i in 0..18 { let v = (hasard(i) - 0.5) * 90.0; avec(en(PHARE_X + v * k, 168.0 - hasard(i + 9) * 60.0 * k + 90.0 * k * k) * rot(k * 9.0 + i as f32), || arrondi(-1.8, -1.2, 3.6, 2.4, 0.4, alpha(if i % 3 == 0 { l.c(0xe0705c) } else { l.c(0xf0e4cc) }, 1.0 - k * k))); } }
+    let k = (t - 1.0) / 1.7;
+    if !(0.0..1.0).contains(&k) { return; }
+    for i in 0..56 { let u = hasard(i); let x = PHARE_X + s * (6.0 + u * 116.0) + (hasard(i + 60) - 0.5) * 40.0 * k; let r = (5.0 + hasard(i + 20) * 9.0) * (0.55 + 0.7 * lisse(k)); rond(x, 206.0 - r * 0.5 - (hasard(i + 40) * 44.0 + 6.0) * lisse(k * 0.9 + 0.1), r, alpha(mix(l.c(0xf6ead6), l.o(0xcdb8a4), hasard(i + 5)), 0.88 * (1.0 - k).powf(0.8))); }
+    let q = (t - 1.0) / 0.9;
+    if q < 1.0 { for i in 0..26 { let x = PHARE_X + s * (10.0 + hasard(i + 70) * 110.0) + (hasard(i + 80) - 0.5) * 70.0 * q; let h = 24.0 + hasard(i + 90) * 60.0; avec(en(x, 200.0 - 4.0 * q * (1.0 - q) * h) * rot(q * 10.0 + i as f32), || arrondi(-2.4, -1.5, 4.8, 3.0, 0.5, [l.c(0xe0705c), l.c(0xf0e4cc), l.c(0xe1907a), l.o(0xb8825a)][i as usize % 4])); } }
+}
+/// La corde entre le phare et la barque : molle, puis tendue à craquer.
+fn corde(m: &Monde, l: &Lumiere, x: f32) {
+    if m.phare.panne.is_some() { return; }
+    let a = crate::decor::pivot(m).transform_point2(vec2(PHARE_X - 9.0, GALERIE_Y + 25.0));
+    let b = vec2(x + 19.0, 223.0);
+    let mou = lisse((x - 90.0) / 10.0);
+    let vibre = (m.t * 60.0).sin() * 0.9 * (1.0 - mou);
+    let c = (a + b) * 0.5 + vec2(6.0 * mou, 84.0 * mou + vibre);
+    courbe(a, c, b, 1.5, 1.5, l.o(0x8a6a48)); courbe(a, c, b, 0.8, 0.8, l.c(0xf0dcb0));
+}
+/// Quand l'astre se décroche, et comment il se balance avant.
+pub const LACHE: f32 = 2.3;
+pub fn balancier(t: f32) -> f32 { let k = ((t - 1.3) / 1.0).clamp(0.0, 1.0); (k * 15.0).sin() * 5.0 * k }
+/// Il a éteint un peu trop de choses.
+pub fn extinction(m: &Monde, l: &Lumiere, v: &Vue) {
+    let Some(t) = m.effet(Effet::Extinction) else { return };
+    let noir = 0.76 * lisse((t - 0.4) / 0.1) * (1.0 - 0.72 * lisse((t - LACHE) / 0.8));
+    rect(v.x0 - 8.0, v.y0 - 8.0, v.x1 - v.x0 + 16.0, v.y1 - v.y0 + 16.0, alpha(hex(0x0e0e1c), noir));
+    let (hx, hy) = (m.heros.x, m.heros.y);
+    // Dans le noir, il ne reste que ses yeux.
+    if (0.45..LACHE + 0.3).contains(&t) && !(1.15..1.27).contains(&t) { let f = if m.heros.gauche { -1.0 } else { 1.0 }; for d in [2.4, 5.8] { rond(hx + f * d, hy - 32.4, 1.7, WHITE); rond(hx + f * (d + 0.5), hy - 32.6, 0.7, BLACK); } }
+    if t < LACHE { return; }
+    let (x0, y0, soleil) = crate::decor::astre(m);
+    let (x0, mer) = (x0 + balancier(LACHE), vec2(90.0, 229.0));
+    let sommet = GALERIE_Y - 42.0;
+    // Il tombe, écrase le phare, et rebondit par-dessus le camp.
+    let p = if t < 3.1 { let k = (t - LACHE) / (3.1 - LACHE); vec2(x0 + (PHARE_X - x0) * k, y0 + (sommet - y0) * k - (k * 3.1416).sin() * ((y0 - sommet).max(0.0) * 0.5 + 24.0)) }
+        else if t < 4.15 { let k = (t - 3.1) / 1.15; vec2(PHARE_X, sommet + k * k * 162.0) }
+        else if t < 5.1 { let k = (t - 4.15) / 0.95; vec2(PHARE_X, 184.0).lerp(mer, k) - vec2(0.0, 4.0 * k * (1.0 - k) * 74.0) }
+        else { mer + vec2(0.0, (m.t * 1.8).sin() * 1.2) };
+    let feu = lisse((t - LACHE) / 0.5);
+    let (a, b, h) = if soleil { (hex(0xfff6c0), hex(0xf7a13e), hex(0xffc060)) } else { (hex(0xfffcf0), hex(0xd8d0b8), hex(0xc8ccff)) };
+    lueur(p.x, p.y, 96.0, 84.0, h, 0.75 * feu); lueur(p.x, p.y, 38.0, 38.0, h, 0.8 * feu);
+    // Sa traînée.
+    if t < 5.1 && !(3.1..4.15).contains(&t) { for i in 1..7 { let q = i as f32 / 7.0; let r = 15.0 * (1.0 - q); let d = if t < 3.1 { vec2((x0 - PHARE_X) * 0.12, -13.0) } else { vec2(13.0, if t < 4.6 { 11.0 } else { -11.0 }) }; rond(p.x + d.x * i as f32, p.y + d.y * i as f32, r, alpha(b, 0.4 * (1.0 - q) * feu)); } }
+    let r = 17.0;
+    coupe(if t > 5.0 { 233.0 } else { 1e4 }, || {
+        rond(p.x, p.y, r + 2.5, alpha(h, 0.5));
+        if soleil { rond(p.x, p.y, r, P::V(p.y - r, a, p.y + r, b)); } else { crate::decor::lune(m, l, p.x, p.y, 1.0); }
+    });
+    if (3.1..3.5).contains(&t) { let k = (t - 3.1) / 0.4; for i in 0..14 { let a = i as f32 * 0.4488 + 0.2; let u = vec2(a.cos(), a.sin()); trait_(p + u * (20.0 + 30.0 * k), p + u * (30.0 + 52.0 * k), 3.4 * (1.0 - k), alpha(hex(0xfff0b0), 1.0 - k)); } }
+    if t > 5.1 {
+        // Pschhh.
+        crate::visiteurs::ecume(m, l, mer.x, 233.0, 44.0);
+        let f = (1.0 - (t - 5.1) / 7.0).max(0.25);
+        for i in 0..26 { let k = (t * (0.5 + hasard(i) * 0.3) + hasard(i + 30)).fract(); if k > (t - 5.1) * 1.4 { continue; } rond(mer.x + (hasard(i + 9) - 0.5) * 40.0 + (k * 5.0 + i as f32).sin() * 5.0, 226.0 - k * (70.0 + hasard(i + 12) * 50.0), 3.0 + k * 10.0, alpha(l.c(0xffffff), 0.62 * f * (1.0 - k))); }
+    }
+}
+/// Un gant de boxe au bout d'un ressort. Le premier coup est pour le phare, le second pour le gardien.
+fn gant(m: &Monde, l: &Lumiere, t: f32) {
+    let Some(n) = m.objets.get(&Objet::PhareNeuf) else { return };
+    let phare = m.phare.panne != Some(Panne::Envole) || m.phare.depuis < 1.6;
+    let a = vec2(n.x - 6.0, n.y - 56.0);
+    let b = if phare { vec2(324.0, 148.0) } else { vec2(256.0, 184.0) };
+    // Il sort un peu, prend son temps, puis part d'un coup.
+    let k = if t < 0.4 { 0.12 * lisse(t / 0.2) } else if t < 0.5 { 0.12 + 0.88 * ((t - 0.4) / 0.1) } else if t < 0.8 { 1.0 } else { 1.0 - lisse((t - 0.8) / 0.6) };
+    if k <= 0.0 { return; }
+    arrondi(a.x - 1.4, a.y - 5.5, 5.0, 11.0, 0.8, l.o(0x34384a));
+    let p = a.lerp(b, k); let u = (b - a).normalize(); let w = vec2(-u.y, u.x);
+    let v: Vec<(Vec2, f32)> = (0..=18).map(|i| { let q = i as f32 / 18.0; (a.lerp(p, q) + w * if i == 0 || i == 18 { 0.0 } else if i % 2 == 0 { 3.6 } else { -3.6 }, 1.3) }).collect();
+    ruban(&v, l.o(0x7c8698));
+    avec(en(p.x, p.y) * rot(u.y.atan2(-u.x) * -1.0) * ech(1.25, 1.25), || {
+        arrondi(3.0, -5.0, 6.0, 10.0, 1.4, l.c(0xfff6e8)); rect(5.4, -5.0, 1.6, 10.0, l.c(0xe0705c));
+        trace("M4 -7C-3 -10 -12 -8 -12 0C-12 8 -3 9.500 4 7Z", l.c(0xe2483e)); trace("M4 7C-3 9.500 -10 8 -11.600 2.600C-7 5.500 -1 5 4 2.600Z", l.o(0xc43a36));
+        trace("M2 -6C-2 -11 -8 -10 -8 -6.500C-8 -4 -4 -3.600 1 -3Z", l.c(0xf0645a)); ovale(-7.6, -2.6, 1.8, 1.2, alpha(WHITE, 0.55));
+    });
+    if (0.5..0.75).contains(&t) && !phare { let q = (t - 0.5) / 0.25; eclat(p.x - 12.0, p.y, 22.0 * (1.0 - q), alpha(hex(0xfff6b0), 1.0 - q)); }
 }
 
 /// Quelqu'un, là-bas, en ciré et chapeau. Ou presque.
@@ -182,6 +270,14 @@ pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
         });
     }
     if let Some(k) = m.effet(Effet::Echouage) { echouage(l, k); }
+    if let Some(k) = m.effet(Effet::Gant) { gant(m, l, k); }
+    if let Some(x) = m.barque() { corde(m, l, x); }
+    if m.phare.panne.is_some_and(|p| p.tombe()) { fracas(m, l); }
+    if m.phare.panne == Some(Panne::Envole) && m.phare.depuis < 1.2 {
+        let k = m.phare.depuis / 1.2;
+        for i in 0..24 { let a = i as f32 * 0.7; let d = 10.0 + 46.0 * lisse(k * 0.7 + 0.2) * hasard(i + 3); rond(PHARE_X + a.cos() * d, 198.0 + a.sin() * d * 0.35 - k * 10.0, 4.0 + 7.0 * k, alpha(l.c(0xf0e4cc), 0.8 * (1.0 - k))); }
+        if k < 0.25 { let q = k / 0.25; eclat(316.0, 148.0, 34.0 * (1.0 - q * 0.6), alpha(hex(0xfff6b0), 1.0 - q)); }
+    }
     if let Some(k) = m.effet(Effet::Avalanche) { avalanche(l, k); }
     if let Some(k) = m.effet(Effet::Disco) { disco(m, l, k); }
     if m.phare.panne == Some(Panne::Ecroule) && m.phare.depuis < 2.6 {

@@ -13,7 +13,7 @@ pub const DERRIERE: [Objet; 7] = [Objet::Croisiere, Objet::Navire, Objet::Iceber
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
         Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
-        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::Navire => (-10.0, -28.0), _ => (0.0, -10.0),
+        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (-4.0, -108.0), Objet::Navire => (-10.0, -28.0), _ => (0.0, -10.0),
     }
 }
 
@@ -96,7 +96,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
 fn inspecteur(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
     let marche = a.x != a.tx && a.y < 216.0;
-    let f = if a.x == a.tx { if m.heros.x < a.x && !a.gauche && (t * 0.23).fract() < 0.5 { 1.0 } else if a.gauche { -1.0 } else { 1.0 } } else if a.gauche { -1.0 } else { 1.0 };
+    let f = if m.phare.croix > 0 || m.effet(Effet::Tampon).is_some() { if a.gauche { -1.0 } else { 1.0 } } else if a.x == a.tx { if m.heros.x < a.x && !a.gauche && (t * 0.23).fract() < 0.5 { 1.0 } else if a.gauche { -1.0 } else { 1.0 } } else if a.gauche { -1.0 } else { 1.0 };
     let w = t * 10.0;
     avec(en(a.x, a.y - if marche { (w * 2.0).sin().abs() * 0.6 } else { 0.0 }) * ech(f, 1.0), || {
         ovale(1.0, 0.6, 6.0, 1.2, alpha(l.o(0x4c5040), 0.4));
@@ -110,6 +110,14 @@ fn inspecteur(m: &Monde, l: &Lumiere, a: &Acteur) {
         // Il coche, il coche.
         let c = (t * 9.0).sin() * if marche { 0.0 } else { 0.8 };
         courbe(vec2(-1.6, -29.0), vec2(-3.0, -23.0), vec2(4.6, -23.6), 2.2, 1.8, l.o(0x565066)); avec(en(6.4, -24.4) * rot(-0.25), || { arrondi(-2.8, -4.0, 6.0, 7.6, 0.5, l.c(0xb8825a)); arrondi(-2.2, -3.2, 4.8, 6.2, 0.3, l.c(0xfffdf6)); for y in [-2.0, -0.6, 0.8, 2.2] { ligne(-1.4, y, 1.8, y, 0.3, l.o(0xa8b0c0)); } });
+        if let Some(q) = m.effet(Effet::Tampon) {
+            // Il arme loin derrière, et il cogne.
+            let k = if q < 0.32 { -lisse(q / 0.25) } else if q < 0.4 { -1.0 + 2.0 * (q - 0.32) / 0.08 } else { 1.0 - lisse((q - 0.6) / 0.2) };
+            let h = if k < 0.0 { vec2(8.0, -27.0).lerp(vec2(-5.0, -43.0), -k) } else { vec2(8.0, -27.0).lerp(vec2(12.0, -31.0), k) };
+            courbe(vec2(2.2, -29.0), (vec2(2.2, -29.0) + h) * 0.5 + vec2(1.0, 3.0), h, 2.4, 2.0, l.c(0x6a6480));
+            avec(en(h.x, h.y) * rot(if k < 0.0 { 0.9 * k } else { 0.0 }), || { arrondi(-1.0, -1.7, 5.6, 3.4, 1.4, l.c(0xc88a58)); arrondi(3.6, -6.4, 3.0, 12.8, 0.8, l.o(0x8a5c40)); rect(6.4, -6.0, 1.6, 12.0, hex(0xd83a34)); }); rond(h.x, h.y, 1.4, l.c(0xf4ccb0));
+            return;
+        }
         courbe(vec2(2.2, -29.0), vec2(3.6, -24.0), vec2(8.0 + c, -26.4), 2.2, 1.7, l.c(0x6a6480)); rond(8.0 + c, -26.6, 1.1, l.c(0xf4ccb0)); ligne(8.0 + c, -26.8, 6.6 + c, -24.4, 0.5, l.c(0xf0c04c));
     });
 }
@@ -157,11 +165,15 @@ fn phare_neuf(m: &Monde, l: &Lumiere, a: &Acteur) {
         for y in [-60.0, -30.0, 0.0] { rect(-7.0 - (y + 86.0) * 0.027, y, 14.0 + (y + 86.0) * 0.054, 3.0, l.c(0x58c0d8)); }
         arrondi(-10.0, -89.0, 20.0, 4.0, 1.6, l.c(0xe4eef8)); arrondi(-6.0, -103.0, 12.0, 14.0, 2.0, hex(0xe8fcff)); arrondi(-7.4, -107.0, 14.8, 4.6, 2.2, l.c(0x58c0d8));
         rond(0.0, -30.0 + 15.0, 1.6, if (m.t * 1.6).fract() < 0.5 { hex(0x7cf09a) } else { l.o(0x59606e) });
+        // Il a de très bons yeux, et l'air content de lui.
+        let ferme = m.phare.panne == Some(Panne::Envole) || (m.t * 0.3).fract() < 0.04;
+        for x in [-3.6, 0.6] { if ferme { courbe(vec2(x - 1.3, -73.4), vec2(x, -76.0), vec2(x + 1.3, -73.4), 0.8, 0.8, l.o(0x2a3450)); } else { ovale(x, -74.4, 1.0, 1.7, l.o(0x2a3450)); } }
+        courbe(vec2(-3.6, -69.6), vec2(-1.5, -67.4), vec2(0.8, -69.6), 0.8, 0.8, l.o(0x2a3450));
     }));
     if a.y == a.ty { let (x, y) = (a.x, a.y - 96.0); let f = 0.55 + 0.45 * l.nuit; lueur(x, y, 60.0, 60.0, hex(0xd8f8ff), 0.9 * f); for s in [1.0, -1.0] { let c = (m.t * 1.3).cos() * s; let w = 8.0 + 14.0 * c.abs(); poly(&[vec2(x, y - 2.0), vec2(x + 400.0 * c, y - w), vec2(x + 400.0 * c, y + w), vec2(x, y + 2.0)], P::H(x, alpha(hex(0xe0faff), 0.6 * f), x + 400.0 * c, alpha(hex(0xe0faff), 0.0))); } }
     ecume(m, l, a.x, 224.0, 22.0);
 }
-fn valise(l: &Lumiere) { arrondi(-6.0, -8.6, 12.0, 8.8, 1.2, l.c(0xc07c54)); rect(2.4, -8.0, 3.4, 7.8, l.o(0xb07048)); for x in [-3.8, 2.2] { rect(x, -8.6, 1.4, 8.8, l.c(0xf0c878)); } arrondi(-2.2, -10.6, 4.4, 2.6, 1.0, l.o(0x6a4a42)); arrondi(-1.2, -9.8, 2.4, 1.8, 0.6, l.c(0xc07c54)); avec(en(-1.0, -4.6) * rot(0.15), || arrondi(-1.6, -1.2, 3.2, 2.4, 0.3, l.c(0x9cc8e0))); }
+pub fn valise(l: &Lumiere) { arrondi(-6.0, -8.6, 12.0, 8.8, 1.2, l.c(0xc07c54)); rect(2.4, -8.0, 3.4, 7.8, l.o(0xb07048)); for x in [-3.8, 2.2] { rect(x, -8.6, 1.4, 8.8, l.c(0xf0c878)); } arrondi(-2.2, -10.6, 4.4, 2.6, 1.0, l.o(0x6a4a42)); arrondi(-1.2, -9.8, 2.4, 1.8, 0.6, l.c(0xc07c54)); avec(en(-1.0, -4.6) * rot(0.15), || arrondi(-1.6, -1.2, 3.2, 2.4, 0.3, l.c(0x9cc8e0))); }
 
 fn navire(m: &Monde, l: &Lumiere, a: &Acteur) {
     avec(en(a.x, a.y + (m.t * 1.1).sin() * 0.5) * ech(if a.gauche { -1.0 } else { 1.0 }, 1.0), || {

@@ -79,7 +79,7 @@ pub enum Effet {
     Foudre,
     /// Grand nuage de travaux autour du phare.
     Chantier,
-    /// Le phare décolle et ne revient pas.
+    /// Le phare se lève sur ses deux jambes, prend sa valise et s'en va par la mer.
     Depart,
     /// Toute l'image tremble.
     Secousse,
@@ -89,11 +89,29 @@ pub enum Effet {
     Avalanche,
     /// Dans la brume, l'ardoise et la mouette ont l'air de quelqu'un.
     Silhouette,
+    /// Le clou de trop, planté dans le phare. Chaque Fissure lancée ensuite monte plus haut que la précédente.
+    Clou, Fissure,
+    /// Le phare vacille sous le dos du gardien : un peu, puis beaucoup.
+    Vacille,
+    /// La barque est restée attachée au phare : plus elle s'éloigne, plus il penche.
+    Corde,
+    /// L'inspecteur donne un grand coup de tampon, sur le phare ou sur le gardien, selon où il regarde (0,8 s).
+    Tampon,
+    /// Le soleil s'éteint avec la lampe, se balance, tombe sur le phare (3,1 s) et rebondit dans la mer (5,1 s).
+    Extinction,
+    /// Le phare neuf sort un gant de boxe. Il touche après 0,5 s.
+    Gant,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule }
+pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule,
+    /// Il bascule d'un bloc, à gauche sur le camp ou à droite sur la maison. Il touche le sol après une seconde.
+    TombeG, TombeD,
+    /// Il s'envole au loin, d'un coup de poing.
+    Envole,
+}
+impl Panne { pub fn tombe(self) -> bool { matches!(self, Panne::TombeG | Panne::TombeD) } }
 
 /// Ce qu'il peut porter dans les bras en marchant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

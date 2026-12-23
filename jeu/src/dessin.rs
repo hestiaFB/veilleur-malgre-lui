@@ -66,7 +66,13 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     halo_feu(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
-    if !m.heros.haut { heros::dessiner(m, l); }
+    let h = &m.heros;
+    if !h.haut {
+        if h.pose == Pose::Adosse && m.effet(Effet::Vacille).is_some() { avec(en(h.x, h.y) * rot(m.penchant()) * en(-h.x, -h.y), || heros::dessiner(m, l)); }
+        // Le phare lui est tombé dessus, mais il y avait une fenêtre.
+        else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
+        else { heros::dessiner(m, l); }
+    }
     feu(m, l);
     for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) { visiteurs::objet(m, l, *o, a); } }
     effets::silhouette(m, l);
@@ -91,6 +97,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     effets::devant_scene(m, l, v);
     effets::intemperies(m, l, v);
     devant(m, l, v);
+    effets::extinction(m, l, v);
     // Vignette douce, puis grain de papier.
     let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
     let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
@@ -108,6 +115,14 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     }
     effets::rideau(m, v);
     vider();
+}
+
+/// Il est debout au milieu du phare couché.
+fn traverse(m: &Monde) -> bool { m.phare.panne == Some(Panne::TombeG) && m.phare.depuis > 0.94 && (186.0..288.0).contains(&m.heros.x) && m.heros.y > 200.0 }
+/// Le cadre de la fenêtre, autour de sa taille.
+fn fenetre(l: &Lumiere, x: f32, y: f32) {
+    arrondi(x - 11.0, y - 1.6, 22.0, 3.6, 1.4, l.c(0xfffcec)); rect(x - 9.6, y + 0.9, 19.2, 1.1, l.o(0xe8d8bc));
+    for (dx, dy, a) in [(-12.6, 0.4, 0.5), (12.4, 0.2, -0.4)] { avec(en(x + dx, y + dy) * rot(a), || arrondi(-2.0, -1.2, 4.0, 2.4, 0.4, l.c(0xd08e6c))); }
 }
 
 /// Carte jouée par un clic en (x, y).

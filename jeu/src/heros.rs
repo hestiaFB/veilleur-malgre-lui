@@ -408,6 +408,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         rond(ep.x - 1.4, ep.y + 5.9, 1.6, l.c(PEAU));
     } else { rond(mains[1].x, mains[1].y, 1.6, l.c(PEAU)); }
     objet_tenu(m, l, pose, mains, ep, t, true);
+    if m.refuse { let e = ep + (c.hanche - ep) * 0.45; avec(en(e.x + 0.6, e.y) * rot(c.pente), || crate::decor::croix(0.0, 0.0, 4.2, 0.12)); }
     if pose == Pose::Sonne { for i in 0..2 { let a = t * 3.4 + i as f32 * 3.14; eclat(ct.x + a.cos() * 7.5, ct.y - 9.5 + a.sin() * 1.8, 1.9, hex(0xffe07a)); } }
     if pose == Pose::Rame { crate::visiteurs::coque(l, 0.0, 3.0 + (t * 2.0).sin() * 0.6, false); ligne(mains[1].x, mains[1].y, mains[1].x - 9.0, mains[1].y + 13.0, 1.0, l.c(0xd8ac74)); ovale(mains[1].x - 9.5, mains[1].y + 13.6, 1.8, 2.6, l.c(0xe8c08c)); }
 }

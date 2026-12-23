@@ -1,8 +1,16 @@
 # Nouveautés
 
-## 1.0.0b3 — Un vrai naufrage, et cinq gags de météo
+## 1.0.0b3 — De vraies catastrophes, et cinq gags de météo
 
 - **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
+- **Toutes les chutes du phare font trembler l'image.** Et sept autres catastrophes sont refaites, pour qu'on comprenne tout de suite pourquoi il tombe :
+  - « Le remplaçant » : le phare neuf sort un gant de boxe et fait de la place ;
+  - « Le phare s'en va » : il se lève sur ses deux jambes, prend sa valise et part par la mer (il ne ressemble plus à « Le phare décolle ») ;
+  - « C'est l'heure » : l'interrupteur éteint aussi le soleil, qui se décroche ;
+  - « Le dernier clou » : la tour se fend jusqu'en haut et lui tombe dessus, à une fenêtre près ;
+  - « L'inspecteur » : il refuse le phare à grands coups de tampon ;
+  - « Le phare, c'est lui » : quand il s'adosse, le phare vacille, penche et écrase la maison ;
+  - « La démission » : il a oublié de détacher la barque du phare.
 - **Cinq saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
   - il neige : il déneige son chemin, ou fait un bonhomme de neige ;
   - pluie et vent : son parapluie se retourne ;

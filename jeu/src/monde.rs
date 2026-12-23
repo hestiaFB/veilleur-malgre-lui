@@ -22,6 +22,9 @@ pub fn sol(x: f32) -> f32 {
     (204.0 + bord + (x * 0.09).sin() * 0.9).round()
 }
 
+/// De combien le fond descend, au bout de l'île à gauche.
+pub fn creux(x: f32) -> f32 { (120.0 - x).max(0.0) * 0.8 }
+
 pub struct Rng(u32);
 impl Rng {
     pub fn new(g: u32) -> Self { Rng(g | 1) }
@@ -100,9 +103,15 @@ pub struct Phare {
     pub emporte: bool,
     /// Pannes depuis le début de la scénette, notées à la craie sur l'ardoise.
     pub compte: u8,
+    /// Son inclinaison au moment où il a basculé.
+    pub depart: f32,
+    /// Les coups de tampon reçus.
+    pub croix: u8,
+    /// Son toit a roulé plus loin.
+    pub decoiffe: bool,
 }
 impl Phare {
-    fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0 } }
+    fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0, depart: 0.0, croix: 0, decoiffe: false } }
 }
 
 /// Un morceau de scénette, choisi au moment où il commence.
@@ -160,6 +169,8 @@ pub struct Monde {
     /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
     temps_force: Option<(Air, f32)>,
     /// Ce qu'il a dégagé à la pelle, d'un x à l'autre, et à quel point (1 = le sol est nu).
+    /// Le gardien aussi a été tamponné.
+    pub refuse: bool,
     /// La neige du toit du phare est déjà tombée.
     pub toit_nu: bool,
     pub degage: Option<(f32, f32, f32)>, recouvre: bool,
@@ -189,7 +200,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, heure_forcee: None, temps_force: None, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -257,6 +268,31 @@ impl Monde {
     /// Depuis combien de temps la bulle est affichée.
     pub fn age_bulle(&self) -> f32 { self.chrono }
     pub fn effet(&self, e: Effet) -> Option<f32> { self.effets.iter().find(|f| f.0 == e).map(|f| f.1) }
+    /// L'inclinaison du phare, avec tout ce qui le pousse ou le tire.
+    pub fn penchant(&self) -> f32 {
+        let p = &self.phare;
+        if p.panne.is_some_and(|c| c.tombe()) { return 0.0; }
+        let vacille = self.effet(Effet::Vacille).map_or(0.0, |t| if t < 0.95 { 0.075 * (t / 0.95 * 3.1416).sin() } else { 0.24 * lisser((t - 0.95) / 1.3) });
+        let corde = self.barque().map_or(0.0, |x| -0.3 * lisser((96.0 - x) / 17.0));
+        p.angle + vacille + corde + 0.04 * p.croix as f32
+    }
+    /// La barque attachée au phare, avec ou sans lui dedans.
+    pub fn barque(&self) -> Option<f32> {
+        self.effet(Effet::Corde)?;
+        if self.heros.pose == Pose::Rame { Some(self.heros.x) } else { self.objets.get(&Objet::Barque).map(|b| b.x) }
+    }
+    /// Le phare qui marche : son décalage (x, y), son inclinaison, et le nombre de pas faits.
+    pub fn promenade(&self) -> Option<(f32, f32, f32, f32)> {
+        let t = self.effet(Effet::Depart)?;
+        let debout = lisser((t - 1.0) / 0.7);
+        let s = (t - 2.4).max(0.0);
+        let (dx, pas) = (-60.0 * s, s / 0.45);
+        // Au bout de l'île, il continue au fond de l'eau.
+        let creux = creux(PHARE_X + dx);
+        let w = (pas * 3.1416).sin();
+        let tremble = if t < 1.7 { (self.t * 47.0).sin() * 0.02 * (t / 1.0).min(1.0) } else { 0.0 };
+        Some((dx, -21.0 * debout - w.abs() * 2.4 + creux, tremble + if s > 0.0 { -0.05 * lisser(s) + w * 0.035 } else { -0.07 * lisser((t - 1.8) / 0.3) }, pas))
+    }
     pub fn pluie(&self) -> bool { self.effet(Effet::Eclaircie).is_none() && self.meteo == Meteo::Pluie || self.effet(Effet::Tempete).is_some() }
     pub fn scene(&self) -> Option<&Scene> { self.courante.map(|i| &self.scenes[i]) }
 
@@ -346,7 +382,7 @@ impl Monde {
         self.phare = Phare::neuf();
         self.casses.clear();
         self.heure_forcee = None;
-        (self.degage, self.recouvre, self.toit_nu) = (None, false, false);
+        (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
         if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
         (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
         self.heros.y = sol(self.heros.x);
@@ -540,6 +576,7 @@ impl Monde {
     }
     fn enregistrer(&self) { if self.persistant { self.sauvegarde.ecrire(); } }
     fn casser(&mut self, p: Panne) {
+        let penchant = self.penchant();
         let f = &mut self.phare;
         // Une nouvelle panne pendant une réparation (la mouette récidive) ne compte qu'une fois.
         if f.panne.is_none() { f.compte += 1; }
@@ -547,6 +584,7 @@ impl Monde {
         if p == Panne::Penche { f.vise = -0.24; }
         // Cassé net : le bas se remet d'aplomb, et le haut tombe bien à plat.
         if p == Panne::Casse { (f.vise, f.angle) = (-0.01, -0.01); }
+        if p.tombe() { (f.depart, f.angle, f.vise) = (penchant, 0.0, 0.0); }
         f.panne = Some(p);
         f.depuis = 0.0;
         f.eteint = false;
@@ -563,7 +601,7 @@ impl Monde {
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
             Panne::Penche => { self.phare.vise = -0.045; self.phare.etai = true; }
             Panne::Casse => self.phare.pansement = true,
-            Panne::Ecroule => {
+            Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Envole => {
                 let f = self.phare;
                 self.phare = Phare { refait: true, compte: f.compte, teinte: f.teinte, scotch: f.scotch, ..Phare::neuf() };
             }
@@ -602,6 +640,8 @@ impl Monde {
         if p != self.attitude_prec { self.heros.avant = self.attitude_prec; self.attitude_prec = p; self.depuis = 0.0; } else { self.depuis += dt; }
         self.respirer(dt);
         self.ploufs.retain_mut(|p| { p.2 += dt; p.2 < 1.0 });
+        // Le tampon laisse sa croix au moment où il touche.
+        if self.effets.iter().any(|(e, t, _)| *e == Effet::Tampon && *t < 0.4 && t + dt >= 0.4) { if self.objets.get(&Objet::Inspecteur).is_some_and(|i| i.gauche) { self.refuse = true; } else { self.phare.croix += 1; } }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         for a in self.objets.values_mut() {
             a.age += dt;
@@ -619,6 +659,8 @@ impl Monde {
             }
         }
         if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
+        // Si elle est sur le toit quand il s'en va, elle part avec lui.
+        if let Some((dx, dy, ..)) = self.promenade() { if let Some(g) = self.objets.get_mut(&Objet::Goeland) { if g.y < 110.0 { (g.x, g.y) = (PHARE_X + dx, 52.0 + dy); (g.tx, g.ty) = (g.x, g.y); g.gauche = true; } } }
         if let Some((o, dx, dy)) = self.heros.suit {
             if let Some(a) = self.objets.get(&o) { self.heros.x = a.x + dx; self.heros.y = a.y + dy; }
         }
@@ -693,7 +735,7 @@ impl Monde {
             Etape::Hasard(_) | Etape::Repeter(..) | Etape::Raler => {}
             Etape::Attendre(s) => return c >= s,
             Etape::Regarder(k) => self.heros.gauche = k == Cote::Gauche,
-            Etape::Montrer(o, x, y) => { self.objets.insert(o, Acteur::en(x, y)); }
+            Etape::Montrer(o, x, y) => { self.phare.decoiffe |= o == Objet::Toit && self.phare.panne.is_some_and(|p| p.tombe()); self.objets.insert(o, Acteur::en(x, y)); }
             Etape::Aller(o, x, y, v) => if let Some(a) = self.objets.get_mut(&o) { a.sous = None; a.tx = x; a.ty = y; a.v = v; },
             // La limite de temps évite qu'une saynète mal écrite reste bloquée.
             Etape::Rejoindre(o) => return c > 60.0 || self.objets.get(&o).map_or(true, |a| a.arrive()),
