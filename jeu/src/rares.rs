@@ -182,9 +182,9 @@ pub fn au_loin(m: &Monde, l: &Lumiere, v: &Vue, n: i32, x: f32) {
     let t = m.t;
     match n {
         0 => for i in 0..7 {
-            // Ils sautent chacun leur tour.
+            // Ils sautent chacun leur tour, vers la gauche, la tête la première : elle est du côté des x négatifs.
             let k = (t * 0.55 + i as f32 * 0.21).fract(); let (px, base) = (x + i as f32 * 12.0 + (i % 2) as f32 * 4.0, HORIZON + 20.0 + (i % 3) as f32 * 4.0);
-            if k < 0.42 { let q = k / 0.42; let y = base - (q * 3.1416).sin() * 11.0; avec(en(px - q * 9.0, y) * ech(-0.62, 0.62) * rot(-0.9 + q * 1.8), || { trace("M-6 0C-3 -3.600 3 -3.600 5 0L8.600 -3L8.600 3L5 0C3 3.600 -3 3.600 -6 0Z", l.c(0x8cb4d0)); ovale(-1.0, 1.2, 4.0, 1.4, l.c(0xf0f8fa)); }); if !(0.12..=0.88).contains(&q) { ovale(px - q * 9.0, base + 1.0, 4.4, 1.0, alpha(l.c(0xffffff), 0.8)); } }
+            if k < 0.42 { let q = k / 0.42; let y = base - (q * 3.1416).sin() * 11.0; avec(en(px - q * 9.0, y) * ech(0.62, 0.62) * rot(1.0 - q * 2.0), || { trace("M-6 0C-3 -3.600 3 -3.600 5 0L8.600 -3L8.600 3L5 0C3 3.600 -3 3.600 -6 0Z", l.c(0x8cb4d0)); ovale(-1.0, 1.2, 4.0, 1.4, l.c(0xf0f8fa)); rond(-3.9, -0.6, 0.6, l.o(0x20202c)); }); if !(0.12..=0.88).contains(&q) { ovale(px - q * 9.0, base + 1.0, 4.4, 1.0, alpha(l.c(0xffffff), 0.8)); } }
         },
         1 => {
             // Un phoque sur un rocher, qui fait la sieste et se gratte.

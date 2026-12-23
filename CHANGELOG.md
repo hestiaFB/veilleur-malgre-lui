@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 1.0.2 — Les poissons à l'endroit
+
+- **Les poissons qui sautent au loin** nagent enfin la tête en avant. Ils avançaient à reculons.
+- **« Le poisson très volant »** aussi vole la tête en avant.
+
 ## 1.0.1 — La première version
 
 **Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé. Tout s'acharne dessus.** Et au-dessus de son île, il fait le temps qu'il fait chez vous.
