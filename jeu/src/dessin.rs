@@ -5,7 +5,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::{bulles, effets, fins, heros, hiver, vie, visiteurs};
+use crate::{bulles, effets, fins, heros, hiver, memoire, rares, vie, visiteurs};
 use macroquad::prelude::*;
 
 /// Grain de papier et textures, créés une fois.
@@ -64,8 +64,12 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     }
     brume(m, l, v);
     for o in visiteurs::DERRIERE { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
+    memoire::traces_loin(m, l);
+    rares::ile_voisine(m, l, |l| ile(m, l));
     // L'île et tout ce qu'elle porte. Il arrive qu'elle bouge.
     avec(fins::ile(m), || ile(m, l));
+    memoire::traces_eau(m, l);
+    rares::touche(m, l);
     let zap = m.effet(Effet::Zap).is_some();
     if let Some(a) = m.objets.get(&Objet::Grue) { visiteurs::objet(m, l, Objet::Grue, a); }
     brume_devant(m, l, v);
@@ -91,6 +95,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     effets::intemperies(m, l, v);
     devant(m, l, v);
     effets::extinction(m, l, v);
+    rares::vitre(m, l, v);
     // Vignette douce, puis grain de papier.
     let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
     let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
@@ -129,10 +134,11 @@ fn ile(m: &Monde, l: &Lumiere) {
     annee::guirlande_de_fete(m, l);
     effets::pied_arc_en_ciel(m);
     halo_feu(m, l);
+    memoire::traces(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
-    if !h.haut && !zap {
+    if !h.haut && !zap && !rares::absent(m) {
         if h.pose == Pose::Adosse && m.effet(Effet::Vacille).is_some() { avec(en(h.x, h.y) * rot(m.penchant()) * en(-h.x, -h.y), || heros::dessiner(m, l)); }
         // Le phare lui est tombé dessus, mais il y avait une fenêtre.
         else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
@@ -142,6 +148,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     feu(m, l);
     hiver::roussi(m, l);
     for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    memoire::traces_devant(m, l);
     effets::silhouette(m, l);
     annee::effets(m, l);
     plantes(m, l);

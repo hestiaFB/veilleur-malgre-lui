@@ -1,5 +1,5 @@
 //! Le petit langage des saynètes (voir assets/scenes.ron).
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Moment { Matin, Jour, Soir, Nuit }
@@ -81,6 +81,10 @@ pub enum Objet {
     Bernard(u8), Affaires,
     /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
     Bouchon, CaisseFusees, TeteTortue, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, ChatGeant, Medaille,
+    /// Les histoires : la gardienne de l'autre phare, le nid au sol (0 l'œuf, 1 avec son bonnet, 2 fêlé, 3 vide), le petit, le chiffon de la mouette.
+    Gardienne, NidAuSol(u8), Poussin, Chiffon,
+    /// Les visites rares : la sirène, le sous-marin, l'île d'en face.
+    Sirene, SousMarin, IleVoisine,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -185,7 +189,20 @@ pub enum Effet {
     Domino, PinTombe,
     /// Tout est saisi. L'équipe du film est là. La boule de la grue recule, puis touche le phare (2,9 s). Le chat pousse, trois fois. La médaille est accrochée au clou.
     Saisie, Tournage, Boulet, Chat, Medaille,
+    /// La sirène est sortie de l'eau. Le sous-marin sort son périscope, puis le reste (4,4 s).
+    Sirene, Periscope,
+    /// Il vient essuyer l'écran, de l'autre côté (14 s).
+    Vitre,
 }
+
+/// Ce que l'île garde quelques histoires, après coup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles }
+
+/// Ce qu'on peut toucher du doigt, en plus du gardien, du phare, de la mouette et de la mer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Touche { Feu, Pin, Tente, Maison, Astre, Ciel }
+impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 0.7 } } }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -333,6 +350,10 @@ pub enum Etape {
     Raser,
     /// Une pièce de plus à la radio. Ou plus de radio du tout.
     Piece, Demonter,
+    /// L'île gardera cette trace pendant quelques scénettes.
+    Laisser(Trace),
+    /// La mouette est plus contente de lui, ou moins.
+    Humeur(i8),
     /// Il montre son agacement, d'une façon tirée au sort.
     Raler,
 }
@@ -375,6 +396,15 @@ pub struct Scene {
     /// Vrai : elle se tait pendant une vigilance orange ou rouge.
     #[serde(default)]
     pub prudente: bool,
+    /// Un épisode d'une histoire à suivre : (histoire, épisode). Un par jour au plus, et toujours dans l'ordre.
+    #[serde(default)]
+    pub histoire: Option<(u8, u8)>,
+    /// Une visite rare : une fois sur cent.
+    #[serde(default)]
+    pub rare: bool,
+    /// Seulement quand la mouette est contente (1) ou vexée (-1).
+    #[serde(default)]
+    pub humeur: Option<i8>,
     pub role: Role,
     /// Pour une réparation : la panne qu'elle répare.
     #[serde(default)]

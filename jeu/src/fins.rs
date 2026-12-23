@@ -196,7 +196,7 @@ fn figurant(l: &Lumiere, qui: Metier, marche: bool, t: f32, bras: Vec2) {
 
 // --------------------------------------------------------------- L'huissier
 /// L'étiquette : « saisi ».
-fn etiquette(l: &Lumiere, x: f32, y: f32, a: f32, k: f32) {
+pub fn etiquette(l: &Lumiere, x: f32, y: f32, a: f32, k: f32) {
     if k <= 0.0 { return; } let e = 1.0 + 0.7 * (1.0 - lisse(k / 0.18));
     avec(en(x, y) * rot(a) * ech(e, e), || { arrondi(-5.6, -3.8, 11.2, 7.6, 0.8, l.pres(0.5).c(0xffe048)); arrondi(-4.8, -3.0, 9.6, 6.0, 0.4, l.pres(0.5).c(0xfff6b0)); rond(-2.2, 0.0, 2.0, l.pres(0.4).c(0xd83a34)); ligne(-3.4, 0.9, -1.0, -0.9, 0.7, l.c(0xfff6e4)); for (y, w) in [(-1.6, 3.4), (0.0, 3.4), (1.6, 2.2)] { ligne(0.8, y, 0.8 + w, y, 0.6, l.o(0x59606e)); } });
 }

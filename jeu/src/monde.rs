@@ -190,6 +190,10 @@ pub struct Monde {
     pub toit_nu: bool,
     pub degage: Option<(f32, f32, f32)>, recouvre: bool,
     pub effets: Vec<(Effet, f32, f32)>,
+    /// Les traces visibles dans cette scénette, et où en est le nid (0 : pas de nid). Rien ne change sous nos yeux.
+    pub traces: Vec<Trace>, pub couvee: u8,
+    /// Ce qu'on vient de toucher du doigt : quoi, depuis quand, et où.
+    pub touche: Option<(Touche, f32, f32, f32)>,
     pub sauvegarde: Sauvegarde,
     pub phare: Phare,
     programme: VecDeque<Morceau>,
@@ -216,6 +220,7 @@ impl Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
             objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            traces: vec![], couvee: 0, touche: None,
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -353,12 +358,13 @@ impl Monde {
             && s.seulement.map_or(true, |c| self.fait(c))
             && s.radio.map_or(true, |n| n == self.radio && (!self.bricole || s.role == Role::Chute))
             && ![Objet::Bonhomme, Objet::Renne, Objet::Chateau].iter().any(|o| self.objets.contains_key(o) && s.etapes.iter().any(|e| matches!(e, Etape::Montrer(p, ..) if p == o)))
+            && s.humeur.map_or(true, |h| if h > 0 { self.sauvegarde.humeur >= 3 } else { self.sauvegarde.humeur <= -3 })
             && !(s.prudente && self.ambiance.is_some_and(|a| a.prudence))
     }
 
     /// Pioche sans remise : une carte ne revient que lorsque toutes celles possibles sont sorties.
     fn piocher(&mut self, garder: impl Fn(&Scene) -> bool) -> Option<usize> {
-        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && garder(s) && self.possible(s) }).collect();
+        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && s.histoire.is_none() && garder(s) && self.possible(s) }).collect();
         if tous.is_empty() { return None; }
         let mut choix: Vec<usize> = tous.iter().copied().filter(|&i| !self.sauvegarde.vus.contains(&self.scenes[i].nom)).collect();
         if choix.is_empty() {
@@ -405,6 +411,7 @@ impl Monde {
     /// Remet tout à zéro et compose une nouvelle scénette, au hasard ou autour d'une carte.
     fn lever_de_rideau(&mut self, autour: Option<usize>) {
         self.t = 0.0;
+        self.se_souvenir();
         self.alea = self.rng.n(9000) as i32;
         (self.radio, self.bricole, self.rase) = (self.rng.n(5) as u8, false, false);
         self.objets.clear();
@@ -440,7 +447,7 @@ impl Monde {
             None => {
                 let premier = if self.sauvegarde.sketchs == 0 { self.scenes.iter().position(|s| s.nom == "l_arrivee") } else { None };
                 let arrivee = premier.is_some();
-                let debut = premier.or_else(|| self.occupation());
+                let debut = premier.or_else(|| self.episode()).or_else(|| if self.rng.n(33) == 0 { self.piocher(|s| s.rare) } else { None }).or_else(|| self.occupation());
                 self.sauvegarde.sketchs += 1;
                 self.enregistrer();
                 let mut v: Vec<Morceau> = debut.map(Scene).into_iter().collect();
@@ -489,6 +496,13 @@ impl Monde {
         // Une carte jouée d'office (annoncée, ou choisie au menu) sort aussi de sa pioche.
         let nom = &self.scenes[i].nom;
         if !self.sauvegarde.vus.contains(nom) { self.sauvegarde.vus.push(nom.clone()); }
+        // Un épisode joué : le suivant attendra demain, et l'histoire d'après quelques jours.
+        if let Some((h, e)) = self.scenes[i].histoire { if self.sauvegarde.histoire == (h, e) {
+            let suite = self.scenes.iter().any(|s| s.histoire == Some((h, e + 1)));
+            let autre = self.scenes.iter().any(|s| s.histoire == Some((h + 1, 0)));
+            (self.sauvegarde.histoire, self.sauvegarde.des) = if suite { ((h, e + 1), self.temps.num + 1) } else { (if autre { (h + 1, 0) } else { (0, 0) }, self.temps.num + 4) };
+            self.enregistrer();
+        } }
         self.recentes.push(i);
         if self.recentes.len() > 24 { self.recentes.remove(0); }
     }
@@ -542,6 +556,7 @@ impl Monde {
     }
     fn autour(&mut self, i: usize) {
         self.lever_de_rideau(Some(i));
+        if let Some(h) = self.scenes[i].humeur { self.sauvegarde.humeur = 4 * h; }
         if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
         if let Some(c) = self.scenes[i].seulement {
             let a = Air::pour(c);
@@ -588,7 +603,7 @@ impl Monde {
             if !choix.is_empty() { return Some(choix[self.rng.n(choix.len() as u32) as usize]); }
         }
         let r = if self.rng.n(2) == 0 { Role::Travail } else { Role::Vie };
-        self.piocher(|s| s.role == r).or_else(|| self.piocher(|s| matches!(s.role, Role::Vie | Role::Travail)))
+        self.piocher(|s| s.role == r && !s.rare).or_else(|| self.piocher(|s| matches!(s.role, Role::Vie | Role::Travail) && !s.rare))
     }
     /// Un temps de calme : souvent court, parfois très long. On ne peut pas le deviner.
     fn attente(&mut self) -> f32 { let u = self.rng.n(1000) as f32 / 1000.0; 16.0 + 44.0 * u.powf(1.5) }
@@ -615,6 +630,28 @@ impl Monde {
         }
         v
     }
+    /// Entre deux scénettes, les traces s'usent, et la mouette oublie un peu.
+    fn se_souvenir(&mut self) {
+        let s = &mut self.sauvegarde;
+        for t in &mut s.traces { t.1 = t.1.saturating_sub(1); }
+        s.traces.retain(|t| t.1 > 0);
+        self.traces = s.traces.iter().map(|t| t.0).collect();
+        self.couvee = if s.histoire.0 == 1 { s.histoire.1 } else { 0 };
+        if self.rng.n(6) == 0 { self.sauvegarde.humeur -= self.sauvegarde.humeur.signum(); }
+        self.touche = None;
+    }
+    /// L'épisode du jour, s'il y en a un qui attend.
+    fn episode(&mut self) -> Option<usize> {
+        // Une date lointaine vient d'une horloge mal réglée : on ne l'attend pas.
+        if (1..=4).contains(&(self.sauvegarde.des - self.temps.num)) { return None; }
+        let h = self.sauvegarde.histoire;
+        let i = self.scenes.iter().position(|s| s.histoire == Some(h) && self.possible(s));
+        // Une histoire disparue : on repart au début.
+        if i.is_none() && !self.scenes.iter().any(|s| s.histoire == Some(h)) { self.sauvegarde.histoire = (0, 0); }
+        i
+    }
+    /// La mouette est vexée de n points, ou contente si n est négatif.
+    pub fn vexer(&mut self, n: i8) { self.sauvegarde.humeur = (self.sauvegarde.humeur - n).clamp(-5, 5); self.enregistrer(); }
     fn enregistrer(&self) { if self.persistant { self.sauvegarde.ecrire(); } }
     fn casser(&mut self, p: Panne) {
         let penchant = self.penchant();
@@ -690,6 +727,9 @@ impl Monde {
             self.decalage.0 += d; self.temps.heure = (self.temps.heure + d).rem_euclid(24.0);
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
+        if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
+        // Il vient vers nous à grands pas.
+        if self.effet(Effet::Vitre).is_some() { self.heros.chemin += VITESSE * dt; }
         for a in self.objets.values_mut() {
             a.age += dt;
             if a.sous.is_none() && !a.arrive() {
@@ -778,6 +818,8 @@ impl Monde {
             Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
             Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
             Etape::Raser => self.rase = true,
+            Etape::Laisser(t) => { let v = &mut self.sauvegarde.traces; v.retain(|x| x.0 != t); v.push((t, 5)); if v.len() > 3 { v.remove(0); } self.enregistrer(); }
+            Etape::Humeur(n) => { self.vexer(-n); }
             Etape::Piece | Etape::Demonter => { self.radio = if e == Etape::Piece { (self.radio + 1).min(4) } else { 0 }; }
             Etape::Suivre(o, dx, dy) => self.heros.suit = Some((o, dx, dy)),
             Etape::Lacher => self.heros.suit = None,
@@ -902,6 +944,36 @@ mod tests {
         assert!(ordre * 2 < suite.len(), "elle avance encore dans l'ordre : {suite:?}");
         m.forcer("la_radio_repond").unwrap();
         assert_eq!(m.radio, 4);
+    }
+
+    /// Les histoires avancent d'un épisode par jour, dans l'ordre. Les traces s'usent, et la mouette boude ou aide selon son humeur.
+    #[test]
+    fn l_ile_se_souvient() {
+        let mut m = monde(14.0, Meteo::Clair, 5);
+        let (j0, mut jour, mut avant, mut joues, mut rares, mut scenettes) = (m.temps.num, 0, None, vec![], 0, 0);
+        let mut noir = false;
+        while jour < 40 {
+            m.avancer(0.1);
+            assert!(m.sauvegarde.traces.len() <= 3 && m.sauvegarde.humeur.abs() <= 5);
+            let n = m.rideau == Rideau::Noir;
+            // Six scénettes par jour.
+            if n && !noir { scenettes += 1; jour = scenettes / 6; m.temps.num = j0 + jour; }
+            noir = n;
+            if m.courante != avant { avant = m.courante; if let Some(s) = m.scene() { rares += s.rare as u32; if let Some(h) = s.histoire { joues.push((jour, h)); } } }
+        }
+        println!("{joues:?}, {rares} visites rares en {scenettes} scénettes");
+        for w in joues.windows(2) {
+            let ((ja, (ha, ea)), (jb, (hb, eb))) = (w[0], w[1]);
+            assert!(jb > ja, "deux épisodes le même jour");
+            assert!((hb, eb) == (ha, ea + 1) || (eb == 0 && hb != ha), "{:?} puis {:?}", w[0], w[1]);
+        }
+        assert!(joues.len() >= 12, "{}", joues.len());
+        assert!(rares <= 30, "{rares}");
+        m.sauvegarde.traces = vec![(Trace::Epave, 2)];
+        m.se_souvenir(); assert_eq!(m.traces, vec![Trace::Epave]);
+        m.se_souvenir(); assert!(m.traces.is_empty());
+        let peut = |m: &Monde, n: &str| m.scenes.iter().any(|s| s.nom == n && m.possible(s));
+        for (h, boude, aide) in [(-4, true, false), (0, false, false), (4, false, true)] { m.sauvegarde.humeur = h; m.phare.panne = None; assert_eq!(peut(&m, "la_mouette_vexee"), boude, "{h}"); let i = m.scenes.iter().find(|s| s.nom == "la_mouette_frotte").unwrap(); assert_eq!(i.humeur.map(|x| if x > 0 { h >= 3 } else { h <= -3 }), Some(aide)); }
     }
 
     /// Il dort plus souvent la nuit, mais pas tout le temps. Et une panne le réveille.

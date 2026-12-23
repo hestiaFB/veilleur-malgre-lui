@@ -7,11 +7,12 @@ use crate::scenes::*;
 use macroquad::prelude::*;
 
 /// Ce qui se dessine derrière le rocher.
-pub const DERRIERE: [Objet; 11] = [Objet::ChatGeant, Objet::PhareLoin, Objet::Avion, Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
+pub const DERRIERE: [Objet; 13] = [Objet::IleVoisine, Objet::SousMarin, Objet::ChatGeant, Objet::PhareLoin, Objet::Avion, Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
 
 /// Où accrocher la bulle d'un objet.
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
+        Objet::Gardienne => (3.0, -42.0), Objet::Poussin => (2.0, -12.0), Objet::Sirene => (2.0, -30.0), Objet::SousMarin => (10.0, -36.0), Objet::NidAuSol(_) => (2.0, -14.0),
         Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
         Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), Objet::Poste => (-2.0, -8.0), Objet::PetitTentacule => (0.0, -8.0), Objet::GirafeColis => (30.0, -108.0), Objet::Drone => (8.0, -8.0), Objet::Huissier => (3.0, -52.0), Objet::Machino => (3.0, -46.0), Objet::Grue => (-10.0, -40.0), Objet::ChatGeant => (-22.0, -34.0), Objet::TeteTortue => (18.0, -22.0), Objet::Realisateur => (0.0, 0.0), Objet::PhareLoin => (2.0, 134.0), Objet::Montgolfiere => (2.0, -14.0), Objet::TentaculeG | Objet::TentaculeD => (0.0, -8.0), _ => (0.0, -10.0),
     }
@@ -59,8 +60,8 @@ fn crabe(l: &Lumiere, t: f32, marche: bool) {
     for s in [-1.4, 1.4] { ligne(s, -4.4, s, -6.4, 0.5, l.o(0xd05c50)); rond(s, -6.8, 1.0, l.c(0xffffff)); rond(s + 0.2, -6.8, 0.45, l.o(0x2a2436)); }
     courbe(vec2(-1.1, -1.6), vec2(0.0, -0.7), vec2(1.1, -1.6), 0.4, 0.4, l.o(0x74323c));
 }
-fn bouteille(l: &Lumiere) { avec(rot(0.35), || { arrondi(-1.6, -3.0, 3.2, 6.4, 1.1, l.c(0x9ccfa8)); arrondi(-0.8, -5.6, 1.6, 3.2, 0.4, l.c(0x8cc09a)); arrondi(-0.7, -6.6, 1.4, 1.5, 0.3, l.c(0xc89660)); rect(-0.8, -1.9, 1.6, 4.0, l.c(0xfff6e4)); ligne(-1.0, -2.2, -1.0, 2.2, 0.35, alpha(WHITE, 0.6)); }); }
-fn botte(l: &Lumiere) { trace("M-3.500 -6L1.200 -6L1.200 -0.500C2 0.800 5.500 0.500 5.500 3L5.500 4L-3.500 4Z", l.c(0xb07c54)); trace("M-3.500 2.600L5.500 2.600L5.500 4.200L-3.500 4.200Z", l.o(0x5c4040)); arrondi(-3.9, -6.6, 5.6, 1.9, 0.6, l.c(0xd8a878)); for y in [-2.6, -0.8] { ligne(-0.6, y, 1.4, y + 0.3, 0.4, l.c(0xffe6c4)); } }
+pub fn bouteille(l: &Lumiere) { avec(rot(0.35), || { arrondi(-1.6, -3.0, 3.2, 6.4, 1.1, l.c(0x9ccfa8)); arrondi(-0.8, -5.6, 1.6, 3.2, 0.4, l.c(0x8cc09a)); arrondi(-0.7, -6.6, 1.4, 1.5, 0.3, l.c(0xc89660)); rect(-0.8, -1.9, 1.6, 4.0, l.c(0xfff6e4)); ligne(-1.0, -2.2, -1.0, 2.2, 0.35, alpha(WHITE, 0.6)); }); }
+pub fn botte(l: &Lumiere) { trace("M-3.500 -6L1.200 -6L1.200 -0.500C2 0.800 5.500 0.500 5.500 3L5.500 4L-3.500 4Z", l.c(0xb07c54)); trace("M-3.500 2.600L5.500 2.600L5.500 4.200L-3.500 4.200Z", l.o(0x5c4040)); arrondi(-3.9, -6.6, 5.6, 1.9, 0.6, l.c(0xd8a878)); for y in [-2.6, -0.8] { ligne(-0.6, y, 1.4, y + 0.3, 0.4, l.c(0xffe6c4)); } }
 fn poisson(l: &Lumiere) { trace("M-6 0C-3 -4 2.500 -3.600 4.500 -0.500L8 -3.200L7.500 0.300L8 3.400L4.500 1C2.500 3.800 -3 4 -6 0Z", l.c(0x7fb0d4)); trace("M-5.800 0.300C-3 4 2.500 3.800 4.500 1C1 1.800 -3 1.600 -5.800 0.300Z", l.c(0xe8f2f4)); trace("M-1 -2.900C0.500 -5 2.500 -4.500 3 -2.200Z", l.o(0x6a98c0)); rond(-3.4, -0.8, 0.9, l.c(0xffffff)); rond(-3.5, -0.8, 0.45, l.o(0x2a2436)); courbe(vec2(-1.6, -1.8), vec2(-0.6, 0.0), vec2(-1.6, 1.6), 0.4, 0.4, l.o(0x5a88b0)); }
 
 /// La mouette de l'île : posée, elle observe le gardien, et se moque de lui.
@@ -72,7 +73,10 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let vol = a.x != a.tx || a.y != a.ty || !posee;
     if vol { avec(en(a.x, a.y) * ech(if a.gauche { -1.0 } else { 1.0 }, 1.0), || { goeland(l, t); if m.echarpe { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(4.0 - k * 11.0, -0.6 - k * 1.5 + (t * 9.0 - k * 5.0).sin() * k * 1.3), 2.0) }).collect(); ruban(&v, l.c(0xd8584c)); rond(4.2, -0.6, 1.5, l.c(0xfff3de)); } }); return; }
     let rire = m.moquerie();
-    let f = if m.heros.x < a.x { -1.0 } else { 1.0 };
+    let boude = crate::memoire::elle_boude(m);
+    let f = if (m.heros.x < a.x) != boude { -1.0 } else { 1.0 };
+    let rire = rire && !boude;
+    crate::memoire::humeur(m, l, a.x, a.y);
     let s = if rire { (t * 22.0).sin() } else { (t * 1.6).sin() * 0.3 };
     avec(en(a.x, a.y + 3.4) * ech(f, 1.0 + s * if rire { 0.06 } else { 0.02 }), || {
         for x in [-0.8, 1.0] { ligne(x, -2.0, x, 0.0, 0.5, l.c(0xf7a03c)); ligne(x - 0.6, 0.0, x + 1.2, 0.0, 0.6, l.c(0xf7a03c)); }
@@ -89,6 +93,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
         });
         if m.temps.est(Fete::SaintValentin) { avec(en(4.4, -7.2), || { trace("M0 0L-2.800 -1.900L-2.800 1.900Z", l.c(0xe85a68)); trace("M0 0L2.800 -1.900L2.800 1.900Z", l.c(0xe85a68)); rond(0.0, 0.0, 0.9, l.o(0xc8485c)); }); }
         if m.temps.est(Fete::PremierAvril) { avec(en(-3.4, -5.4) * rot(0.5), || crate::annee::poisson_papier(l, 3.0, 2)); }
+        if m.traces.contains(&Trace::Medaille) { avec(en(4.2, -1.8 + (t * 2.0).sin() * 0.2) * ech(0.62, 0.62), || crate::fins::medaille(l)); }
         if m.echarpe {
             // Un tour de cou, et un pan qui se balance devant.
             let b = (t * 2.3).sin();
@@ -466,6 +471,9 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::NuageLui => nuage_lui(m, l, a),
         Objet::Avion | Objet::GirafeColis | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) | Objet::Affaires => crate::ennuis::objet(m, l, o, a),
         Objet::Bouchon | Objet::CaisseFusees | Objet::TeteTortue | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::ChatGeant | Objet::Medaille => crate::fins::objet(m, l, o, a),
+        Objet::Gardienne | Objet::NidAuSol(_) | Objet::Poussin | Objet::Chiffon => crate::memoire::objet(m, l, o, a),
+        Objet::Sirene | Objet::SousMarin => crate::rares::objet(m, l, o, a),
+        Objet::IleVoisine => {}
         Objet::Luge | Objet::RougeGorge => crate::hiver::objet(m, l, o, a),
         Objet::Hamac | Objet::Chevalet | Objet::Tableau | Objet::Miroir | Objet::Chateau | Objet::PetitTentacule | Objet::Gateau | Objet::Poste | Objet::PosteVole | Objet::Talkie | Objet::Fil | Objet::Vis => crate::vie::objet(m, l, o, a),
         Objet::OeufPaques(_) | Objet::Seau | Objet::TableDeux | Objet::Traineau | Objet::Renne | Objet::Feuilles | Objet::Chaise | Objet::Boule | Objet::Pendule => crate::annee::objet(m, l, o, a),

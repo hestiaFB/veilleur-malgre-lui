@@ -126,8 +126,11 @@ fn nid(m: &Monde, l: &Lumiere, a: &Acteur) {
 
 /// Le bernard-l'ermite, et la maison du moment : rien, le seau, la casserole, la coiffure du gardien.
 fn bernard(m: &Monde, l: &Lumiere, a: &Acteur, n: u8) {
-    let t = m.t; let f = if a.gauche { -1.0 } else { 1.0 }; let v = if a.arrive() { 0.0 } else { (t * 15.0).sin() };
-    avec(en(a.x, a.y + 1.0) * ech(f * 1.2, 1.2), || {
+    bernard_en(m, l, a.x, a.y, a.gauche, !a.arrive(), n);
+}
+pub fn bernard_en(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: bool, n: u8) {
+    let t = m.t; let f = if gauche { -1.0 } else { 1.0 }; let v = if marche { (t * 15.0).sin() } else { 0.0 };
+    avec(en(x, y + 1.0) * ech(f * 1.2, 1.2), || {
         ovale(-1.0, 0.0, 8.0, 1.2, alpha(l.o(0x4c5040), 0.35));
         if n == 0 { ruban(&[(vec2(0.0, -3.0), 4.6), (vec2(-3.6, -3.4), 4.0), (vec2(-6.4, -5.0), 3.0), (vec2(-7.0, -7.6), 2.0), (vec2(-5.4, -8.6), 1.0)], l.c(0xf8c4b4)); }
         let tangue = rot(v * 0.05 - 0.12);

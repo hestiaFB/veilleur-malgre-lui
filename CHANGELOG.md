@@ -52,6 +52,15 @@
 - **Les quatre saisons se voient** : un pin en fleurs au printemps, un parasol en été, un pin roux et des feuilles mortes en automne. L'hiver, l'île se couvre de givre, le phare porte une écharpe et le gardien un bonnet à pompon, un rouge-gorge s'installe sur la maison. Chaque saison a ses saynètes : le rhume des foins, la glace qui tombe, le tas de feuilles, et pour l'hiver la luge, le rouge-gorge, le feu un peu trop près et une aurore.
 - **Au loin, on passe selon la saison**, au hasard : une cane et ses petits, une montgolfière, des lucioles, des oies sauvages, un phoque sur son glaçon.
 - **Il se fabrique une radio**, sur un petit établi, au bout de l'île. Selon les fois, on le trouve au tout début, avec une pièce en trop ou presque au bout : c'est au hasard, comme ses autres moments. Quand elle marche, il appelle au secours. La mouette répond, une pizza arrive, une soucoupe s'intéresse, un paquebot passe sans s'arrêter… et la radio est à refaire.
+- **L'île se souvient.** Ce qu'une catastrophe ou un visiteur a laissé reste là pendant quelques scénettes : l'épave du cargo, la girafe sur son îlot, la fusée dans le pin, les étiquettes de l'huissier, la médaille au cou de la mouette… puis l'île se remet.
+- **Deux histoires à suivre**, un épisode par jour au plus :
+  - la correspondance : la gardienne d'un phare voisin répond à sa lettre, puis vient le voir ;
+  - l'œuf : la mouette pond au milieu de l'île, il couve à sa place, et le petit finit par s'envoler.
+- **La mouette a son humeur.** Embêtée, elle boude sous un petit nuage et salit la lampe. Contente, elle nettoie les vitres ou change l'ampoule elle-même.
+- **Il essuie l'écran.** De temps en temps, il nous remarque, vient tout près, souffle sur la vitre et la nettoie avec sa manche.
+- **Des visites très rares**, chacune environ une fois sur cent : une sirène, un sous-marin, et une île qui ressemble beaucoup à la sienne.
+- **L'île répond au doigt.** Touchez le feu, le pin, la tente, la maison, le soleil ou la lune.
+- **Toute l'année, au loin** : un banc de poissons, un phoque, un avion et un ballon perdu.
 - **Dix moments de sa vie** : il fait un discours, joue à cache-cache avec un crabe, peint la mouette, se bat avec un hamac, reçoit une lettre dans une bouteille, se rate la moustache, construit un phare de sable qui tient mieux que le vrai, montre une constellation qui s'en va, trempe ses pieds au mauvais endroit et fête son anniversaire.
 - **Ses journées ont un rythme** : le café plutôt le matin, la sieste l'après-midi, le journal le soir, et il dort plus souvent la nuit. Parfois, il se lève sans se réveiller. Une panne, elle, le réveille toujours.
 - Une bulle ne cache plus sa tête quand un visiteur parle à côté de lui.

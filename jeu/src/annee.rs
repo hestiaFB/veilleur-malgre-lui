@@ -218,6 +218,8 @@ pub fn passage(m: &Monde, l: &Lumiere, v: &Vue) {
     let n = (m.t / TOUR) as i32; let q = (m.t - n as f32 * TOUR - 12.0) / 42.0;
     if !(0.0..1.0).contains(&q) || hasard(n * 13 + m.alea) < 0.25 || !sec(m) || crate::effets::vidange(m) > 0.0 { return; }
     let x = v.x1 + 40.0 - q * (v.x1 - v.x0 + 80.0); let t = m.t;
+    // Une fois sur deux, quelque chose qu'on voit toute l'année.
+    if hasard(n * 17 + m.alea + 5) < 0.5 { crate::rares::au_loin(m, l, v, (hasard(n * 23 + m.alea + 9) * 4.0) as i32, x); return; }
     match (m.temps.saison(), l.nuit < 0.5) {
         // Une cane et ses petits.
         (Saison::Printemps, _) => for i in 0..5 {

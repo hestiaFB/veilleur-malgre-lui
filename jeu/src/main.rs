@@ -10,9 +10,11 @@ mod fins;
 mod heros;
 mod hiver;
 mod lumiere;
+mod memoire;
 mod monde;
 mod pinceau;
 mod plateforme;
+mod rares;
 mod sauvegarde;
 mod scenes;
 mod temps;
@@ -38,6 +40,7 @@ const AIDE: &str = "Veilleur malgré lui
   --meteo clair|nuages|pluie
   --lieu 48.85,2.35   le lieu, pour le lever et le coucher du soleil (latitude,longitude)
   --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, chaleur, gel, duree
+  --traces Epave,Girafe   ce que l'île a gardé ; --humeur 4, --nid 2 : la mouette et son nid ; --doigt 196,195 : touche l'île
   --recommencer       oublie ce qui a été vu, et reprend à l'arrivée du gardien
   --capture F.png --apres S   enregistre une image après S secondes simulées
   --capture F.png --pas S     enregistre une image toutes les S secondes, jusqu'à la fin de la carte
@@ -50,6 +53,7 @@ struct Options {
     veille: bool, plein: bool, recommencer: bool,
     scene: Option<String>, reglages: Reglages,
     ambiance: Option<air::Ambiance>,
+    traces: Vec<scenes::Trace>, humeur: i8, nid: u8, doigt: Option<(f32, f32)>,
     capture: Option<String>, apres: f32, pas: Option<f32>, taille: (i32, i32),
 }
 
@@ -72,6 +76,10 @@ fn options(mut a: impl Iterator<Item = String>) -> Result<Options, String> {
             "--meteo" => { let s = v()?; o.reglages.meteo = Some(match s.as_str() { "clair" => Meteo::Clair, "nuages" => Meteo::Nuages, "pluie" => Meteo::Pluie, _ => return Err(faux(&s)) }); }
             "--lieu" => { let s = v()?; o.reglages.lieu = Some(s.split_once(',').and_then(|(a, b)| Some((a.trim().parse().ok()?, b.trim().parse().ok()?))).filter(|(a, b)| (-90.0..=90.0).contains(a) && (-180.0..=180.0).contains(b)).ok_or(faux(&s))?); }
             "--ambiance" => o.ambiance = Some(air::Ambiance::lire(&v()?)),
+            "--traces" => { let s = v()?; o.traces = ron::from_str(&format!("[{s}]")).map_err(|_| faux(&s))?; }
+            "--humeur" => { let s = v()?; o.humeur = s.parse().map_err(|_| faux(&s))?; }
+            "--nid" => { let s = v()?; o.nid = s.parse().map_err(|_| faux(&s))?; }
+            "--doigt" => { let s = v()?; o.doigt = Some(s.split_once(',').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).ok_or(faux(&s))?); }
             "--taille" => { let s = v()?; o.taille = s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).filter(|(a, b)| (100..8000).contains(a) && (100..8000).contains(b)).ok_or(faux(&s))?; }
             "--pas" => { let s = v()?; o.pas = Some(s.parse().ok().filter(|p| *p > 0.0).ok_or(faux(&s))?); }
             "--capture" => o.capture = Some(v()?),
@@ -125,6 +133,9 @@ async fn jeu(o: Options) {
     actualiser(&mut m, &o.reglages);
     m.persistant = !essai;
     if let Some(n) = &o.scene { if let Err(e) = m.forcer(n) { eprintln!("{e}"); if !cfg!(target_arch = "wasm32") { std::process::exit(2); } } }
+    if !o.traces.is_empty() { m.traces = o.traces.clone(); }
+    if o.humeur != 0 { m.sauvegarde.humeur = o.humeur; }
+    if o.nid != 0 { m.couvee = o.nid; }
     let atelier = dessin::Atelier::new();
     let peindre = |m: &Monde| {
         let v = dessin::cadrer(screen_width(), screen_height());
@@ -141,7 +152,7 @@ async fn jeu(o: Options) {
         let base = f.trim_end_matches(".png").to_string();
         let nom = m.scene().map(|s| s.nom.clone());
         next_frame().await;
-        if o.pas.is_none() { for _ in 0..(o.apres * 30.0) as u32 { m.avancer(1.0 / 30.0); } }
+        if o.pas.is_none() { for i in 0..(o.apres * 30.0) as u32 { if i == 30 { if let Some((x, y)) = o.doigt { m.touche = rares::sous_le_doigt(&m, x, y).map(|q| (q, 0.0, x, y)); } } m.avancer(1.0 / 30.0); } }
         for n in 0.. {
             peindre(&m);
             // Force l'envoi du dessin avant de relire l'écran.
@@ -193,7 +204,12 @@ async fn jeu(o: Options) {
             if !cfg!(target_arch = "wasm32") { for (t, n) in TOUCHES.iter().zip(&evenements) { if is_key_pressed(*t) { m.montrer(n); actualiser(&mut m, &o.reglages); } } }
             if clic {
                 let k = (v.x1 - v.x0) / screen_width();
-                if let Some(n) = dessin::cible(&m, v.x0 + p.0 * k, v.y0 + p.1 * k) { m.jouer(n); }
+                let (x, y) = (v.x0 + p.0 * k, v.y0 + p.1 * k);
+                match dessin::cible(&m, x, y) {
+                    // À force de se faire chasser, la mouette se vexe.
+                    Some(n) => if m.jouer(n) && n == "moquerie" { m.vexer(1); },
+                    None => if m.touche.is_none() { m.touche = rares::sous_le_doigt(&m, x, y).map(|q| (q, 0.0, x, y)); },
+                }
             }
         }
         // 60 images par seconde au plus, et le ventilateur reste calme.
