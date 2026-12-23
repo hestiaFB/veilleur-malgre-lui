@@ -66,6 +66,7 @@ Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
 | `shape` | `wide`, `screen`, `photo`, `square` | `screen` |
 | `quality` | `smooth` (60 images par seconde), `balanced` (30), `light` (20, pour une tablette modeste) | `balanced` |
 | `infos` | `true` : l'heure, le bulletin du jour et le temps du moment, écrits en haut de la scène | `false` |
+| `glass_effect` | `true` : verre dépoli dans le cadre « En ce moment ». Le flou demande beaucoup de ressources : à éviter sur un appareil lent | `false` |
 
 Le bulletin vient de Hestia Weather. La mini et la maxi du jour demandent sa version 4.6. Dans une petite carte, seuls l'heure et le temps du moment s'affichent.
 
