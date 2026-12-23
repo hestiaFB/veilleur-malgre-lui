@@ -67,7 +67,7 @@ pub fn lune(m: &Monde, l: &Lumiere, x: f32, y: f32, vu: f32) {
 }
 
 /// Un nuage. Chaque touffe a un bord légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
-fn nuage(x: f32, y: f32, e: f32, g: i32, haut: Color, bas: Color, fond: Color, a: f32) {
+pub fn nuage(x: f32, y: f32, e: f32, g: i32, haut: Color, bas: Color, fond: Color, a: f32) {
     // Deux touffes, coupées droit à la base : celle du fond plus sombre, celle de devant plus claire.
     let boule = |cx: f32, cy: f32, r: f32, y0: f32, c0: Color, c1: Color| {
         for (d, k) in [(0.45, 0.22), (0.3, 0.3), (0.15, 0.45), (0.0, 1.0)] { rond(cx, cy, r + d, P::V(y0, alpha(c0, k * a), y, alpha(c1, k * a))); }
@@ -652,6 +652,45 @@ fn guirlande(m: &Monde, l: &Lumiere) {
         if l.nuit > 0.2 { lueur(q.x, q.y, 6.5, 6.5, c, 0.6 * on * l.nuit); }
         ovale(q.x, q.y, 1.0, 1.3, mix(l.c(0x908080), c, on));
     }
+}
+
+/// Le Nouvel An : des lampions du pin jusqu'au phare, et l'année accrochée au milieu.
+pub fn lampions(m: &Monde, l: &Lumiere) {
+    if !m.temps.fete() || m.phare.panne.is_some_and(|p| matches!(p, Panne::Casse | Panne::Ecroule | Panne::Explose) || p.tombe()) || m.phare.angle.abs() > 0.02 || m.effet(Effet::Depart).is_some() || m.effet(Effet::Decollage).is_some() { return; }
+    let (a, b) = (vec2(152.0, 158.0), vec2(294.0, 138.0));
+    let p = |k: f32| a.lerp(b, k) + vec2((m.t * 0.9 + k * 3.0).sin() * 0.8 * (k * 3.1416).sin(), 24.0 * (k * 3.1416).sin());
+    ruban(&(0..=30).map(|i| (p(i as f32 / 30.0), 0.5)).collect::<Vec<_>>(), l.o(0x4c4458));
+    for i in 1..14 {
+        if (6..=8).contains(&i) { continue; }
+        let q = p(i as f32 / 14.0); let c = [0xff7a68, 0xffd45c, 0x7cd8a0, 0x7cb8ff, 0xe898f0][i % 5]; let on = 0.75 + 0.25 * (m.t * 1.4 + i as f32 * 1.7).sin();
+        if l.nuit > 0.2 { lueur(q.x, q.y + 3.4, 12.0, 12.0, hex(c), 0.55 * on * l.nuit); }
+        ovale(q.x, q.y + 3.4, 2.7, 3.1, mix(l.c(c), hex(c), 0.7 * l.nuit)); rect(q.x - 1.2, q.y, 2.4, 0.9, l.o(0x4c4458)); rect(q.x - 1.2, q.y + 5.9, 2.4, 0.8, l.o(0x4c4458));
+    }
+    let q = p(0.5); avec(en(q.x, q.y + 1.0) * rot(-0.1 + (m.t * 0.9).sin() * 0.02), || {
+        arrondi(-15.0, 0.0, 30.0, 11.0, 1.4, l.c(0xc88c58)); arrondi(-14.0, 1.0, 28.0, 9.0, 1.0, l.c(0x3f6a5c));
+        chiffres(m.temps.annee(), 0.0, 5.5, 5.0, |p, e| rond(p.x, p.y, e * 0.5, mix(l.c(0xffe9a0), hex(0xffe9a0), 0.7)));
+    });
+}
+/// Un nombre en points de lumière, centré en (x, y). `h` est la hauteur d'un chiffre.
+pub fn chiffres(n: i32, x: f32, y: f32, h: f32, point: impl Fn(Vec2, f32)) {
+    // Sept segments : haut, haut droit, bas droit, bas, bas gauche, haut gauche, milieu.
+    const S: [u8; 10] = [0b0111111, 0b0000110, 0b1011011, 0b1001111, 0b1100110, 0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111];
+    let d: Vec<usize> = n.to_string().bytes().map(|b| (b - b'0') as usize).collect();
+    let (w, pas) = (h * 0.56, h * 0.98);
+    for (i, c) in d.iter().enumerate() {
+        let o = vec2(x + (i as f32 - (d.len() as f32 - 1.0) / 2.0) * pas, y);
+        let (g, r, t, b) = (-w / 2.0, w / 2.0, -h / 2.0, h / 2.0);
+        let s = [(vec2(g, t), vec2(r, t)), (vec2(r, t), vec2(r, 0.0)), (vec2(r, 0.0), vec2(r, b)), (vec2(g, b), vec2(r, b)), (vec2(g, 0.0), vec2(g, b)), (vec2(g, t), vec2(g, 0.0)), (vec2(g, 0.0), vec2(r, 0.0))];
+        for (j, (a, b)) in s.into_iter().enumerate() { if S[*c] >> j & 1 == 1 { for k in 0..=4 { point(o + a.lerp(b, k as f32 / 4.0), h * 0.16); } } }
+    }
+}
+/// Le givre : l'herbe pâlit et brille, un peu quand il gèle, beaucoup quand il patine.
+pub fn verglas(m: &Monde, l: &Lumiere) {
+    let k = (m.air.gel * 0.35).max(if m.effet(Effet::Verglas).is_some() { 1.0 } else { 0.0 });
+    if k < 0.02 { return; }
+    ruban(&(0..=46).map(|i| { let x = 128.0 + i as f32 * 4.9; (vec2(x, sol(x) + 1.4), 4.6 * (i as f32 / 46.0 * 3.1416).sin().sqrt().max(0.1)) }).collect::<Vec<_>>(), alpha(l.c(0xc8ecfa), 0.8 * k));
+    for i in 0..12 { let x = 140.0 + hasard(i * 3 + 7) * 200.0; let w = 5.0 + hasard(i + 60) * 12.0; ligne(x, sol(x) + 0.6 + hasard(i) * 1.6, x + w, sol(x) + 0.6 + hasard(i) * 1.6, 0.6, alpha(l.c(0xffffff), 0.8 * k)); }
+    for i in 0..7 { let s = (m.t * 1.3 + i as f32 * 2.3).sin(); if s > 0.4 { let x = 136.0 + hasard(i * 5 + 1) * 210.0; eclat(x, sol(x) + hasard(i) * 2.0, 2.6 * s, alpha(l.c(0xffffff), k.max(0.6))); } }
 }
 
 /// La maisonnette du gardien.

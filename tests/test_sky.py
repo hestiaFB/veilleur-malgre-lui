@@ -61,6 +61,9 @@ class Air(unittest.TestCase):
     def test_the_heat_is_a_step(self):
         self.assertEqual([sky.air("sunny", temperature=t)["chaleur"] for t in (None, -5, 29.9, 30, 41)], [0, 0, 0, 1, 1])
 
+    def test_the_frost_is_a_step_too(self):
+        self.assertEqual([sky.air("sunny", temperature=t)["gel"] for t in (None, -5, 0, .1, 41)], [0, 1, 1, 0, 0])
+
 
 class Sky(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -103,6 +106,9 @@ class Sky(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(hot(), 0)
         weather.station_trust = lambda entry_id: {"temperature": {"now": "station"}}
         self.assertEqual(hot(), 1)
+        self.hass.states.async_set("sensor.dehors", "14", {"unit_of_measurement": "°F"})
+        weather.station_trust = lambda entry_id: None
+        self.assertEqual((hot(), sky.read(self.hass, {})["air"]["gel"]), (0, 1))
         self.hass.states.async_set("sensor.dehors", "unavailable")
         self.assertEqual(hot(), 0)
         weather.said["hourly"] = [{"time": (dt_util.utcnow() - timedelta(minutes=5)).isoformat(), "temperature": 33}]

@@ -13,7 +13,7 @@ pub const DERRIERE: [Objet; 8] = [Objet::PhareNeuf, Objet::Croisiere, Objet::Nav
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
         Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
-        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), _ => (0.0, -10.0),
+        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), _ => (0.0, -10.0),
     }
 }
 
@@ -79,6 +79,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
         trace("M-8.400 -4.200C-6 -7.600 -2 -8.200 1.600 -6.800C0.600 -4 -3 -2.800 -8.400 -4.200Z", l.o(0xc4ccd8)); trait_(vec2(-8.2, -4.2), vec2(-6.0, -4.6), 0.9, l.o(0x4c5468));
         // La tête bascule en arrière quand elle rit.
         avec(en(3.0, -8.4) * rot(if rire { -0.5 + s * 0.08 } else { (t * 0.7).sin() * 0.12 }), || {
+            if m.temps.fete() { trace("M-1.800 -4.600L1 -11L3 -4.800Z", l.c(0xff8a78)); rond(0.5, -6.0, 0.5, l.c(0xffe48a)); rond(1.4, -8.0, 0.5, l.c(0xffe48a)); rond(1.0, -11.0, 1.0, l.c(0xffdc70)); }
             rond(0.6, -2.4, 3.1, l.c(0xffffff)); trait_(vec2(0.0, 0.4), vec2(0.5, -1.6), 4.0, l.c(0xffffff));
             if rire { let o = 0.35 + 0.2 * s; avec(en(3.2, -2.2) * rot(-o), || trace("M-0.400 -0.900L5.400 -0.200L-0.400 0.700Z", l.c(0xf7a03c))); avec(en(3.2, -1.8) * rot(o), || trace("M-0.400 -0.500L4.800 0.300L-0.400 0.900Z", l.o(0xe88830))); ruban(&[(vec2(0.6, -3.8), 0.5), (vec2(1.7, -3.0), 0.5), (vec2(0.6, -2.4), 0.5)], l.o(0x2a2436)); }
             else { trace("M3.200 -3L8.600 -1.700L8.200 -0.800L3.200 -0.900Z", l.c(0xf7a03c)); rond(7.0, -1.2, 0.4, l.c(0xe8604c)); if (t * 0.37).fract() > 0.04 { rond(1.7, -3.0, 0.65, l.o(0x2a2436)); rond(1.9, -3.2, 0.2, WHITE); ligne(0.8, -4.0, 2.6, -3.6, 0.4, l.o(0x6a7080)); } else { ligne(1.1, -3.0, 2.3, -3.0, 0.4, l.o(0x2a2436)); } }
@@ -150,6 +151,21 @@ pub fn charge(m: &Monde, l: &Lumiere, c: Charge) {
         Charge::Lanterne => { lueur(0.0, 3.4, 40.0, 34.0, hex(0xffd070), 0.75); courbe(vec2(-1.8, 1.0), vec2(0.0, -2.6), vec2(1.8, 1.0), 0.5, 0.5, l.o(0x59606e)); arrondi(-2.0, 0.6, 4.0, 6.0, 0.8, hex(0xfff0b0)); arrondi(-2.6, 0.0, 5.2, 1.3, 0.4, l.o(0x59606e)); arrondi(-2.6, 6.0, 5.2, 1.3, 0.4, l.o(0x59606e)); }
         Charge::Damier => avec(en(1.0, 8.0), || damier(l)),
     }
+}
+/// Un nuage qui lui ressemble : la casquette, la moustache, et le caractère.
+fn nuage_lui(m: &Monde, l: &Lumiere, a: &Acteur) {
+    let pleut = m.effet(Effet::Averse);
+    let k = pleut.map_or(0.0, |t| lisse(t / 0.5)); let (x, y) = (a.x, a.y + (m.t * 0.9).sin() * 1.2);
+    let c = |a: Color, b: u32| mix(a, l.o(b), 0.75 * k);
+    if pleut.is_some() { for i in 0..34 { let q = (m.t * 1.7 + hasard(i)).fract(); let px = x - 21.0 + hasard(i + 40) * 44.0; ligne(px, y + 2.0 + q * (196.0 - y), px - 0.8, y + 8.0 + q * (196.0 - y), 0.7, alpha(mix(l.c(0x8cc4ec), WHITE, 0.3), 0.8)); } }
+    nuage(x, y, 40.0, 77, c(mix(l.nuage[0], WHITE, 0.35), 0x8a8ca4), c(l.nuage[1], 0x6c6e88), l.ciel[2], 1.0);
+    avec(en(x - 4.0, y - 13.5) * ech(2.5, 2.5), || {
+        avec(en(-0.6, 0.4) * rot(-0.06), || crate::heros::casquette(l));
+        let n = l.o(0x2a3450); if pleut.is_some() { for ex in [0.4, 4.4] { ovale(ex, 0.1, 1.5, 1.6, l.c(0xf4f4fa)); } }
+        for ex in [0.4, 4.4] { if pleut.is_none() && (m.t * 0.3).fract() < 0.05 { ligne(ex - 0.9, 0.0, ex + 0.9, 0.0, 0.5, n); } else { ovale(ex, 0.0, 0.8, 1.0, n); } }
+        for (ex, s) in [(0.4, 1.0), (4.4, -1.0)] { let i = 0.7 * (0.35 + k); ligne(ex - 1.4, -1.9 - i * s, ex + 1.4, -1.9 + i * s, 0.8, l.c(0x8a6656)); }
+        avec(en(-0.4, 1.0), || trace("M-1.700 4.500C-0.600 1.200 1.600 0.800 2.900 1.600C4.200 0.800 6.400 1.200 7.300 4.300C5.600 4.200 4 3.500 2.900 2.700C2 3.600 0 4.500 -1.700 4.500Z", l.c(0x9a7666)));
+    });
 }
 fn meteore(m: &Monde, l: &Lumiere, a: &Acteur) {
     let d = vec2(a.tx - a.x, a.ty - a.y).normalize_or_zero();
@@ -435,6 +451,10 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     let ici = en(a.x, y);
     match o {
         Objet::Damier => avec(en(a.x, a.y), || damier(l)), Objet::Linge => avec(en(a.x, a.y), || linge(m, l)), Objet::Buche => avec(en(a.x, a.y), || buche(l)), Objet::Crepe => avec(en(a.x, a.y) * rot(m.t * 8.0), || { ovale(0.0, 0.0, 5.0, 1.6, l.c(0xf4cc78)); ovale(-0.8, -0.3, 2.6, 0.7, l.c(0xd89a4c)); }),
+        Objet::Grelon => avec(en(a.x, a.y) * rot(a.y * 0.05), || { rond(0.0, 0.0, 9.0, P::V(-9.0, l.c(0xffffff), 9.0, l.o(0xa8d0e8))); for (x, y, r) in [(-3.0, -3.4, 2.8), (3.6, 1.0, 2.2), (-2.0, 4.0, 1.8)] { rond(x, y, r, alpha(l.c(0xd4ecf8), 0.9)); } ovale(-4.0, -5.0, 1.8, 1.0, l.c(0xffffff)); }),
+        Objet::Piece => avec(en(a.x, a.y) * ech((t * 4.0).cos().abs().max(0.25), 1.0), || { rond(0.0, 0.0, 3.8, l.o(0xd89a2c)); rond(-0.3, -0.2, 3.2, l.c(0xffd23c)); rect(-0.6, -1.8, 1.2, 3.6, l.o(0xd89a2c)); eclat(1.6, -2.0, 2.6 + (t * 5.0).sin(), WHITE); }),
+        Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }
+        Objet::NuageLui => nuage_lui(m, l, a),
         Objet::Meteore => meteore(m, l, a), Objet::Casserole => avec(en(a.x, a.y) * rot(m.t * 9.0), || casserole(l)), Objet::PhareNeuf => phare_neuf(m, l, a),
         Objet::Toit => avec(en(a.x, a.y) * rot((m.t * 2.6).sin() * 0.12) * en(0.0, 22.0), || crate::decor::dome(l, m.phare.toit_perdu)),
         // Plus elle s'approche de l'île neuve, au loin, plus elle est petite.

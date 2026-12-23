@@ -164,6 +164,10 @@ pub struct Monde {
     perchee: bool,
     /// La mouette porte l'écharpe qu'il lui a tricotée.
     pub echarpe: bool,
+    /// Il a plu il y a peu : 1 pendant l'averse, puis cela sèche en vingt minutes.
+    mouille: f32,
+    /// Le jour de l'année qu'apporte une saynète de fête choisie au menu.
+    pub date_forcee: Option<(u32, u32)>,
     /// Heure imposée le temps d'une saynète de nuit choisie au menu en plein jour.
     pub heure_forcee: Option<f32>,
     /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
@@ -200,7 +204,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -231,11 +235,6 @@ impl Monde {
     /// La mouette rit quand il lui arrive malheur.
     pub fn moquerie(&self) -> bool { matches!(self.attitude(), Pose::Plante | Pose::Sonne | Pose::Poing | Pose::Colere | Pose::Trepigne | Pose::JetteCap | Pose::Facepalm | Pose::Carbonise | Pose::Electrise | Pose::Trempe) }
     /// Ce que le héros exprime vraiment : quand il est debout sans rien faire, la bulle prend le dessus.
-    /// Depuis quand il tient cette attitude, et laquelle il quitte.
-    fn suivre_attitude(&mut self, dt: f32) {
-        let p = self.attitude();
-        if p != self.attitude_prec { self.heros.avant = self.attitude_prec; self.attitude_prec = p; self.depuis = 0.0; } else { self.depuis += dt; }
-    }
     pub fn attitude(&self) -> Pose {
         if self.heros.pose != Pose::Debout { return self.heros.pose; }
         match self.bulle {
@@ -246,11 +245,15 @@ impl Monde {
             _ => Pose::Debout,
         }
     }
+    /// Depuis quand il tient cette attitude, et laquelle il quitte.
+    fn suivre_attitude(&mut self, dt: f32) {
+        let p = self.attitude();
+        if p != self.attitude_prec { self.heros.avant = self.attitude_prec; self.attitude_prec = p; self.depuis = 0.0; } else { self.depuis += dt; }
+    }
     /// Le temps à rejoindre : celui de la scénette, le vrai si on le connaît, ou la tempête d'une carte.
     fn air_voulu(&self) -> Air {
-        if let Some((a, _)) = self.temps_force { return a; }
-        let a = self.ambiance.map_or_else(|| Air::de(self.meteo), |a| a.air);
-        if self.effet(Effet::Tempete).is_some() { return Air { orage: a.orage, neige: a.neige, ..air::TEMPETE }; }
+        let a = self.temps_force.map(|f| f.0).unwrap_or_else(|| self.ambiance.map_or_else(|| Air::de(self.meteo), |a| a.air));
+        if self.effet(Effet::Tempete).is_some() { return Air { orage: a.orage, neige: a.neige, gel: a.gel, ..air::TEMPETE }; }
         if self.effet(Effet::Eclaircie).is_some() { return Air { pluie: 0.0, grele: 0.0, orage: 0.0, ..a }; }
         a
     }
@@ -267,7 +270,10 @@ impl Monde {
         if c == Ciel::NeigeAuSol { return self.neige_au_sol() > 0.6; }
         let Some(a) = &self.ambiance else { return false };
         match c { Ciel::Orage => a.air.orage > 0.3, Ciel::Vent => a.air.vent > 0.5, Ciel::Neige => a.air.neige > 0.1, Ciel::Brume => a.air.brume > 0.4,
-            Ciel::PluieEtVent => a.air.pluie > 0.2 && a.air.vent > 0.35, Ciel::Chaud => a.air.chaleur > 0.5, Ciel::NeigeAuSol => unreachable!() }
+            Ciel::PluieEtVent => a.air.pluie > 0.2 && a.air.vent > 0.35, Ciel::Chaud => a.air.chaleur > 0.5, Ciel::NeigeAuSol => unreachable!(),
+            Ciel::Pluie => a.air.pluie > 0.2, Ciel::Grele => a.air.grele > 0.3, Ciel::Gel => a.air.gel > 0.5,
+            Ciel::Beau => a.air.gris() < 0.1 && a.air.nuages < 0.35 && a.air.chaleur < 0.5, Ciel::Couvert => a.air.nuages > 0.6 && a.air.pluie + a.air.neige + a.air.grele + a.air.brume + a.air.orage < 0.05,
+            Ciel::Eclaircie => self.mouille > 0.2 && a.air.nuages < 0.75 && a.air.pluie + a.air.neige + a.air.grele + a.air.brume + a.air.orage < 0.05 }
     }
     fn poids(&self, i: usize) -> u32 { let s = &self.scenes[i]; s.poids * if s.aime.is_some_and(|c| self.fait(c)) { 4 } else { 1 } }
     /// Depuis combien de temps la bulle est affichée.
@@ -386,7 +392,7 @@ impl Monde {
         self.ploufs.clear();
         self.phare = Phare::neuf();
         self.casses.clear();
-        self.heure_forcee = None;
+        (self.heure_forcee, self.date_forcee) = (None, None);
         (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
         if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
         (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
@@ -522,6 +528,8 @@ impl Monde {
             (self.meteo, self.air) = (a.meteo(), a);
             if a.neige > 0.0 { self.blanc = 1.0; }
         }
+        let d = &self.scenes[i].dates;
+        if !d.is_empty() && !d.iter().any(|p| dans_periode(self.temps.md(), *p)) { self.date_forcee = Some(d[0].0); }
         let m = &self.scenes[i].moments;
         if !m.is_empty() && !m.contains(&self.temps.moment()) {
             self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
@@ -677,7 +685,7 @@ impl Monde {
         if self.calme() {
             self.reste -= dt;
             // L'ennui n'attend pas la fin de ce qu'il fait. Seulement qu'il soit redescendu du phare.
-            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
+            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && !self.effets.iter().any(|e| e.2 > 8.0) && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
             if self.reste <= 0.0 && libre && !self.programme.is_empty() {
                 let avant = &self.etapes[..self.etape.min(self.etapes.len())];
                 let mut suite: Vec<Etape> = avant.iter().rev().find(|e| matches!(e, Etape::Marcher(_))).cloned().into_iter().collect();
@@ -698,9 +706,10 @@ impl Monde {
     /// L'air rejoint le temps qu'il fait : en quelques secondes, ou d'un coup de tempête.
     fn respirer(&mut self, dt: f32) {
         let but = self.air_voulu();
-        self.air.vers(&but, dt, if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() { 1.0 } else { 8.0 });
+        self.air.vers(&but, dt, if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() || self.effet(Effet::Eclaircie).is_some() { 1.0 } else { 8.0 });
         self.blanc = (self.blanc + dt * if self.air.neige > 0.05 { self.air.neige / 90.0 } else { -1.0 / 600.0 }).clamp(0.0, 1.0);
         if self.recouvre { if let Some(d) = &mut self.degage { d.2 -= dt / 0.5; if d.2 <= 0.0 { (self.degage, self.recouvre) = (None, false); } } }
+        self.mouille = (self.mouille + if self.ambiance.is_some_and(|a| a.air.pluie > 0.05) { dt / 60.0 } else { -dt / 1200.0 }).clamp(0.0, 1.0);
         self.souffle += dt * (0.16 + 0.39 * self.air.vent);
         self.houle += dt * (1.0 + 1.6 * self.air.vent);
         self.eclair.0 += dt;
@@ -757,7 +766,7 @@ impl Monde {
                 return vers(&mut h.x, &mut h.y, x, y, v * dt) || c > 60.0;
             }
             Etape::Plouf(x, y) => if debut { self.ploufs.push((x, y, 0.0)); },
-            Etape::Effet(f, s) => { self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
+            Etape::Effet(f, s) => { if f == Effet::Tonnerre { self.eclair = (0.0, self.rng.n(400) as i32 * 20); self.prochain_eclair = self.prochain_eclair.max(9.0); } self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
             Etape::Casser(p) => self.casser(p),
             Etape::Salir(k) => { self.phare.salete = k; self.casser(Panne::Vitres); }
             Etape::Reparer(n) => self.reparer(n),
@@ -815,6 +824,8 @@ mod tests {
     /// Chaque carte se termine vite, chaque panne casse, chaque réparation répare.
     #[test]
     fn les_cartes() {
+        let noms = lire(INTEGREES).unwrap().into_iter().map(|s| s.nom).collect::<Vec<_>>();
+        assert!(noms.iter().enumerate().all(|(i, n)| !noms[..i].contains(n)), "deux saynètes ont le même nom");
         for s in lire(INTEGREES).unwrap() {
             let mut long: f32 = 0.0;
             for graine in 1..14 {
@@ -987,7 +998,7 @@ mod tests {
     #[test]
     fn pas_de_blague_sur_le_danger() {
         let n = |t: &str| { let m = carte(t, 1); m.scenes.iter().filter(|s| s.prudente && m.possible(s)).count() };
-        assert_eq!((n("orage 1\npluie 1"), n("orage 1\npluie 1\nprudence 1")), (3, 0));
+        assert_eq!((n("orage 1\npluie 1"), n("orage 1\npluie 1\nprudence 1")), (5, 0));
         let m = carte("orage 1\npluie 1\nprudence 1", 1);
         assert!(m.scenes.iter().filter(|s| s.role == Role::Panne && m.possible(s)).count() >= 12);
         let foudre = |m: &Monde| m.poids(m.scenes.iter().position(|s| s.nom == "la_foudre").unwrap());
@@ -997,7 +1008,8 @@ mod tests {
     /// Un gag de neige, de canicule ou de brume n'attend que son temps ; choisi au menu, il l'apporte et le remporte.
     #[test]
     fn les_gags_du_temps() {
-        let noms = ["deneiger", "le_bonhomme_de_neige", "le_parapluie_retourne", "l_oeuf_sur_la_pierre", "perdu_dans_la_brume"];
+        let noms = ["deneiger", "le_bonhomme_de_neige", "le_parapluie_retourne", "l_oeuf_sur_la_pierre", "perdu_dans_la_brume",
+            "le_casque", "le_linge_au_vent", "l_arc_en_ciel", "le_patinage", "compter_l_orage", "l_etoile_filante", "la_langue", "la_douche", "le_nuage_a_moustache", "le_coup_de_soleil"];
         let joue = |t: &str, neige: bool| {
             let mut m = carte(t, 1);
             if neige { for _ in 0..3600 { m.avancer(1.0 / 30.0); } }
@@ -1005,17 +1017,53 @@ mod tests {
             m.objets.clear(); // le bonhomme, s'il l'a déjà fait
             noms.iter().filter(|n| m.scenes.iter().any(|s| s.nom == **n && m.possible(s))).map(|n| n.to_string()).collect::<Vec<_>>()
         };
-        assert!(joue("nuages 0.1", false).is_empty());
-        assert_eq!(joue("nuages 0.9\nneige 1", true), ["deneiger", "le_bonhomme_de_neige"]);
-        assert_eq!(joue("nuages 1\npluie 1\nvent 0.9", false), ["le_parapluie_retourne"]);
+        assert_eq!(joue("nuages 0.5", false), [""; 0]);
+        assert_eq!(joue("nuages 0.1", false), ["le_coup_de_soleil"]);
+        assert_eq!(joue("nuages 0.9", false), ["le_nuage_a_moustache"]);
+        assert_eq!(joue("nuages 0.5\nvent 0.9", false), ["le_linge_au_vent"]);
+        assert_eq!(joue("nuages 0.5\ngel 1", false), ["le_patinage"]);
+        assert_eq!(joue("nuages 1\ngrele 1", false), ["le_casque"]);
+        assert_eq!(joue("nuages 1\norage 1", false), ["compter_l_orage"]);
+        assert_eq!(joue("nuages 0.9\nneige 1", true), ["deneiger", "le_bonhomme_de_neige", "la_langue"]);
+        assert_eq!(joue("nuages 1\npluie 1\nvent 0.9", false), ["le_parapluie_retourne", "la_douche"]);
         assert_eq!(joue("nuages 0.1\nchaleur 1", false), ["l_oeuf_sur_la_pierre"]);
         assert_eq!(joue("brume 1", false), ["perdu_dans_la_brume"]);
+        for t in ["vent 0.9", "gel 1", "grele 1", "orage 1", "pluie 1"] { assert!(joue(&format!("nuages 0.5\n{t}\nprudence 1"), false).is_empty(), "{t}"); }
         assert!(joue("nuages 0.1\nchaleur 1\nprudence 1", false).is_empty() && joue("nuages 0.9\nneige 1\nprudence 1", true).is_empty());
         let mut m = carte("nuages 0.1", 1);
         assert!(m.montrer("deneiger") && m.temps_force.is_some());
         m.passer();
         for _ in 0..90 { m.avancer(1.0 / 30.0); }
         assert!(m.temps_force.is_none());
+    }
+
+    /// L'arc-en-ciel attend la fin d'une averse, l'étoile filante une nuit claire.
+    #[test]
+    fn apres_la_pluie_et_la_nuit() {
+        let peut = |m: &Monde, n: &str| m.scenes.iter().any(|s| s.nom == n && m.possible(s));
+        let mut m = carte("nuages 1\npluie 1", 1);
+        for _ in 0..1800 { m.avancer(1.0 / 30.0); }
+        m.temps = temps(12.0, (2, 3), m.meteo);
+        assert!(!peut(&m, "l_arc_en_ciel"));
+        m.recevoir(Ambiance::lire("nuages 0.3"));
+        assert!(peut(&m, "l_arc_en_ciel") && !peut(&m, "l_etoile_filante"));
+        for _ in 0..40_000 { m.avancer(1.0 / 30.0); }
+        m.temps = temps(12.0, (2, 3), m.meteo);
+        assert!(!peut(&m, "l_arc_en_ciel"));
+        m.temps = temps(23.0, (2, 3), m.meteo);
+        assert!(peut(&m, "l_etoile_filante") && !peut(&m, "le_coup_de_soleil"));
+    }
+
+    /// Le Nouvel An ne vient que ces deux nuits-là ; choisi au menu, il apporte sa date avec lui.
+    #[test]
+    fn le_nouvel_an_a_sa_date() {
+        let mut m = carte("nuages 0.1", 1);
+        let an = |m: &Monde| m.scenes.iter().any(|s| s.nom == "le_nouvel_an" && m.possible(s));
+        for (h, j, oui) in [(23.0, (12, 31), true), (0.5, (1, 1), true), (13.0, (1, 1), false), (23.0, (1, 2), false)] { m.temps = temps(h, j, m.meteo); assert_eq!(an(&m), oui, "{h} {j:?}"); }
+        assert!(m.montrer("le_nouvel_an") && m.date_forcee == Some((12, 31)));
+        m.passer();
+        for _ in 0..90 { m.avancer(1.0 / 30.0); }
+        assert!(m.date_forcee.is_none());
     }
 
     #[test]

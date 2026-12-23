@@ -32,7 +32,7 @@ const AIDE: &str = "Veilleur malgré lui
   --date 12-25        force la date (mois-jour)
   --meteo clair|nuages|pluie
   --lieu 48.85,2.35   le lieu, pour le lever et le coucher du soleil (latitude,longitude)
-  --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, chaleur, duree
+  --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, chaleur, gel, duree
   --recommencer       oublie ce qui a été vu, et reprend à l'arrivée du gardien
   --capture F.png --apres S   enregistre une image après S secondes simulées
   --capture F.png --pas S     enregistre une image toutes les S secondes, jusqu'à la fin de la carte
@@ -110,7 +110,7 @@ fn main() {
 }
 
 /// Relit l'heure et la météo, sauf si la saynète impose son heure.
-fn actualiser(m: &mut Monde, r: &Reglages) { m.temps = Temps::maintenant(&Reglages { heure: m.heure_forcee.or(m.ambiance.and_then(|a| a.heure)).or(r.heure), lieu: m.ambiance.and_then(|a| a.lieu).or(r.lieu), ..*r }); }
+fn actualiser(m: &mut Monde, r: &Reglages) { m.temps = Temps::maintenant(&Reglages { heure: m.heure_forcee.or(m.ambiance.and_then(|a| a.heure)).or(r.heure), lieu: m.ambiance.and_then(|a| a.lieu).or(r.lieu), date: m.date_forcee.or(r.date), ..*r }); }
 
 async fn jeu(o: Options) {
     let essai = o.scene.is_some() || o.capture.is_some();

@@ -32,9 +32,11 @@ CONDITIONS = {
 }
 # The clouds measured only refine these: under rain or snow the sky stays covered.
 DRY = ("sunny", "clear-night", "partlycloudy", "cloudy")
-CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0, "chaleur": 0}
-# From here on, in °C, he suffers. A step, not a scale: the card hears nothing of each tenth of a degree.
+CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0, "chaleur": 0, "gel": 0}
+# From here on, in °C, he suffers; from there down, the island freezes. Steps, not scales: the card hears nothing of
+# each tenth of a degree.
 HOT = 30
+FREEZING = 0
 
 
 def air(condition, *, cover=None, wind=None, gust=None, rain=None, temperature=None, storm=False, alert=False) -> dict:
@@ -49,6 +51,7 @@ def air(condition, *, cover=None, wind=None, gust=None, rain=None, temperature=N
     if storm:
         a["orage"], a["nuages"] = 1, max(a["nuages"], .9)
     a["chaleur"] = int(temperature is not None and temperature >= HOT)
+    a["gel"] = int(temperature is not None and temperature <= FREEZING)
     # Orange or red vigilance: no joke about the danger.
     a["prudence"] = int(alert)
     return {k: round(v, 2) for k, v in a.items()}

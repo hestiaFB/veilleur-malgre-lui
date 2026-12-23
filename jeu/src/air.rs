@@ -6,9 +6,11 @@ use crate::temps::Meteo;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Air { pub nuages: f32, pub pluie: f32, pub neige: f32, pub grele: f32, pub brume: f32, pub vent: f32, pub orage: f32,
     /// 1 dès 30 °C. Il ne change pas le ciel, seulement ce que fait le gardien.
-    pub chaleur: f32 }
+    pub chaleur: f32,
+    /// 1 dès 0 °C : le givre sur l'île, et son souffle qui fume.
+    pub gel: f32 }
 
-pub const TEMPETE: Air = Air { nuages: 1.2, pluie: 2.0, neige: 0.0, grele: 0.0, brume: 0.0, vent: 1.0, orage: 0.0, chaleur: 0.0 };
+pub const TEMPETE: Air = Air { nuages: 1.2, pluie: 2.0, neige: 0.0, grele: 0.0, brume: 0.0, vent: 1.0, orage: 0.0, chaleur: 0.0, gel: 0.0 };
 
 impl Air {
     /// Sans vraie météo : les trois temps tirés au sort.
@@ -28,12 +30,18 @@ impl Air {
             Ciel::Brume => Air { nuages: 0.4, brume: 1.0, ..Air::default() },
             Ciel::PluieEtVent => Air { nuages: 1.0, pluie: 1.0, vent: 0.7, ..Air::default() },
             Ciel::Chaud => Air { nuages: 0.05, chaleur: 1.0, ..Air::default() },
+            Ciel::Pluie => Air { nuages: 1.0, pluie: 1.0, ..Air::default() },
+            Ciel::Grele => Air { nuages: 1.0, grele: 1.0, ..Air::default() },
+            Ciel::Beau => Air { nuages: 0.08, ..Air::default() },
+            Ciel::Couvert => Air { nuages: 0.78, ..Air::default() },
+            Ciel::Eclaircie => Air { nuages: 0.35, ..Air::default() },
+            Ciel::Gel => Air { nuages: 0.12, gel: 1.0, ..Air::default() },
         }
     }
     /// Rejoint `but` en `duree` secondes au plus.
     pub fn vers(&mut self, but: &Air, dt: f32, duree: f32) {
         let k = dt / duree;
-        for (a, b) in [(&mut self.nuages, but.nuages), (&mut self.pluie, but.pluie), (&mut self.neige, but.neige), (&mut self.grele, but.grele), (&mut self.brume, but.brume), (&mut self.vent, but.vent), (&mut self.orage, but.orage), (&mut self.chaleur, but.chaleur)] {
+        for (a, b) in [(&mut self.nuages, but.nuages), (&mut self.pluie, but.pluie), (&mut self.neige, but.neige), (&mut self.grele, but.grele), (&mut self.brume, but.brume), (&mut self.vent, but.vent), (&mut self.orage, but.orage), (&mut self.chaleur, but.chaleur), (&mut self.gel, but.gel)] {
             *a += (b - *a).clamp(-k, k);
         }
     }
@@ -89,6 +97,7 @@ impl Ambiance {
                 "vent" => a.air.vent = u,
                 "orage" => a.air.orage = u,
                 "chaleur" => a.air.chaleur = u,
+                "gel" => a.air.gel = u,
                 "prudence" => a.prudence = v > 0.0,
                 "latitude" => lat = Some(v.clamp(-90.0, 90.0)),
                 "longitude" => lon = Some(v.clamp(-180.0, 180.0)),

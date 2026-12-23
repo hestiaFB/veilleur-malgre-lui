@@ -77,6 +77,10 @@ impl Temps {
     pub fn eclairee(&self) -> f32 { (1.0 - (self.lune() * std::f32::consts::TAU).cos()) / 2.0 }
     pub fn md(&self) -> (u32, u32) { (self.mois, self.jour) }
     pub fn noel(&self) -> bool { self.mois == 12 && self.jour >= 10 || self.mois == 1 && self.jour <= 6 }
+    /// Le Nouvel An : la veille et le jour même.
+    pub fn fete(&self) -> bool { matches!(self.md(), (12, 31) | (1, 1)) }
+    /// L'année qu'on fête : celle qui arrive, ou celle qui vient de commencer.
+    pub fn annee(&self) -> i32 { chrono::NaiveDate::from_num_days_from_ce_opt(self.num).map_or(2027, |d| d.year()) + (self.mois == 12) as i32 }
     /// Sans vraie météo, il neige toujours à Noël.
     pub fn neige(&self) -> bool { self.mois == 12 && (24..=25).contains(&self.jour) }
 }

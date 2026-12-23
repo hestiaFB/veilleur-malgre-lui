@@ -1,4 +1,5 @@
 //! Les grands effets : décollage du phare, baignoire, vague, disco, pluie, éclairs...
+use crate::decor::chiffres;
 use crate::decor::{Vue, HORIZON};
 use crate::lumiere::Lumiere;
 use crate::monde::*;
@@ -419,8 +420,52 @@ pub fn intemperies(m: &Monde, l: &Lumiere, v: &Vue) {
     }
 }
 
+const ARC: [u32; 6] = [0xf0605c, 0xf79a4c, 0xffdc60, 0x78d08c, 0x64a8f0, 0x9c7ce0];
+fn force_arc(t: f32) -> f32 { 0.55 * lisse(t / 2.5) }
+/// Son pied touche l'île juste avant le phare. L'autre bout est loin, comme toujours.
+pub fn arc_en_ciel(m: &Monde, v: &Vue) {
+    let Some(t) = m.effet(Effet::ArcEnCiel) else { return };
+    let c = vec2(48.0, 212.0);
+    for (i, h) in ARC.into_iter().enumerate() {
+        let r = 190.0 - i as f32 * 3.4;
+        let p: Vec<(Vec2, f32)> = (0..=60).map(|j| { let a = -(j as f32) / 60.0 * 3.1416; (c + vec2(a.cos() * r, a.sin() * r), 3.7) }).filter(|(p, _)| p.x > v.x0 - 12.0).collect();
+        ruban(&p, alpha(hex(h), force_arc(t)));
+    }
+}
+pub fn pied_arc_en_ciel(m: &Monde) {
+    let Some(t) = m.effet(Effet::ArcEnCiel) else { return };
+    // Devant la mer, jusqu'à l'herbe : la suite exacte de celui du ciel.
+    for (i, h) in ARC.into_iter().enumerate() {
+        let r = 190.0 - i as f32 * 3.4; let a = |y: f32| ((212.0 - y) / r).asin();
+        ruban(&(0..=8).map(|j| { let q = -(a(HORIZON) + (a(205.0) - a(HORIZON)) * j as f32 / 8.0); (vec2(48.0, 212.0) + vec2(q.cos(), q.sin()) * r, 3.7) }).collect::<Vec<_>>(), alpha(hex(h), force_arc(t)));
+    }
+    lueur(229.0, 205.0, 24.0, 9.0, hex(0xfff0b0), 0.7 * force_arc(t));
+}
+/// Des étoiles filantes. La première est énorme, pour qu'il la voie.
+pub fn etoiles(m: &Monde, v: &Vue) {
+    let Some(t) = m.effet(Effet::Etoiles) else { return };
+    for i in 0..18 {
+        let k = (t - 0.4 - i as f32 * 0.75) / if i == 0 { 1.1 } else { 0.7 };
+        if !(0.0..1.0).contains(&k) { continue; }
+        let (x, y) = if i == 0 { (330.0, 14.0) } else { (v.x0 + 90.0 + hasard(i * 7) * (v.x1 - v.x0 - 60.0), 6.0 + hasard(i * 7 + 1) * 56.0) };
+        let (g, n) = if i == 0 { (2.6, 190.0) } else { (1.2, 90.0) };
+        let u = vec2(-0.93, 0.36); let p = vec2(x, y) + u * n * k; let f = (k * 3.1416).sin();
+        ruban(&[(p - u * n * 0.42 * f, 0.1), (p, g)], alpha(hex(0xfffbe0), f)); eclat(p.x, p.y, g * 2.6, alpha(WHITE, f)); lueur(p.x, p.y, g * 8.0, g * 8.0, hex(0xfff0b0), 0.6 * f);
+    }
+}
+/// Le compte à rebours, puis l'année, en lumières au-dessus de la mer.
+pub fn compte(m: &Monde) {
+    let lumiere = |c: u32, a: f32| move |p: Vec2, e: f32| { lueur(p.x, p.y, e * 1.9, e * 1.9, hex(c), 0.55 * a); rond(p.x, p.y, e * 0.5, alpha(mix(hex(c), WHITE, 0.6), a)); };
+    if let Some(t) = m.effet(Effet::Rebours) {
+        let n = 5 - t as i32; let k = t.fract();
+        if n > 0 { chiffres(n, 150.0, 74.0, 50.0 * (0.7 + 0.3 * lisse(k / 0.18)), lumiere(0xffd860, lisse(k / 0.1) * (1.0 - lisse((k - 0.75) / 0.25)))); }
+    }
+    if let Some(t) = m.effet(Effet::Annee) { chiffres(m.temps.annee(), 150.0, 66.0, 35.0, |p, e| { let k = lisse((t - (p.x - 90.0) * 0.004) / 0.3); if k > 0.0 { lumiere([0xff9a88, 0xffe070, 0x98f0b0, 0x98ccff][((p.x + p.y) / 9.0 + t * 3.0) as usize % 4], k)(p, e) } }); }
+}
 pub fn artifice(m: &Monde) {
-    let Some(t) = m.effet(Effet::FeuArtifice) else { return };
+    // À minuit pile, le Nouvel An, il y en a pour de vrai pendant un quart d'heure.
+    let minuit = m.temps.md() == (1, 1) && m.temps.heure < 0.25;
+    let Some(t) = m.effet(Effet::FeuArtifice).or(minuit.then(|| m.t.rem_euclid(17.0))) else { return };
     for i in 0..15 {
         let k = t - i as f32 * 1.0;
         if !(0.0..3.0).contains(&k) { continue; }

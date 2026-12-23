@@ -40,6 +40,9 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     ciel(m, l, v);
     effets::artifice(m);
     nuages(m, l, v);
+    effets::arc_en_ciel(m, v);
+    effets::etoiles(m, v);
+    effets::compte(m);
     lointain(m, l, v);
     mer(m, l, v);
     if effets::vidange(m) == 0.0 { voilier(m, l, v); }
@@ -64,6 +67,9 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     if m.heros.haut && !zap { avec(pivot(m), || heros::dessiner(m, l)); }
     garde_corps(m, l);
     camp(m, l);
+    verglas(m, l);
+    lampions(m, l);
+    effets::pied_arc_en_ciel(m);
     halo_feu(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.

@@ -1,6 +1,6 @@
 # Nouveautés
 
-## 1.0.0b3 — De vraies catastrophes, et cinq gags de météo
+## 1.0.0b3 — De vraies catastrophes, et une scène pour chaque temps
 
 - **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
 - **Toutes les chutes du phare font trembler l'image.** Et sept autres catastrophes sont refaites, pour qu'on comprenne tout de suite pourquoi il tombe :
@@ -12,13 +12,24 @@
   - « Le phare, c'est lui » : quand il s'adosse, le phare vacille, penche et écrase la maison ;
   - « La démission » : il a oublié de détacher la barque du phare.
 - **Quand il prend une décharge**, on lui voit les os, ses cheveux se dressent, sa casquette s'envole, et la lampe s'allume toute seule.
-- **Cinq saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
-  - il neige : il déneige son chemin, ou fait un bonhomme de neige ;
+- **Quinze saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
+  - il neige : il déneige son chemin, fait un bonhomme de neige, ou goûte un flocon et reste collé au phare ;
+  - pluie : il prend sa douche dehors, et la pluie s'arrête une fois le savon mis ;
   - pluie et vent : son parapluie se retourne ;
+  - vent : il étend son linge, et finit en drapeau ;
+  - grêle : une casserole en guise de casque ;
+  - orage : il compte les secondes entre l'éclair et le tonnerre ;
+  - juste après la pluie : il creuse au pied de l'arc-en-ciel ;
+  - 0 °C ou moins : l'île givre, son souffle fume, et il patine ;
   - 30 °C ou plus : un œuf cuit sur la pierre ;
+  - plein soleil : un coup de soleil, et un crabe amoureux ;
+  - ciel couvert : un nuage lui ressemble beaucoup trop ;
+  - nuit claire : il fait un vœu ;
   - brouillard : il salue quelqu'un dans la brume.
+- **Le Nouvel An**, le 31 décembre et le 1er janvier : des lampions du pin au phare, l'année accrochée dessus, des chapeaux pointus, un compte à rebours et un feu d'artifice, à minuit aussi.
 - La température vient de la station de Hestia Weather, corrigée quand le soleil la fausse. Sans station, c'est celle de l'heure en cours. Sans Hestia Weather, celle de l'entité météo.
-- Dans la page du Veilleur, chacune se lance d'un appui, et apporte son temps avec elle.
+- Dans la page du Veilleur, chacune se lance d'un appui, et apporte son temps, son heure et sa date avec elle.
+- En vigilance orange ou rouge, aucune ne plaisante avec le danger du moment.
 
 ## 1.0.0b2 — Un complément de Hestia Weather
 

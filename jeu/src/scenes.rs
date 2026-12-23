@@ -31,6 +31,14 @@ pub enum Pose {
     Sonne, Plante, Vole, Suspendu,
     /// La vraie météo : il s'évente les pieds dans un seau, son parapluie se retourne, il pousse la neige, il la reçoit.
     Evente, Retourne, Pelle, Enneige,
+    /// Accroché au poteau du linge, à l'horizontale dans le vent. Il creuse. Il compte sur ses doigts. Il regarde le ciel.
+    Drapeau, Creuse, Compte, TeteEnLair,
+    /// La glace : il dérape, il patine très bien, il tourne sur lui-même, il est pris dedans.
+    Derape, Patine, Toupie, Gele,
+    /// La langue dehors, puis collée au phare gelé.
+    Langue, Colle,
+    /// Il se frotte le dos sous la pluie. Il bronze, allongé sur sa serviette.
+    Savonne, Bronze,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -45,6 +53,8 @@ pub enum Objet {
     Cargo,
     /// Le parapluie emporté par le vent, l'œuf et la pierre brûlante, le bonhomme de neige qui se monte tout seul en cinq secondes.
     ParapluieVole, Oeuf, Pierre, Bonhomme,
+    /// Un grêlon gros comme lui, une pièce d'or, un tas de terre à côté de son trou, un nuage qui a une moustache.
+    Grelon, Piece, Tas, NuageLui,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -104,6 +114,23 @@ pub enum Effet {
     Extinction,
     /// L'île neuve pointe son canon, allume la mèche et tire (1,3 s). Le boulet arrive à 2,4 s : sur le phare, puis sur le gardien.
     Canon,
+    /// La casserole sur sa tête : les grêlons y rebondissent.
+    Casque,
+    /// L'arc-en-ciel, posé au pied du phare.
+    ArcEnCiel,
+    /// L'île gelée brille.
+    Verglas,
+    /// Un éclair au loin, tout de suite.
+    Tonnerre,
+    Etoiles,
+    /// Il est couvert de savon.
+    Mousse,
+    /// Il cuit doucement.
+    CoupDeSoleil,
+    /// Il pleut sous le nuage à moustache, et seulement là.
+    Averse,
+    /// Cinq, quatre, trois, deux, un : une seconde chacun, en lumières dans le ciel. L'année suit, avec Annee.
+    Rebours, Annee,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
@@ -151,6 +178,15 @@ pub enum Ciel { Orage, Vent, Neige, Brume,
     PluieEtVent,
     /// 30 °C ou plus dehors.
     Chaud,
+    Pluie, Grele,
+    /// Le ciel dégagé, le jour comme la nuit.
+    Beau,
+    /// Gris, mais sec.
+    Couvert,
+    /// Il vient de pleuvoir, et le soleil revient.
+    Eclaircie,
+    /// 0 °C ou moins dehors.
+    Gel,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
