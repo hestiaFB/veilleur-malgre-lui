@@ -5,6 +5,8 @@
  * weather over the island, hands it on, and pauses the game when nobody can see it. It never calls a service.
  */
 const PAGE = "/hestia_keeper-assets/veilleur.html";
+/** Where the small heart leads: the page to encourage the author. */
+const SPONSOR = "https://github.com/sponsors/hestiaFB";
 
 const TEXTS = {
   fr: {
@@ -16,7 +18,7 @@ const TEXTS = {
     infos: "Météo au-dessus de la scène", infos_help: "L'heure, le bulletin du jour et le temps du moment, comme en haut de la carte complète de Hestia Weather.",
     glass_effect: "Effet verre dépoli", glass_effect_help: "Dans le cadre « En ce moment », la scène se devine à travers, floutée. Le flou demande beaucoup de ressources : à couper sur un appareil lent.",
     bulletin: "Bulletin du jour", now: "En ce moment", outside: "Température dehors",
-    full: "Plein écran", leave: "Quitter le plein écran", play: "Lancer l'histoire", failed: "Le gardien n'a pas pu démarrer ici. Il lui faut un navigateur récent, avec WebGL.",
+    thanks: "Soutenir le projet", full: "Plein écran", leave: "Quitter le plein écran", play: "Lancer l'histoire", failed: "Le gardien n'a pas pu démarrer ici. Il lui faut un navigateur récent, avec WebGL.",
     missing: "Le fichier du jeu est introuvable, ou trop long à charger.",
   },
   en: {
@@ -28,7 +30,7 @@ const TEXTS = {
     infos: "Weather above the scene", infos_help: "The time, today’s bulletin and the weather now, as at the top of Hestia Weather’s full card.",
     glass_effect: "Frosted glass effect", glass_effect_help: "In the “Now” frame, the scene shows through, blurred. The blur takes a lot of power: switch it off on a slow device.",
     bulletin: "Today’s bulletin", now: "Now", outside: "Temperature outside",
-    full: "Full screen", leave: "Exit full screen", play: "Start the story", failed: "The keeper could not start here. He needs a recent browser with WebGL.",
+    thanks: "Support the project", full: "Full screen", leave: "Exit full screen", play: "Start the story", failed: "The keeper could not start here. He needs a recent browser with WebGL.",
     missing: "The game file cannot be found, or takes too long to load.",
   },
   de: {
@@ -40,7 +42,7 @@ const TEXTS = {
     infos: "Wetter über der Szene", infos_help: "Uhrzeit, Bericht des Tages und das Wetter jetzt, wie oben auf der vollständigen Karte von Hestia Weather.",
     glass_effect: "Milchglas-Effekt", glass_effect_help: "Im Rahmen „Aktuell“ scheint die Szene verschwommen durch. Die Unschärfe braucht viel Leistung: auf einem langsamen Gerät ausschalten.",
     bulletin: "Bericht des Tages", now: "Aktuell", outside: "Außentemperatur",
-    full: "Vollbild", leave: "Vollbild beenden", play: "Geschichte starten", failed: "Der Wärter konnte hier nicht starten. Er braucht einen aktuellen Browser mit WebGL.",
+    thanks: "Das Projekt unterstützen", full: "Vollbild", leave: "Vollbild beenden", play: "Geschichte starten", failed: "Der Wärter konnte hier nicht starten. Er braucht einen aktuellen Browser mit WebGL.",
     missing: "Die Spieldatei fehlt oder lädt zu lange.",
   },
 };
@@ -123,12 +125,18 @@ const STYLE = `
   /* In a small card the story comes first: the time and the figures only. */
   @container (max-height: 300px) { .bar { --u: 12px; padding: .8em 1em 2em } .now { margin-top: -.8em; padding: .7em .8em .6em .9em } .time { font-size: 2.6em } .value { font-size: 2.5em } .value sup { font-size: .4em } .told, .season, .now .kicker { display: none } .words { margin-top: 0 !important } }
   .infos ha-icon { --mdc-icon-size: 1.25em; display: inline-flex }
-  .size { position: absolute; right: 6px; bottom: 6px; display: grid; place-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; background: none; color: #fff; transition: opacity .3s }
-  .size svg { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: #14131f73; fill: currentColor }
-  .full .size { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
-  .full.calm .size:not(:focus-visible) { opacity: 0 }
+  .size, .heart { position: absolute; bottom: 6px; display: grid; place-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; background: none; color: #fff; transition: opacity .3s }
+  .size { right: 6px }
+  .heart { left: 6px; color: #ff9aa8; border-radius: 999px }
+  .size svg, .heart svg { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: #14131f73; fill: currentColor }
+  .full :is(.size, .heart) { bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
+  .full .size { right: calc(10px + env(safe-area-inset-right, 0px)) }
+  .full .heart { left: calc(10px + env(safe-area-inset-left, 0px)) }
+  .full.calm :is(.size, .heart):not(:focus-visible) { opacity: 0 }
+  /* Out of sight, the heart cannot be touched by mistake: the first tap only brings it back. */
+  .full.calm .heart { pointer-events: none }
   button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: #fffdf6; color: #34405c; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer }
-  button:focus-visible { outline: 3px solid #f79a4c; outline-offset: 2px }
+  :is(button, a):focus-visible { outline: 3px solid #f79a4c; outline-offset: 2px }
 `;
 
 /** The charter's letters, from the integration, declared once for the whole page: the browser fetches them only when they are written. */
@@ -144,7 +152,7 @@ class KeeperCard extends HTMLElement {
 
   constructor() {
     super();
-    this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="stage"><div class="infos" hidden></div><div class="over" hidden></div><button type="button" class="size"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div></ha-card>`;
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="stage"><div class="infos" hidden></div><div class="over" hidden></div><a class="heart" href="${SPONSOR}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.6 0 3.1.7 4.2 1.9C13.1 4.7 14.6 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3z"/></svg></a><button type="button" class="size"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div></ha-card>`;
     this.#size.addEventListener("click", () => this.#full ? this.#leave() : this.#enter());
   }
 
@@ -359,7 +367,7 @@ class KeeperCard extends HTMLElement {
     const lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
     if (this.#full) this.#lock = lock; else lock?.release().catch(() => {});
   }
-  /** Shows the button, then hides it after three quiet seconds. */
+  /** Shows the buttons, then hides them after three quiet seconds. */
   #wake() {
     if (!this.#full) return;
     clearTimeout(this.#calm);
@@ -370,6 +378,8 @@ class KeeperCard extends HTMLElement {
     const t = this.#language = texts(this.#hass), b = this.#size;
     b.title = this.#full ? t.leave : t.full;
     b.setAttribute("aria-label", b.title);
+    const heart = this.shadowRoot.querySelector(".heart");
+    heart.title = t.thanks; heart.setAttribute("aria-label", t.thanks);
     b.querySelector("path").setAttribute("d", this.#full ? "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" : "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z");
   }
 

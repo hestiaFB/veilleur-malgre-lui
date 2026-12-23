@@ -150,11 +150,13 @@ fn ile(m: &Monde, l: &Lumiere) {
     hiver::buee(m, l);
     feu(m, l);
     hiver::roussi(m, l);
-    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) && *o != Objet::Dominos { visiteurs::objet(m, l, *o, a); } }
     crate::huissier::arrachee(m, l);
     effets::silhouette(m, l);
     annee::effets(m, l);
     plantes(m, l);
+    // Ses dominos sont si petits que la lavande les cacherait.
+    if let Some(a) = m.objets.get(&Objet::Dominos) { visiteurs::objet(m, l, Objet::Dominos, a); }
     fins::sur_l_ile(m, l);
 }
 /// Ce qui flotte devant l'île, et ne la suit pas.

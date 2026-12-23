@@ -1,5 +1,22 @@
 # Nouveautés
 
+## 1.0.1 — La première version
+
+**Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé. Tout s'acharne dessus.** Et au-dessus de son île, il fait le temps qu'il fait chez vous.
+
+Veilleur malgré lui est un complément visuel de Hestia Weather : une carte à regarder, sur une tablette murale par exemple. L'idée vient d'un souvenir d'enfance, l'écran de veille Johnny Castaway.
+
+- **Une histoire qui change tout le temps.** Plus de 150 saynètes, tirées au hasard : son quotidien, les petites pannes qu'il répare en râlant, puis une grosse catastrophe. L'île s'en souvient un moment, et la mouette ne l'aide jamais.
+- **La vraie météo de la maison** : pluie, neige, vent, brouillard, orage, nuages, jour et nuit. Certaines saynètes attendent leur temps. Seul le temps observé compte, jamais une prévision. En vigilance orange ou rouge, aucune saynète ne plaisante avec le danger du moment.
+- **Les fêtes et les saisons** : l'île se décore pour Noël, le Nouvel An, la Chandeleur, Halloween, le 14 juillet et d'autres, et change avec les quatre saisons.
+- **Une carte réglable** : la durée des histoires, la forme, la fluidité, et en option la météo écrite au-dessus de la scène, avec un effet verre dépoli. Un bouton l'ouvre en plein écran.
+- **Une page dans le panneau Hestia-FB**, sous Météo : la scène en grand, et chaque saynète à lancer d'un appui.
+- **Rien d'autre.** Ni capteur, ni conseil, ni commande, et rien ne sort de chez vous. Quand personne ne regarde, tout se met en pause.
+
+**Ce qu'il faut** : Home Assistant 2026.7 ou plus récent, et un navigateur récent avec WebGL. Hestia Weather est conseillé (4.6 pour tout avoir) ; sans lui, une entité météo de Home Assistant suffit.
+
+**Vous l'aviez déjà en bêta ?** Deux nouveautés depuis la 1.0.0b8 : « Les dominos », où il les pose enfin un par un, et un petit cœur en bas à gauche pour soutenir le projet.
+
 ## 1.0.0b8 — Le verre dépoli
 
 - **Une option « Effet verre dépoli » dans les réglages de la carte**, comme sur Hestia Weather : dans le cadre « En ce moment », en haut à droite, la scène se devine à travers, floutée. Elle est éteinte au départ, car le flou demande beaucoup de ressources à un appareil lent.

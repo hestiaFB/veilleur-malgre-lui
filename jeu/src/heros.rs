@@ -365,6 +365,12 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Visse => { let q = t * 7.0; c.mains = [v(7.0, 5.6), v(8.8 + q.cos() * 0.5, 3.0 + q.sin() * 0.9)]; c.pente = 0.12; c.cou = 0.12; }
         Pose::Bricole => { let q = t * 8.0; c.hanche = v(-1.0, -7.0); c.pente = 0.42; c.pieds = [(v(-5.0, 0.0), 0.35), (v(4.0, 0.0), 0.0)]; c.mains = [v(7.2, 5.0 + q.sin() * 0.6), v(8.4, 5.6 - q.sin() * 0.8)]; c.cou = 0.04; }
         Pose::Pousse => { let q = (t * 24.0).sin() * 0.22; c.hanche = v(-3.4 + q, -9.6); c.pente = 0.52; c.pieds = [(v(-11.0, 0.0), 0.5), (v(-5.6 + (t * 3.0).sin() * 0.8, 0.0), 0.2)]; c.mains = [v(9.4 + q, -2.6), v(9.8 + q, 0.6)]; c.cou = -0.22; c.epaules = q; }
+        // Accroupi, le nez dessus. Une main tient la boîte, l'autre pose.
+        Pose::Aligne => {
+            let pas = crate::dominos::recule(m).map_or(0.0, |r| r.1); c.hanche = v(-1.6, -6.2 - pas * 0.9); c.pente = 0.5 - 0.08 * pas; c.pieds = [(v(-5.0 - pas * 1.6, -pas * 0.8), 0.4), (v(3.0, 0.0), 0.0)]; c.cou = 0.16; c.mains = [v(3.4, 5.0), v(4.4, 3.4)];
+            if let Some((p, _)) = crate::dominos::main_droite(m) { let f = if m.heros.gauche { -1.0 } else { 1.0 }; let ep = c.hanche + v(c.pente.sin() * 9.6, -9.6 * c.pente.cos() + c.epaules); c.mains[1] = v((p.x - m.heros.x) / (f * ECH), (p.y - m.heros.y) / ECH) - ep - v(1.0, 1.4); }
+            if crate::dominos::souffle_coupe(m) { c.cou = -0.1; c.pente = 0.4; c.epaules = -1.0; }
+        }
         Pose::Decolle => match crate::huissier::geste(m) {
             Some((but, p)) => {
                 // Il tire de tout son poids, sans jamais lâcher le bord.
@@ -474,6 +480,8 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Carbonise => Mine { yeux: Yeux::Ronds, sourcil: 0.2, haut: 0.0, ..BOUGON },
         Pose::Electrise => Mine { yeux: Yeux::Ronds, bouche: Bouche::Crie(0.9), sourcil: -0.4, haut: 1.4, ..BOUGON },
         Pose::Eternue => Mine { yeux: if k < 0.3 { Yeux::Las } else { Yeux::Plisses }, bouche: if k < 0.62 { Bouche::Parle(0.9 * lisse(k / 0.4)) } else { Bouche::Moue }, haut: 0.7 * lisse(k / 0.4), ..BOUGON },
+        Pose::Aligne if crate::dominos::souffle_coupe(m) => Mine { yeux: Yeux::Ronds, bouche: Bouche::Dents, sourcil: -0.3, haut: 0.6, ..BOUGON },
+        Pose::Aligne => Mine { yeux: Yeux::Plisses, bouche: Bouche::Moue, sourcil: 0.4, ..BOUGON },
         Pose::Decolle if crate::huissier::geste(m).is_some_and(|g| g.1 > 0.25) => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.5 * lisse(k / 2.0), ..BOUGON },
         Pose::Pousse | Pose::Tire | Pose::Tiraille => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.3 * lisse(k), ..BOUGON },
         Pose::Marteau | Pose::Hache | Pose::Frotte | Pose::Visse | Pose::Bricole => Mine { bouche: if (t * 0.6).fract() < 0.5 { marmonne } else { Bouche::Moue }, sourcil: 0.7, ..BOUGON },
@@ -613,6 +621,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         for (n, a) in [0.35, 1.45].into_iter().enumerate() { let q = (k - a) / 0.22; if (0.0..1.0).contains(&q) { for i in 0..3 { let o = v2(ct.x + [-7.0, 8.0, 1.0][(i + n) % 3], ct.y + [2.0, 9.0, -11.0][i]); arc(o, o + v2([-7.0, 7.0, 4.0][(i + n) % 3], -5.0), 1.0, t, i as i32 + 3, 1.0 - q); } } }
     }
     crate::huissier::en_main(m, l, mains, f);
+    crate::dominos::en_main(m, l, mains, f, ECH);
     if m.refuse { let e = ep + (c.hanche - ep) * 0.45; avec(en(e.x + 0.6, e.y) * rot(c.pente), || crate::decor::croix(0.0, 0.0, 4.2, 0.12)); }
     if pose == Pose::Sonne { for i in 0..2 { let a = t * 3.4 + i as f32 * 3.14; eclat(ct.x + a.cos() * 7.5, ct.y - 9.5 + a.sin() * 1.8, 1.9, hex(0xffe07a)); } }
     if pose == Pose::Rame { crate::visiteurs::coque(l, 0.0, 3.0 + (t * 2.0).sin() * 0.6, false); ligne(mains[1].x, mains[1].y, mains[1].x - 9.0, mains[1].y + 13.0, 1.0, l.c(0xd8ac74)); ovale(mains[1].x - 9.5, mains[1].y + 13.6, 1.8, 2.6, l.c(0xe8c08c)); }

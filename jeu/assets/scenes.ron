@@ -713,10 +713,10 @@
     Marcher(Feu), Regarder(Gauche), Effet(Secousse, 0.6), Pose(Surprise, 0.6), Montrer(TeteTortue, 88, 262), Aller(TeteTortue, 88, 190, 52), Pose(Doute, 0.6), Rejoindre(TeteTortue), Pose(Doute, 0.9), Pose(Surprise, 0.6), Parler(TeteTortue, Soleil, 1), Effet(Secousse, 0.8), Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Pose(Surprise, 0.6),
     Effet(Nage, 60), Pose(Derape, 0.8), Pose(Poing, 1), Penser(Juron, 1), Pose(Soupire, 1), Pose(Assis, 0.6), Pose(Boit, 2.4),
   ]),
-  // Des heures de travail. Une mouette.
+  // Des heures de travail. Une mouette. Et tout un phare, pour un domino pas plus haut que ça.
   (nom: "les_dominos", titre: "Les dominos", role: Chute, poids: 2, etapes: [
-    Montrer(Dominos, 292, 0), Placer(262, 204, Pousse), Aller(Dominos, 300, 0, 7), Glisser(270, 204, 7, Pousse), Pose(Debout, 0.2), Glisser(208, 204, 34, Marche), Regarder(Droite), Pose(Mouais, 1), Aller(Goeland, 221, 196, 60), Pose(Croise, 0.4), Rejoindre(Goeland), Pose(Doute, 0.7), Effet(Domino, 60), Pose(Surprise, 1.5),
-    Laisser(Domino), Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Effet(PinTombe, 60), Attendre(0.4), Regarder(Gauche), Attendre(0.35), Enlever(Tente), Pose(Surprise, 0.9), Montrer(Casquette, 206, 172), Aller(Casquette, 200, 202, 36), Rejoindre(Casquette), Regarder(Droite), Parler(Goeland, Note, 0.9), Pose(Poing, 0.2), Penser(Juron, 1.3),
+    Marcher(Pied), Glisser(277, 204, 20, Marche), Regarder(Droite), Montrer(Dominos, 0, 0), Pose(Aligne, 8.6), Glisser(206, 204, 34, Marche), Regarder(Droite), Aller(Goeland, 220, 196, 70), Pose(Mouais, 0.9), Rejoindre(Goeland), Pose(Doute, 0.4), Effet(Domino, 60), Pose(Surprise, 2.8),
+    Parler(Goeland, Points, 0.9), Pose(Mouais, 0.6), Effet(Vacille, 60), Pose(Surprise, 1.9), Laisser(Domino), Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Effet(PinTombe, 60), Attendre(0.4), Regarder(Gauche), Attendre(0.35), Enlever(Tente), Pose(Surprise, 0.9), Montrer(Casquette, 206, 172), Aller(Casquette, 200, 202, 36), Rejoindre(Casquette), Regarder(Droite), Parler(Goeland, Note, 0.9), Pose(Poing, 0.2), Penser(Juron, 1.3),
   ]),
   // Tout s'explique.
   (nom: "le_phare_gonflable", titre: "Le phare gonflable", role: Chute, poids: 2, etapes: [

@@ -4,6 +4,7 @@ mod annee;
 mod bulles;
 mod decor;
 mod dessin;
+mod dominos;
 mod effets;
 mod ennuis;
 mod fins;

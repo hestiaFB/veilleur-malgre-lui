@@ -15,8 +15,6 @@
 
 C'est un complément visuel de [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) pour Home Assistant : une carte à regarder, rien de plus. *In English: The Reluctant Keeper.*
 
-> **En bêta.**
-
 ![L'île sous la pluie, le phare allumé et son gardien](docs/apercu.png)
 
 ## Ce que ça fait
@@ -38,7 +36,7 @@ Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, n
 1. Ajoutez le dépôt avec ce bouton.
 
    [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=hestiaFB&repository=veilleur-malgre-lui&category=integration)
-2. Installez-le : sur sa page, **Télécharger**. Pendant la bêta, la version proposée commence par « v1.0.0b ».
+2. Installez-le : sur sa page, **Télécharger**.
 3. Redémarrez Home Assistant.
 4. **Paramètres → Appareils et services → Ajouter une intégration → Veilleur malgré lui.**
 5. Sur un tableau de bord : **Ajouter une carte → Veilleur malgré lui**. La carte est fournie par l'intégration : rien d'autre à installer.
@@ -71,6 +69,8 @@ Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
 Le bulletin vient de Hestia Weather. La mini et la maxi du jour demandent sa version 4.6. Dans une petite carte, seuls l'heure et le temps du moment s'affichent.
 
 L'histoire se met en pause quand la carte n'est pas à l'écran.
+
+Le petit cœur, en bas à gauche, ouvre la page de soutien au projet.
 
 ## Comment se compose une scénette
 
