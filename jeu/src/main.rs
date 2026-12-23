@@ -16,6 +16,7 @@ mod monde;
 mod pinceau;
 mod plateforme;
 mod rares;
+mod repas;
 mod sauvegarde;
 mod scenes;
 mod seau;

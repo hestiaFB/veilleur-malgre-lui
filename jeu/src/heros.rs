@@ -269,7 +269,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
     let t = m.t;
     let v = vec2;
     let tau = 6.2832;
-    let assis = matches!(pose, Pose::Assis | Pose::Peche | Pose::Rame | Pose::Boit | Pose::Lit | Pose::Tricote | Pose::Evente);
+    let assis = matches!(pose, Pose::Assis | Pose::Peche | Pose::Rame | Pose::Boit | Pose::Lit | Pose::Tricote | Pose::Evente | Pose::Mange(_));
     // Au repos : le dos un peu voûté, les bras qui pendent, la tête en avant.
     let mut c = Corps { hanche: v(0.0, if assis { -4.6 } else { -11.2 }), pente: 0.07, epaules: (t * 1.9).sin() * 0.18, pieds: if assis { [(v(9.0, 0.0), 0.0), (v(7.2, 0.2), 0.0)] } else { [(v(-2.8, 0.0), 0.0), (v(2.4, 0.0), 0.0)] }, mains: [balance(-0.08, 0.3), balance(0.02, 0.32)], cou: 0.05, avance: 0.0 };
     // La pointe du pied qui bat la mesure de l'agacement.
@@ -390,7 +390,8 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Morose => { c.mains = [v(-3.4, 6.8), v(-1.4, 7.4)]; c.epaules = 0.9 + (t * 1.1).sin() * 0.3; c.pente = 0.12; c.cou = 0.16 + (t * 0.5).sin() * 0.05; }
         Pose::Ecrit => { let q = (t * 7.0).sin() * if (t * 0.45).fract() < 0.7 { 1.0 } else { 0.0 }; c.mains = [v(6.6, 1.8), v(7.2 + q * 0.5, 0.4 + (t * 2.2).sin() * 0.7)]; c.cou = if (t * 0.45).fract() < 0.7 { 0.24 } else { -0.02 }; c.epaules = 0.5; }
         Pose::Manivelle => { let a = t * 3.0; let q = v(a.cos() * 3.4, a.sin() * 3.4); c.mains = [v(7.0, 3.0) + q * 0.9, v(7.4, 3.4) + q]; c.pente = 0.16 + a.cos() * 0.06; c.cou = 0.12; c.epaules = 0.4; }
-        Pose::Cuisine => { let q = (t * 0.85).fract(); let e = if q < 0.16 { (q / 0.16 * 3.1416).sin() } else { 0.0 }; c.mains = [v(-2.8, 6.6), v(8.0, 3.4 - e * 3.2)]; c.cou = if (0.1..0.6).contains(&q) { -0.12 } else { 0.1 }; }
+        Pose::Mange(p) => (c.mains, c.cou) = crate::repas::gestes(p, k, t),
+        Pose::Cuisine(_) => { let q = (t * 0.85).fract(); let e = if q < 0.16 { (q / 0.16 * 3.1416).sin() } else { 0.0 }; c.mains = [v(-2.8, 6.6), v(8.0, 3.4 - e * 3.2)]; c.cou = if (0.1..0.6).contains(&q) { -0.12 } else { 0.1 }; }
         Pose::Halteres => { let q = lisse(0.5 - 0.75 * (t * 2.4).cos()); let y = 0.6 - 10.6 * q; c.mains = [v(4.6 - 3.0 * q, y), v(5.6 - 3.0 * q, y)]; c.hanche.y += 1.4 * (1.0 - q); c.pente = 0.1 - 0.12 * q; c.cou = -0.1 * q; }
         Pose::Corde => { let q = (t * 7.4).sin(); let h = q.max(0.0) * 3.2; c.hanche.y += 0.7 - h * 1.2; c.pieds = [(v(-1.6, -h * 1.5), 0.3 * q.max(0.0)), (v(1.6, -h * 1.5), 0.3 * q.max(0.0))]; let a = t * 7.4; c.mains = [v(-4.4 + a.cos() * 0.8, 6.4 + a.sin() * 0.8), v(5.4 + a.cos() * 0.8, 6.4 + a.sin() * 0.8)]; c.pente = 0.02; }
         // En équilibre sur une jambe, de moins en moins sûr de lui.
@@ -414,7 +415,8 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Retourne => { let q = (t * 11.0).sin(); c.mains = [v(5.6 + q, -3.0), v(6.2 + q, -6.0 + q * 0.6)]; c.pente = 0.24 + q * 0.05; c.hanche.y += 0.6; c.pieds = [(v(-6.0, 0.0), 0.3), (v(4.4, 0.0), 0.0)]; c.cou = -0.2; }
         Pose::Pelle => { let p = m.heros.chemin / (ECH * PAS * 4.0) * 1.6; c.pieds = [foulee(p, PAS * 0.8, 1.6), foulee(p + 0.5, PAS * 0.8, 1.6)]; c.pente = 0.34 + (p * tau * 2.0).sin() * 0.03; c.mains = [v(4.6, 5.8), v(8.0, 5.4)]; c.cou = -0.12; }
         Pose::Enneige => { c.mains = [v(-5.4, 7.4), v(5.8, 7.6)]; c.cou = 0.04; c.epaules = 0.7; }
-        Pose::Longuevue => { c.mains = [v(8.6, -5.6), v(5.8, -4.6)]; c.pente = 0.0; c.cou = -0.04; }
+        // Une main près de l'œil, l'autre loin devant : elle suit la lunette, qui balaie l'horizon.
+        Pose::Longuevue => { let u = Vec2::from_angle(vise(t)); c.mains = [OEIL + u * (3.6 + 6.0 * lisse(k / 0.4)) + v(1.2, 0.6), OEIL + u * 2.6 + v(-1.0, 0.8)]; c.pente = -0.02; c.cou = vise(t) * 0.6 + 0.04; c.avance = 0.6; }
         Pose::Suspendu | Pose::Vole | Pose::Drapeau => { let q = (t * 7.0).sin(); c.pieds = [(v(-2.5 + q * 2.2, 0.6), 0.4), (v(2.5 - q * 2.2, 0.2), 0.4)]; c.mains = if pose == Pose::Vole { [v(-7.6, -3.0 + q * 2.4), v(8.0, -3.0 - q * 2.4)] } else { [v(-3.0, -10.2), v(3.4, -10.2)] }; }
         Pose::Plante => { let q = (t * 6.0).sin(); c.pieds = [(v(-3.4 + q * 1.6, 0.0), 0.5), (v(3.4 + q * 1.6, 0.6), 0.5)]; }
         _ => if k > 1.4 { tape(&mut c); },
@@ -484,8 +486,16 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         // Pas un sourire. Juste un peu moins de sourcils.
         Pose::Mouais | Pose::Adosse => Mine { yeux: Yeux::Fermes, sourcil: 0.15, haut: 0.1, ..BOUGON },
         Pose::Coucou => Mine { bouche: marmonne, ..BOUGON },
+        Pose::Mange(p) => {
+            use crate::repas::*;
+            if bouche_bee(p, k) { Mine { yeux: if p == Plat::Poisson { Yeux::Ronds } else { Yeux::Las }, bouche: if p == Plat::Poisson { Bouche::Crie(0.7) } else { Bouche::Parle(1.2) }, sourcil: 0.0, haut: 0.5, ..BOUGON } }
+            else if mache(p, k) { Mine { yeux: Yeux::Fermes, sourcil: 0.1, haut: 0.2 + 0.3 * (t * 15.0).sin(), ..BOUGON } }
+            // Personne ne regarde. Il peut.
+            else if fini(p, k) { Mine { yeux: Yeux::Fermes, bouche: Bouche::Sourire, sourcil: -0.2, haut: 0.4, rouge: 0.15, ..BOUGON } }
+            else { Mine { sourcil: 0.1, haut: 0.1, ..BOUGON } }
+        }
         Pose::Boit => Mine { yeux: Yeux::Fermes, sourcil: 0.2, haut: 0.0, ..BOUGON },
-        Pose::Longuevue => Mine { yeux: Yeux::Plisses, ..BOUGON },
+        Pose::Longuevue => Mine { yeux: Yeux::Plisses, bouche: Bouche::Moue, sourcil: 0.6, haut: 0.1, ..BOUGON },
         Pose::Morose => Mine { bouche: Bouche::Moue, sourcil: 0.1, haut: -0.3, ..BOUGON },
         Pose::Ecrit | Pose::Manivelle => Mine { bouche: Bouche::Moue, sourcil: 0.3, haut: -0.4, ..BOUGON },
         Pose::Halteres => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.8, rouge: 0.3 * lisse(k / 2.0), ..BOUGON },
@@ -537,6 +547,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         if dresse { herisse(l, if choc { 0.8 } else { 1.0 }, t, choc); }
         tete(l, f, e, if nu || dresse { Coiffe::Rien } else { coiffe }, t);
     });
+    if let Pose::Mange(p) = pose { avec(en(ct.x, ct.y) * rot(c.cou), || crate::repas::joue(l, p, k, t, l.c(PEAU))); }
     if crate::sieste::tache_sur_lui(m) { avec(en(ct.x, ct.y) * rot(c.cou), || { avec(en(5.4, 0.9) * ech(0.56, 0.6), || crate::sieste::tache(l, 1.0)); avec(en(-1.4, -7.4) * ech(0.7, 0.62), || crate::sieste::tache(l, 1.0)); }); }
     if crate::huissier::au_front(m) { avec(en(ct.x, ct.y) * rot(c.cou), || etiquette_au_front(l, f)); }
     if dresse {
@@ -576,6 +587,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         rond(ep.x - 1.4, ep.y + 5.9, 1.6, l.c(PEAU));
     } else { rond(mains[1].x, mains[1].y, 1.6, l.c(PEAU)); }
     objet_tenu(m, l, pose, mains, ep, t, true);
+    if let Pose::Mange(p) = pose { crate::repas::mange(l, p, k, ep, t, |y| m.heros.y + y * ECH); }
     if let Some(q) = m.effet(Effet::Mousse) {
         // De la mousse partout, et des bulles qui montent.
         for i in 0..20 { let (x, y) = ((hasard(i) - 0.5) * 11.0, -2.0 - hasard(i + 40) * 24.0); let r = (1.6 + hasard(i + 80) * 1.9) * lisse((q - i as f32 * 0.12) / 0.5); if r > 0.0 { rond(x + 0.5, y + 0.6, r, l.o(0xcfe0ee)); rond(x, y, r, l.c(0xffffff)); } }
@@ -676,7 +688,25 @@ fn humeur(l: &Lumiere, p: Pose, c: Vec2, t: f32, k: f32) {
     }
 }
 
+/// La longue-vue part de son œil, depuis l'épaule. `vise` : l'angle, qui se promène sur l'horizon.
+const OEIL: Vec2 = vec2(6.4, -7.0);
+fn vise(t: f32) -> f32 { -0.1 + (t * 0.9).sin() * 0.09 + (t * 2.3).sin() * 0.02 }
+/// Trois tubes de laiton qui coulissent, une gaine de cuir, des bagues, et une lentille qui brille. `k` : depuis quand il la déplie.
+fn longue_vue(l: &Lumiere, k: f32, t: f32) {
+    let tube = |x: f32, w: f32, h: f32, c: u32, o: u32, r: u32| { arrondi(x, -h, w, h * 2.0, 0.5, l.c(c)); rect(x + 0.2, h * 0.3, w - 0.4, h * 0.6, l.o(o)); rect(x + 0.3, -h * 0.68, w - 0.6, h * 0.3, l.c(r)); };
+    let bague = |x: f32, h: f32| { arrondi(x, -h, 1.3, h * 2.0, 0.5, l.o(0xa8702c)); arrondi(x, -h, 1.3, h * 1.5, 0.5, l.c(0xf0c050)); };
+    // Clac, clac : un tube, puis l'autre.
+    let (a, b) = (lisse((k - 0.05) / 0.16), lisse((k - 0.24) / 0.16)); let (x1, x2) = (1.4 + 4.0 * a, 1.4 + 4.0 * a + 0.8 + 4.2 * b);
+    tube(1.0, x1, 1.35, 0xe8b850, 0xb07c30, 0xfff0b0); tube(x1, x2 - x1 + 0.6, 1.9, 0xe0a840, 0xa87028, 0xfff0b0); bague(x1 - 0.2, 2.3);
+    tube(x2, 7.4, 2.6, 0x9c5438, 0x743a2c, 0xc88060); for i in 0..3 { ligne(x2 + 2.2 + i as f32 * 1.5, -2.5, x2 + 2.2 + i as f32 * 1.5, 2.5, 0.3, alpha(l.o(0x5c2c24), 0.7)); }
+    bague(x2 - 0.3, 3.0); bague(x2 + 6.6, 3.3); let bout = x2 + 8.0; ovale(bout, 0.0, 1.1, 3.2, l.o(0xa8702c)); ovale(bout + 0.25, 0.0, 0.8, 2.6, l.c(0xbfe8f8)); ovale(bout + 0.35, -1.0, 0.35, 0.9, l.c(0xffffff));
+    // L'œilleton, contre son sourcil.
+    trace("M-0.600 -2.100L1.400 -1.500L1.400 1.500L-0.600 2.100Z", l.o(0x3a3040));
+    let q = (t * 0.45).fract() * 4.0; if q < 1.0 && b > 0.9 { let e = (q * 3.1416).sin(); lueur(bout + 0.6, -0.6, 9.0 * e, 9.0 * e, WHITE, 0.6 * e); eclat(bout + 0.6, -0.8, 4.4 * e, WHITE); }
+}
+
 fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f32, dessus: bool) {
+    let k = m.depuis;
     let g = mains[1];
     let bois = l.c(0xb8825a);
     match (p, dessus) {
@@ -707,13 +737,14 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             let o = ep + vec2(8.2, 4.4); arrondi(o.x + 0.6, o.y - 4.6, 6.4, 9.2, 1.2, l.o(0x7a8698)); arrondi(o.x + 0.6, o.y - 4.6, 5.0, 9.2, 1.2, l.c(0x98a6ba));
             rond(o.x + 1.0, o.y, 1.8, l.o(0x59606e)); trait_(o + vec2(1.0, 0.0), g, 1.2, l.o(0x59606e)); rond(g.x, g.y, 1.1, l.c(0xd8584c));
         }
-        (Pose::Cuisine, true) => {
+        (Pose::Cuisine(plat), true) => {
             // La crêpe s'envole au coup de poignet, et retombe (presque toujours) dans la poêle.
             let q = (t * 0.85).fract();
             trait_(g, g + vec2(5.6, 0.4), 1.4, l.o(0x3a3448)); let o = g + vec2(10.4, 0.6);
             ovale(o.x, o.y + 0.7, 5.6, 1.7, l.o(0x2c2838)); ovale(o.x, o.y, 5.6, 1.4, l.o(0x59606e));
             let (h, a) = if (0.1..0.72).contains(&q) { let u = (q - 0.1) / 0.62; (17.0 * 4.0 * u * (1.0 - u), u * 6.2832) } else { (0.0, 0.0) };
-            avec(en(o.x, o.y - 0.4 - h) * rot(a), || { ovale(0.0, 0.0, 4.4, 1.3, l.pres(0.4 * l.nuit).c(0xf4cc78)); ovale(-0.8, -0.3, 2.4, 0.5, l.pres(0.4 * l.nuit).c(0xd89a4c)); });
+            if plat == Plat::Poisson { avec(en(o.x, o.y - 1.0 - h) * rot(a) * ech(0.8, 0.66), || crate::repas::grille(&l.pres(0.4 * l.nuit))); }
+            else if plat != Plat::Rien { avec(en(o.x, o.y - 0.4 - h) * rot(a), || { ovale(0.0, 0.0, 4.4, 1.3, l.pres(0.4 * l.nuit).c(0xf4cc78)); ovale(-0.8, -0.3, 2.4, 0.5, l.pres(0.4 * l.nuit).c(0xd89a4c)); }); }
             for i in 0..3 { let q = (t * 0.7 + i as f32 / 3.0).fract(); rond(o.x - 2.0 + i as f32 * 2.0 + (q * 6.0).sin(), o.y - 3.0 - q * 9.0, 0.7 + q * 1.3, alpha(WHITE, 0.4 * (1.0 - q))); }
         }
         (Pose::Halteres, true) => {
@@ -807,7 +838,7 @@ avec(en(10.4, 1.2) * ech(1.0 / ECH, 1.0 / ECH), || { crate::seau::trace_seau(l, 
             for (x, y, r) in [(5.0, 0.0, 4.0), (9.0, 1.0, 3.2), (6.6, -2.8, 2.8), (12.0, 2.0, 2.0)] { rond(k.x + x, (k.y + y).min(-r * 0.4) + (t * 9.0 + x).sin() * 0.3, r, l.c(if x > 8.0 { 0xeaf2fb } else { 0xfbfdff })); }
         }
         (Pose::Enneige, true) => { let c = l.c(0xfbfdff); for (x, y, r) in [(-3.0, -15.6, 3.0), (0.4, -17.2, 3.6), (3.8, -15.6, 3.0), (-4.6, 0.0, 2.6), (4.8, 0.2, 2.6)] { rond(ep.x + x, ep.y + y, r, c); } for i in 0..7 { rond(-12.0 + i as f32 * 4.0, -1.6 - (i as f32 * 0.52).sin() * 4.0, 4.2, c); } }
-        (Pose::Longuevue, false) => { trait_(ep + vec2(4.4, -6.6), ep + vec2(9.4, -7.8), 2.4, l.c(0xd8a85c)); trait_(ep + vec2(9.0, -7.7), ep + vec2(14.4, -9.0), 3.2, l.c(0xb8803c)); trait_(ep + vec2(14.2, -9.0), ep + vec2(14.8, -9.1), 3.9, l.c(0xf0cc7c)); }
+        (Pose::Longuevue, false) => { let o = ep + OEIL; avec(en(o.x, o.y) * rot(vise(t)), || longue_vue(l, k, t)); }
         _ => {}
     }
 }

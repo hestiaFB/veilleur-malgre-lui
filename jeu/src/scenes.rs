@@ -13,7 +13,7 @@ pub enum Lieu { Quai, Etabli, Tente, Toile, Feu, Milieu, Ardoise, Pied, Porte, C
 pub enum Pose {
     Debout, Marche, Trot, Assis, Peche, Dort, Coucou, Rame, Lance, Boit, Nage, Longuevue, Parapluie, Cache,
     /// Sa petite vie.
-    Cuisine, Pompes, Halteres, Corde, Yoga, Lit, Tricote, Balaye, Harmonica, Peigne,
+    Cuisine(Plat), Pompes, Halteres, Corde, Yoga, Lit, Tricote, Balaye, Harmonica, Peigne,
     /// Son travail de tous les jours : le registre, la manivelle, regarder la mer.
     Ecrit, Manivelle, Morose, Hache, Etend,
     /// Il décolle une étiquette.
@@ -55,7 +55,13 @@ pub enum Pose {
     Soude, Appelle,
     /// Le seau : il le lance dans la mer au bout d'une corde, il le vide, il le dispute à quelqu'un.
     Puise, Verse, Tiraille,
+    /// Il mange, assis : quatre bouchées et une main sur le ventre (5 s). Le poisson, il le gobe et il en retire l'arête (4,4 s).
+    Mange(Plat),
 }
+
+/// Ce qu'il y a dans la poêle, ou dans sa main.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Objet {
@@ -63,6 +69,8 @@ pub enum Objet {
     Barque, Caisse, Valise, Inspecteur, Bouteille, Poisson, Botte, Citrouille, Fantome, Crabe, Casquette,
     Pingouin, Scooter, Pizza, Girafe, Tabouret, Parachute, Aileron, NuagePerso,
     Meteore, Casserole, PhareNeuf, Damier, Linge, Buche, Crepe,
+    /// Ce qu'il laisse du poisson.
+    Arete,
     /// Le toit du phare, quand quelqu'un l'emporte.
     Toit,
     /// Le cargo qui s'échoue sur l'île. L'effet Echouage le fait monter sur les rochers.
