@@ -3,6 +3,7 @@
 ## 1.0.0b5 — Le ménage après l'huissier
 
 - **Les étiquettes de l'huissier ne restent plus sans explication.** À chaque nouvelle scène, le gardien en arrache une : celle de la tente finit au feu, celle de la maison sur la mouette, celle du pin l'envoie à l'eau. La dernière est élastique, et elle ne se laisse pas faire.
+- **Les étiquettes restent collées au décor** : le gardien, la mouette et l'huissier passent maintenant devant.
 
 ## 1.0.0b4 — Des nuits plus variées, et une mouette sans pitié
 

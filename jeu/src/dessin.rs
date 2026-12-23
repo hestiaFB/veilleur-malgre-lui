@@ -135,6 +135,8 @@ fn ile(m: &Monde, l: &Lumiere) {
     effets::pied_arc_en_ciel(m);
     halo_feu(m, l);
     memoire::traces(m, l);
+    crate::huissier::collees(m, l);
+    fins::saisie(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
@@ -148,7 +150,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     feu(m, l);
     hiver::roussi(m, l);
     for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) { visiteurs::objet(m, l, *o, a); } }
-    crate::huissier::etiquettes(m, l);
+    crate::huissier::arrachee(m, l);
     effets::silhouette(m, l);
     annee::effets(m, l);
     plantes(m, l);

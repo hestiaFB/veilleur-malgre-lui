@@ -50,12 +50,15 @@ pub fn en_main(m: &Monde, l: &Lumiere, mains: [Vec2; 2], f: f32) {
     if n == 3 && q > RIP && !m.affublee { avec(en(mains[1].x + 2.6, mains[1].y - 1.6) * ech(f, 1.0), || etiquette(l, 0.0, 0.0, 0.12 + (m.t * 8.0).sin() * 0.06, 1.0)); }
 }
 
-/// Les étiquettes encore là, celle qu'il arrache, et ce qu'elle devient.
-pub fn etiquettes(m: &Monde, l: &Lumiere) {
+/// Les étiquettes encore collées : elles font partie du décor, tout le monde passe devant.
+pub fn collees(m: &Monde, l: &Lumiere) {
     for (i, (x, y, r)) in PLACES.into_iter().enumerate().take(m.etiquettes as usize) {
         if i == 3 && m.enleves.contains(&Decor::Tente) || i == 0 && m.phare.panne == Some(Panne::TombeG) || i == 2 && m.enleves.contains(&Decor::Maison) { continue; }
         etiquette(l, x, y, r + (m.t * 2.0 + x).sin() * 0.03 * (1.0 + m.air.vent * 3.0), 1.0);
     }
+}
+/// Celle qu'il arrache, dans ses mains ou dans les airs, et ce qu'elle devient.
+pub fn arrachee(m: &Monde, l: &Lumiere) {
     let q = m.effet(Effet::Arrache);
     // Celle du pin tombe comme une feuille, puis s'en va sur l'eau.
     if m.arrache == 2 && q.map_or(true, |q| q > RIP) {

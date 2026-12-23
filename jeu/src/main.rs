@@ -135,7 +135,7 @@ async fn jeu(o: Options) {
     actualiser(&mut m, &o.reglages);
     m.persistant = !essai;
     if let Some(n) = &o.scene { if let Err(e) = m.forcer(n) { eprintln!("{e}"); if !cfg!(target_arch = "wasm32") { std::process::exit(2); } } }
-    if !o.traces.is_empty() { m.traces = o.traces.clone(); }
+    if !o.traces.is_empty() { m.traces = o.traces.clone(); if m.traces.contains(&scenes::Trace::Etiquettes) && m.arrache == 0 { m.etiquettes = 4; } }
     if o.humeur != 0 { m.sauvegarde.humeur = o.humeur; }
     if o.nid != 0 { m.couvee = o.nid; }
     let atelier = dessin::Atelier::new();
