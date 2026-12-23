@@ -374,7 +374,7 @@ impl Monde {
             choix = tous;
         }
         // On écarte les dernières cartes jouées, tant qu'il en reste d'autres.
-        for n in (0..=self.recentes.len().min(24)).rev() {
+        for n in (0..=self.recentes.len()).rev() {
             let frais = &self.recentes[self.recentes.len() - n..];
             let autres: Vec<usize> = choix.iter().copied().filter(|i| !frais.contains(i)).collect();
             if !autres.is_empty() { choix = autres; break; }
@@ -504,7 +504,7 @@ impl Monde {
             self.enregistrer();
         } }
         self.recentes.push(i);
-        if self.recentes.len() > 24 { self.recentes.remove(0); }
+        if self.recentes.len() > 60 { self.recentes.remove(0); }
     }
 
     /// Tire au sort les variantes et déplie les répétitions.
@@ -591,18 +591,22 @@ impl Monde {
     fn tomber(&mut self, iris: bool) { self.rideau = Rideau::Ferme; self.rideau_t = 0.0; self.iris = iris; }
 
     fn calme(&self) -> bool { self.scene().is_some_and(|s| matches!(s.role, Role::Vie | Role::Travail)) }
-    /// Ce qu'il fait quand il ne se passe rien : une fois sur deux son travail, sinon sa vie.
+    /// Ce qu'il fait quand il ne se passe rien : une fois sur quatre son travail, sinon sa vie.
     fn occupation(&mut self) -> Option<usize> {
-        // Il reprend presque toujours où il en était : `coupee` sera lue par commencer().
-        if let Some((i, _)) = &self.coupee { if self.rng.n(10) < 8 && self.possible(&self.scenes[*i]) { return Some(*i); } }
+        // Une fois sur deux, il reprend où il en était, mais une seule fois : `coupee` sera lue par commencer().
+        if let Some((i, _)) = &self.coupee { if self.rng.n(10) < 5 && self.possible(&self.scenes[*i]) && self.recentes.iter().rev().take(6).filter(|&r| r == i).count() < 2 { return Some(*i); } }
         self.coupee = None;
-        // Une journée a son rythme : une fois sur trois, et plus souvent la nuit, il fait ce qui va avec l'heure.
-        let (h, n) = (self.temps.moment(), self.recentes.len());
-        if self.rng.n(10) < if h == Moment::Nuit { 6 } else { 3 } {
-            let choix: Vec<usize> = (0..self.scenes.len()).filter(|i| { let s = &self.scenes[*i]; s.prefere.contains(&h) && self.possible(s) && !self.recentes[n.saturating_sub(2)..].contains(i) }).collect();
+        // Une journée a son rythme : une fois sur trois, et plus souvent la nuit, il fait ce qui va avec l'heure. Mais jamais ce qu'on a déjà vu il y a peu.
+        let h = self.temps.moment();
+        // Et jamais deux fois de suite.
+        let encore = self.recentes.iter().rev().find(|&&i| matches!(self.scenes[i].role, Role::Vie | Role::Travail)).is_some_and(|&i| self.scenes[i].prefere.contains(&h));
+        if !encore && self.rng.n(10) < if h == Moment::Nuit { 8 } else { 3 } {
+            // Les derniers vus sont gardés d'une page ouverte à l'autre.
+            let vus = &self.sauvegarde.vus; let vus = &vus[vus.len().saturating_sub(16)..];
+            let choix: Vec<usize> = (0..self.scenes.len()).filter(|i| { let s = &self.scenes[*i]; s.prefere.contains(&h) && self.possible(s) && !self.recentes.contains(i) && !vus.contains(&s.nom) }).collect();
             if !choix.is_empty() { return Some(choix[self.rng.n(choix.len() as u32) as usize]); }
         }
-        let r = if self.rng.n(2) == 0 { Role::Travail } else { Role::Vie };
+        let r = if self.rng.n(4) == 0 { Role::Travail } else { Role::Vie };
         self.piocher(|s| s.role == r && !s.rare).or_else(|| self.piocher(|s| matches!(s.role, Role::Vie | Role::Travail) && !s.rare))
     }
     /// Un temps de calme : souvent court, parfois très long. On ne peut pas le deviner.
@@ -959,7 +963,7 @@ mod tests {
             // Six scénettes par jour.
             if n && !noir { scenettes += 1; jour = scenettes / 6; m.temps.num = j0 + jour; }
             noir = n;
-            if m.courante != avant { avant = m.courante; if let Some(s) = m.scene() { rares += s.rare as u32; if let Some(h) = s.histoire { joues.push((jour, h)); } } }
+            if m.courante != avant { avant = m.courante; if let Some(s) = m.scene() { rares += s.rare as u32; if let Some(h) = s.histoire { if joues.last().map_or(true, |&(_, a)| a != h) { joues.push((jour, h)); } } } }
         }
         println!("{joues:?}, {rares} visites rares en {scenettes} scénettes");
         for w in joues.windows(2) {
@@ -974,6 +978,27 @@ mod tests {
         m.se_souvenir(); assert!(m.traces.is_empty());
         let peut = |m: &Monde, n: &str| m.scenes.iter().any(|s| s.nom == n && m.possible(s));
         for (h, boude, aide) in [(-4, true, false), (0, false, false), (4, false, true)] { m.sauvegarde.humeur = h; m.phare.panne = None; assert_eq!(peut(&m, "la_mouette_vexee"), boude, "{h}"); let i = m.scenes.iter().find(|s| s.nom == "la_mouette_frotte").unwrap(); assert_eq!(i.humeur.map(|x| if x > 0 { h >= 3 } else { h <= -3 }), Some(aide)); }
+    }
+
+    /// Rien ne revient trop vite : de nuit comme de jour, la même petite scène ne repasse presque jamais en dix minutes.
+    #[test]
+    fn sans_radoter() {
+        for (h, d) in [(18.5, (12, 23)), (23.0, (6, 10)), (10.0, (6, 10)), (16.0, (10, 20)), (8.0, (3, 20))] {
+            let (mut pire, mut nom, mut trop, mut total) = (0, String::new(), 0, 0);
+            for g in 1..9 {
+                let mut m = Monde::new(lire(INTEGREES).unwrap(), Sauvegarde { sketchs: 1, ..Default::default() }, temps(h, d, Meteo::Clair), None, g * 7919);
+                let compte = |m: &Monde, r: &[Role]| m.scenes.iter().filter(|s| r.contains(&s.role) && m.possible(s)).count();
+                if g == 1 { print!("{h} h le {}/{} : {} scènes de vie, {} pannes, {} chutes. ", d.1, d.0, compte(&m, &[Role::Vie, Role::Travail]), compte(&m, &[Role::Panne]), compte(&m, &[Role::Chute])); }
+                let (mut quand, mut avant) = (std::collections::BTreeMap::<String, Vec<f32>>::new(), (None, 0));
+                for k in 0..36_000 {
+                    m.avancer(0.1);
+                    let ici = (m.courante, m.scene().map_or(0, |s| s.role as u8));
+                    if ici != avant { avant = ici; if let Some(s) = m.scene() { if matches!(s.role, Role::Vie | Role::Travail) { total += 1; let v = quand.entry(s.nom.clone()).or_default(); let t = k as f32 * 0.1; v.push(t); let n = v.iter().filter(|&&x| t - x < 600.0).count(); if n > pire { (pire, nom) = (n, s.nom.clone()); } if n > 1 && m.etapes.len() >= s.etapes.len() { trop += 1; } } } }
+                }
+            }
+            println!("Au pire {pire} fois en dix minutes ({nom}), {trop} retours sur {total}");
+            assert!(pire <= 3 && trop * 25 < total, "{nom} revient trop : {pire} fois en dix minutes, {trop} retours sur {total}");
+        }
     }
 
     /// Il dort plus souvent la nuit, mais pas tout le temps. Et une panne le réveille.

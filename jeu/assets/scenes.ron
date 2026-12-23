@@ -63,7 +63,19 @@
   // ---------------------------------------------------------------- Sa petite vie, à temps perdu.
   // Il ronfle. Elle trouve la place confortable.
   (nom: "dormir", titre: "Dormir", role: Vie, poids: 2, prefere: [Nuit], etapes: [
-    Marcher(Tente), Pose(Dort, 2.5), Penser(Zzz, 5), Aller(Goeland, 166, 188, 60), Rejoindre(Goeland), Penser(Zzz, 3.4), Parler(Goeland, Zzz, 2.6), Pose(Surprise, 0.6), Aller(Goeland, 271, 167, 90), Pose(Blase, 1.2), Pose(Dort, 3),
+    Marcher(Tente), Pose(Dort, 1.8), Penser(Zzz, 3), Aller(Goeland, 165, 193, 60), Rejoindre(Goeland), Pose(Dort, 1.4), Effet(Picote, 8.6), Pose(Dort, 5.6), Aller(Goeland, 271, 167, 130), Pose(Surprise, 0.7), Penser(Juron, 1), Pose(Poing, 1.2), Pose(Blase, 1), Pose(Dort, 2.4),
+  ]),
+  // Il ronfle si fort que la mouette déménage, et qu'il se réveille lui-même.
+  (nom: "il_ronfle", titre: "Il ronfle", role: Vie, poids: 2, prefere: [Nuit], etapes: [
+    Marcher(Tente), Pose(Dort, 2), Repeter(2, [Penser(Zzz, 1), Effet(Secousse, 0.4), Pose(Dort, 1.1)]), Parler(Goeland, Points, 1), Penser(Zzz, 1), Effet(Secousse, 0.4), Aller(Goeland, 304, 44, 120), Pose(Dort, 1.4), Penser(Zzz, 1.2), Effet(Secousse, 0.6), Pose(Dort, 0.3), Pose(Surprise, 0.9), Penser(Question, 1.1), Regarder(Gauche), Pose(Debout, 0.7), Regarder(Droite), Pose(Mouais, 0.9), Pose(Dort, 3), Aller(Goeland, 271, 167, 80), Rejoindre(Goeland), Pose(Dort, 1.6),
+  ]),
+  // Il y a de la place pour deux. Pas d'accord.
+  (nom: "le_crabe_dans_la_tente", titre: "Le crabe dans la tente", role: Vie, poids: 2, prefere: [Nuit], etapes: [
+    Marcher(Tente), Pose(Dort, 2), Penser(Zzz, 1.6), Montrer(Crabe, 262, 206), Aller(Crabe, 183, 204, 26), Rejoindre(Crabe), Pose(Dort, 1), Parler(Crabe, Zzz, 2.2), Penser(Zzz, 1.8), Parler(Crabe, Zzz, 1.6), Pose(Dort, 0.6), Regarder(Droite), Pose(Surprise, 0.8), Parler(Crabe, Exclamation, 0.8), Aller(Crabe, 372, 214, 150), Pose(Poing, 1.2), Pose(Soupire, 0.8), Cacher(Crabe), Pose(Dort, 3),
+  ]),
+  // Elle vise très bien.
+  (nom: "le_cadeau_de_la_mouette", titre: "Le cadeau de la mouette", role: Vie, poids: 2, prefere: [Nuit], etapes: [
+    Marcher(Tente), Pose(Dort, 1.8), Penser(Zzz, 2.6), Aller(Goeland, 163, 178, 60), Rejoindre(Goeland), Pose(Dort, 1.4), Effet(Cadeau, 10.2), Pose(Dort, 3), Parler(Goeland, Note, 1.2), Pose(Dort, 1), Aller(Goeland, 271, 167, 130), Pose(Surprise, 0.8), Penser(Juron, 1), Pose(Poing, 1.1), Trotter(Quai), Regarder(Gauche), Plouf(102, 226), Pose(Trempe, 1.6), Marcher(Tente), Pose(Dort, 1.2),
   ]),
   // Du poisson, une botte, ou du poisson pour la mouette.
   (nom: "pecher", titre: "Pêcher", role: Vie, poids: 3, pluie: false, etapes: [Marcher(Quai), Regarder(Gauche), Pose(Peche, 6), Hasard([

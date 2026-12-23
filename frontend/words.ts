@@ -185,6 +185,9 @@ export const EN:Record<string,string>={
  "L'île d'en face":"The island across the water",
  "Il essuie l'écran":"He wipes the screen",
  "La mouette est vexée":"The seagull is offended",
+ "Le cadeau de la mouette":"The seagull's gift",
+ "Il ronfle":"He snores",
+ "Le crabe dans la tente":"The crab in the tent",
 };
 export const DE:Record<string,string>={
  "ciel dégagé":"klarer Himmel",
@@ -372,4 +375,7 @@ export const DE:Record<string,string>={
  "L'île d'en face":"Die Insel gegenüber",
  "Il essuie l'écran":"Er putzt den Bildschirm",
  "La mouette est vexée":"Die Möwe ist beleidigt",
+ "Le cadeau de la mouette":"Das Geschenk der Möwe",
+ "Il ronfle":"Er schnarcht",
+ "Le crabe dans la tente":"Die Krabbe im Zelt",
 };

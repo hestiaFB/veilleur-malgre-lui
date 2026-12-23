@@ -1,7 +1,10 @@
 # Nouveautés
 
-## 1.0.0b4 — Une aurore sans traits
+## 1.0.0b4 — Des nuits plus variées, et une mouette sans pitié
 
+- **La nuit ne tourne plus en boucle.** « Dormir » et « Le somnambule » revenaient sans cesse. Une scène déjà vue attend maintenant son tour, le jour aussi, et il reprend moins souvent ce qu'une panne a coupé.
+- **La mouette le réveille pour de bon** : elle lui picote le nez, il se gratte sans se réveiller, alors elle lui tire la moustache.
+- **Trois nouvelles scènes de nuit** : « Le cadeau de la mouette », qui vise très bien depuis le toit de la tente, « Il ronfle », si fort que la mouette déménage, et « Le crabe dans la tente ».
 - **L'aurore de l'hiver** n'a plus de fines lignes verticales, ni de bord net en bas : ses rideaux de lumière sont continus, un peu plus vifs, et s'effacent en douceur.
 
 ## 1.0.0b3 — De vraies catastrophes, chaque temps, chaque fête et une radio

@@ -193,6 +193,8 @@ pub enum Effet {
     Sirene, Periscope,
     /// Il vient essuyer l'écran, de l'autre côté (14 s).
     Vitre,
+    /// Pendant qu'il dort, la mouette lui picote le nez, puis lui tire la moustache (5,2 s). Ou bien elle se soulage sur lui (2,2 s).
+    Picote, Cadeau,
 }
 
 /// Ce que l'île garde quelques histoires, après coup.
