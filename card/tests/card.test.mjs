@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 Object.assign(globalThis,{HTMLElement:class{},customElements:{get:()=>1},document:{querySelector:()=>null}});
-const {message}=await import('../src/card.js');
+const {message,headline}=await import('../src/card.js');
 
 const home={latitude:45.123456,longitude:3.987654};
 test('the air, the length and the place, on one line',()=>{
@@ -13,4 +13,19 @@ test('the length stays within one and five minutes',()=>{
 });
 test('nothing known of the home, nothing invented',()=>{
  assert.equal(message({},undefined,3),'duree 180');
+});
+
+const fr={locale:{language:'fr',time_format:'language'},localize:k=>k.endsWith('.clear-night')?'Nuit claire':''},evening=new Date(2026,11,23,18,53);
+test('what Hestia Weather sums up, as its own banner writes it',()=>{
+ assert.deepEqual(headline({place:'Port-Blanc',condition:'sunny',label:'Ensoleillé',icon:'mdi:weather-sunny',temperature:-5.6,low:-6,high:0,unit:'°C',bulletin:'Gel au petit matin (−6 °C).',season:{label:'C’est l’hiver',icon:'mdi:snowflake'}},fr,evening),
+  {place:'Port-Blanc',date:'Mercredi 23 décembre',time:'18:53',words:'Ensoleillé',icon:'mdi:weather-sunny',temperature:'−5,6',unit:'°C',range:'−6 – 0°',bulletin:'Gel au petit matin (−6\u00a0°C).',season:'C’est l’hiver',seasonIcon:'mdi:snowflake'});
+});
+test('a mere weather entity: the words of Home Assistant, and nothing for what is unknown',()=>{
+ const said=headline({place:'Ici',condition:'clear-night',label:null,icon:null,temperature:null,low:null,high:null,unit:'°C',bulletin:null,season:null},fr,evening);
+ assert.deepEqual([said.words,said.icon,said.temperature,said.range,said.bulletin,said.season],['Nuit claire','mdi:weather-night','','','','']);
+ assert.equal(headline({},fr,evening).words,'');
+});
+test('the time in the format chosen in Home Assistant',()=>{
+ const at=(language,time_format)=>headline({},{locale:{language,time_format}},evening).time;
+ assert.deepEqual([at('fr','12').replace(/\s/g,' '),at('en','24'),at('en','language').replace(/\s/g,' ')],['06:53 PM','18:53','06:53 PM']);
 });

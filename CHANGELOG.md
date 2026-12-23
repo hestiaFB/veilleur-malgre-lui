@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.0.0b6 — La météo au-dessus de la scène
+
+- **Une option de plus dans les réglages de la carte : « Météo au-dessus de la scène ».** Le lieu et la date, l'heure, le bulletin du jour et le temps du moment s'écrivent en haut de l'image, comme sur la carte complète de Hestia Weather. L'option est éteinte au départ.
+- **L'affichage suit la taille de l'image**, en plein écran aussi. Dans une petite carte, seuls le lieu, l'heure et le temps du moment restent : le bulletin revient en plein écran.
+- **Avec Hestia Weather 4.6 ou plus récent**, la mini et la maxi du jour et l'arrivée d'une saison s'ajoutent. Avec une simple entité météo, il n'y a pas de bulletin.
+
 ## 1.0.0b5 — Le ménage après l'huissier
 
 - **Les étiquettes de l'huissier ne restent plus sans explication.** À chaque nouvelle scène, le gardien en arrache une : celle de la tente finit au feu, celle de la maison sur la mouette, celle du pin l'envoie à l'eau. La dernière est élastique, et elle ne se laisse pas faire.

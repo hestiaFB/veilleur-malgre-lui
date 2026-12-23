@@ -102,6 +102,7 @@ def _source(hass, options, place=None):
 
 
 def _from_hestia(hass, link, entry_id):
+    """Hestia Weather's (condition, air, temperature in °C)."""
     sky = link.sky_now(entry_id) or {}
     sensors = (link.station(entry_id) or {}).get("sensors", {})
 
@@ -128,33 +129,71 @@ def _from_hestia(hass, link, entry_id):
     rate = _finite(rate)
     if rate is not None and unit == "in/h":
         rate *= 25.4
-    vigilance = er.async_get(hass).async_get_entity_id("sensor", WEATHER, f"{entry_id}_vigilance")
-    vigilance = hass.states.get(vigilance) if vigilance else None
+    vigilance = _said(hass, entry_id, "vigilance")
     return sky.get("condition"), air(
         sky.get("condition"), cover=sky.get("cloud_coverage"), wind=wind, gust=gust, rain=rate, temperature=temperature,
         storm=bool((link.lightning(entry_id) or {}).get("near")),
-        alert=vigilance is not None and vigilance.state in ("orange", "rouge"))
+        alert=vigilance is not None and vigilance.state in ("orange", "rouge")), temperature
 
 
-def read(hass, options, place=None) -> dict:
-    """What a card needs: the island's `air`, and the `source` it comes from (None: a calm sky, no weather found)."""
+def _said(hass, entry_id, key):
+    """The state of one of Hestia Weather's sensors, by its stable unique id; None when it is off or gone."""
+    entity = er.async_get(hass).async_get_entity_id("sensor", WEATHER, f"{entry_id}_{key}")
+    return hass.states.get(entity) if entity else None
+
+
+def _infos(hass, name, condition, temperature, said=None) -> dict:
+    """The words and figures written over the scene, in the home's own unit. `said`: Hestia Weather's own summary, in °C."""
+    said = said or {}
+    unit = hass.config.units.temperature_unit
+
+    def degrees(value, digits):
+        value = _finite(value)
+        return None if value is None else round(TemperatureConverter.convert(value, "°C", unit), digits) + 0  # never « −0 »
+
+    own = _finite(said.get("temperature"))
+    return {"place": said.get("location") or name, "condition": condition, "label": said.get("label"), "icon": said.get("icon"),
+            "temperature": degrees(temperature if own is None else own, 1), "low": degrees(said.get("low"), 0),
+            "high": degrees(said.get("high"), 0), "unit": unit, "bulletin": said.get("bulletin"), "season": said.get("season")}
+
+
+def _hestia_infos(hass, link, place, condition, temperature, language) -> dict:
+    entry_id = place["entry_id"]
+    said = link.summary(entry_id, language) if hasattr(link, "summary") else None
+    if said is None:
+        # An older Hestia Weather, or one still writing in this language: the bulletin from its sensor, and neither the day's range nor the season.
+        bulletin = _said(hass, entry_id, "bulletin")
+        said = {"bulletin": bulletin.attributes.get("text")} if bulletin else {}
+    return _infos(hass, place["title"], condition, temperature, said)
+
+
+def read(hass, options, place=None, infos=False, language=None) -> dict:
+    """What a card needs: the island's `air`, and the `source` it comes from (None: a calm sky, no weather found).
+
+    With `infos`, also what is written over the scene: they change more often than the sky, so only a card showing them asks,
+    in its own `language`.
+    """
     source = _source(hass, options, place)
     if source is None:
-        return {"air": air(None), "source": None}
+        return {"air": air(None), "source": None, **({"infos": None} if infos else {})}
     kind, target = source
     if kind == "hestia":
-        condition, found = _from_hestia(hass, api(hass), target["entry_id"])
-        return {"air": found, "source": {"kind": kind, "name": target["title"], "condition": condition}}
+        link = api(hass)
+        condition, found, temperature = _from_hestia(hass, link, target["entry_id"])
+        return {"air": found, "source": {"kind": kind, "name": target["title"], "condition": condition},
+                **({"infos": _hestia_infos(hass, link, target, condition, temperature, language)} if infos else {})}
     state = hass.states.get(target)
     a, unit = state.attributes, state.attributes.get("wind_speed_unit")
+    condition = state.state if state.state in CONDITIONS else None
+    temperature = _celsius(a.get("temperature"), a.get("temperature_unit"))
     return {"air": air(state.state, cover=_finite(a.get("cloud_coverage")), wind=_speed(a.get("wind_speed"), unit),
-                       gust=_speed(a.get("wind_gust_speed"), unit),
-                       temperature=_celsius(a.get("temperature"), a.get("temperature_unit"))),
-            "source": {"kind": kind, "name": state.name, "condition": state.state if state.state in CONDITIONS else None}}
+                       gust=_speed(a.get("wind_gust_speed"), unit), temperature=temperature),
+            "source": {"kind": kind, "name": state.name, "condition": condition},
+            **({"infos": _infos(hass, state.name, condition, temperature)} if infos else {})}
 
 
 @callback
-def follow(hass, options, place, send):
+def follow(hass, options, place, send, infos=False, language=None):
     """Calls `send(view)` now, then each time the island's weather changes. `options()` gives the entry's options.
 
     Listens only while a card does: nothing runs when nobody looks. Returns what stops it.
@@ -164,7 +203,7 @@ def follow(hass, options, place, send):
     @callback
     def update(*_):
         nonlocal last
-        view = read(hass, options(), place)
+        view = read(hass, options(), place, infos, language)
         if view != last:
             last = view
             send(view)
@@ -181,7 +220,10 @@ def follow(hass, options, place, send):
         if source is None:
             stops.append(async_track_state_added_domain(hass, "weather", wire))
         elif source[0] == "hestia":
-            stops.append(api(hass).add_listener(source[1]["entry_id"], update, brick=DOMAIN))
+            link = api(hass)
+            # Its words are only kept ready in the languages somebody follows; an older one does not know the parameter.
+            spoken = {"language": language} if infos and language and hasattr(link, "summary") else {}
+            stops.append(link.add_listener(source[1]["entry_id"], update, brick=DOMAIN, **spoken))
         else:
             stops.append(async_track_state_change_event(hass, source[1], update))
         update()

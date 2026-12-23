@@ -13,6 +13,8 @@ const TEXTS = {
     duration: "Durée d'une scénette", duration_help: "Il ne va pas plus vite : il lui arrive plus ou moins de choses.",
     shape: "Format", wide: "Panoramique (2:1)", screen: "Écran (16:9)", photo: "Photo (4:3)", square: "Carré",
     quality: "Fluidité", smooth: "Fluide (60 images par seconde)", balanced: "Équilibrée (30 images par seconde)", light: "Économe, pour une tablette modeste",
+    infos: "Météo au-dessus de la scène", infos_help: "L'heure, le bulletin du jour et le temps du moment, comme en haut de la carte complète de Hestia Weather.",
+    bulletin: "Bulletin du jour", now: "En ce moment", outside: "Température dehors",
     full: "Plein écran", leave: "Quitter le plein écran", play: "Lancer l'histoire", failed: "Le gardien n'a pas pu démarrer ici. Il lui faut un navigateur récent, avec WebGL.",
     missing: "Le fichier du jeu est introuvable, ou trop long à charger.",
   },
@@ -22,6 +24,8 @@ const TEXTS = {
     duration: "Length of a sketch", duration_help: "He does not move faster: more or fewer things happen to him.",
     shape: "Shape", wide: "Panoramic (2:1)", screen: "Screen (16:9)", photo: "Photo (4:3)", square: "Square",
     quality: "Smoothness", smooth: "Smooth (60 frames per second)", balanced: "Balanced (30 frames per second)", light: "Light, for a modest tablet",
+    infos: "Weather above the scene", infos_help: "The time, today’s bulletin and the weather now, as at the top of Hestia Weather’s full card.",
+    bulletin: "Today’s bulletin", now: "Now", outside: "Temperature outside",
     full: "Full screen", leave: "Exit full screen", play: "Start the story", failed: "The keeper could not start here. He needs a recent browser with WebGL.",
     missing: "The game file cannot be found, or takes too long to load.",
   },
@@ -31,16 +35,21 @@ const TEXTS = {
     duration: "Dauer einer Szene", duration_help: "Er wird nicht schneller: Ihm passiert mehr oder weniger.",
     shape: "Format", wide: "Panorama (2:1)", screen: "Bildschirm (16:9)", photo: "Foto (4:3)", square: "Quadratisch",
     quality: "Bildrate", smooth: "Flüssig (60 Bilder pro Sekunde)", balanced: "Ausgewogen (30 Bilder pro Sekunde)", light: "Sparsam, für ein schwächeres Tablet",
+    infos: "Wetter über der Szene", infos_help: "Uhrzeit, Bericht des Tages und das Wetter jetzt, wie oben auf der vollständigen Karte von Hestia Weather.",
+    bulletin: "Bericht des Tages", now: "Aktuell", outside: "Außentemperatur",
     full: "Vollbild", leave: "Vollbild beenden", play: "Geschichte starten", failed: "Der Wärter konnte hier nicht starten. Er braucht einen aktuellen Browser mit WebGL.",
     missing: "Die Spieldatei fehlt oder lädt zu lange.",
   },
 };
-const texts = (hass) => TEXTS[(hass?.locale?.language ?? hass?.language ?? navigator.language ?? "en").slice(0, 2)] ?? TEXTS.en;
+const speech = (hass) => hass?.locale?.language ?? hass?.language ?? navigator.language ?? "en";
+const texts = (hass) => TEXTS[speech(hass).slice(0, 2)] ?? TEXTS.en;
 
 const SHAPES = { wide: "2 / 1", screen: "16 / 9", photo: "4 / 3", square: "1 / 1" };
 /** Frames per second, pixels per point at least, and pixels a small picture may use to be as sharp as the screen allows. */
 const QUALITIES = { smooth: { cadence: 60, finesse: 2, budget: 2.2e6 }, balanced: { cadence: 30, finesse: 1.5, budget: 1.4e6 }, light: { cadence: 20, finesse: 1, budget: .8e6 } };
-const DEFAULTS = { duration: 3, shape: "screen", quality: "balanced" };
+const DEFAULTS = { duration: 3, shape: "screen", quality: "balanced", infos: false };
+/** Home Assistant's conditions whose icon does not carry their name. */
+const ICONS = { "clear-night": "night", partlycloudy: "partly-cloudy", exceptional: "cloudy-alert" };
 
 const between = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -50,6 +59,24 @@ export function message(air, home, duration) {
   // Rounded to the degree tenth: enough for the sun, and nothing more precise leaves the card.
   for (const k of ["latitude", "longitude"]) if (Number.isFinite(home?.[k])) values[k] = home[k].toFixed(1);
   return Object.entries(values).map(([k, v]) => `${k} ${v}`).join(",");
+}
+
+/** What is written over the scene, from the integration's `infos`, in the words and figures of the home. */
+export function headline(infos, hass, now = new Date()) {
+  const { time_format, time_zone } = hass?.locale ?? {}, lang = speech(hass);
+  const zone = time_zone === "server" ? hass.config?.time_zone : undefined, date = (o) => new Intl.DateTimeFormat(lang, { timeZone: zone, ...o }).format(now);
+  const number = (v, digits) => new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(v).replace("-", "−");
+  const day = date({ weekday: "long", day: "numeric", month: "long" }), known = (v) => v !== null && v !== undefined;
+  return {
+    place: infos.place ?? "", date: day[0].toUpperCase() + day.slice(1),
+    time: date({ hour: "2-digit", minute: "2-digit", ...({ 12: { hour12: true }, 24: { hour12: false, hourCycle: "h23" } }[time_format] ?? {}) }),
+    words: infos.label ?? (infos.condition && hass?.localize?.(`component.weather.entity_component._.state.${infos.condition}`)) ?? "",
+    icon: infos.icon ?? (infos.condition ? `mdi:weather-${ICONS[infos.condition] ?? infos.condition}` : ""),
+    temperature: known(infos.temperature) ? number(infos.temperature, 1) : "", unit: infos.unit ?? "°C",
+    range: known(infos.low) && known(infos.high) ? `${number(infos.low, 0)} – ${number(infos.high, 0)}°` : "",
+    // A figure is never cut from its unit at the end of a line.
+    bulletin: (infos.bulletin ?? "").replace(/(\d) (°C|°F|km\/h|mm|%|hPa)/g, "$1\u00a0$2"), season: infos.season?.label ?? "", seasonIcon: infos.season?.icon ?? "",
+  };
 }
 
 const STYLE = `
@@ -62,6 +89,33 @@ const STYLE = `
   .over[hidden] { display: none }
   .over p { margin: 0; font-size: var(--ha-font-size-m, 14px); line-height: 1.4 }
   .stage.full { position: fixed; inset: 0; width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; margin: 0; padding: 0; border: 0; background: #14131f; overflow: hidden; z-index: 9999 }
+  /* The weather over the scene, as the banner of Hestia Weather's full card: white letters on a night-blue shade with no edge.
+     Everything follows the size of the picture, in the dashboard as in full screen; a tap goes through to the game. */
+  .infos { position: absolute; inset: 0; container-type: size; pointer-events: none; color: #fff; font-family: "Manrope Veilleur", var(--ha-font-family-body, sans-serif); text-shadow: 0 1px 2px rgb(8 12 24 / .5), 0 0 6px rgb(8 12 24 / .6), 0 0 16px rgb(8 12 24 / .6) }
+  .infos[hidden], .infos [hidden] { display: none !important }
+  .full .infos { inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) }
+  .bar { --u: clamp(12px, 1.9cqmin, 36px); font-size: var(--u); display: grid; grid-template: "head season now" auto "time time now" auto "told told now" 1fr / minmax(0, 1fr) auto auto; gap: .4em 1.4em; padding: 1.25em 1.6em 3.5em;
+    background: radial-gradient(ellipse 72% 115% at 0 0, rgb(12 17 32 / .62), rgb(12 17 32 / .48) 50%, transparent) }
+  .bar p, .bar h2 { margin: 0 }
+  .head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7em; min-width: 0; line-height: 1.4 }
+  .head h2 { font-size: 1.3em; font-weight: 700; letter-spacing: -.02em }
+  .time { grid-area: time; font-size: 4em; font-weight: 300; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+  .kicker { font-size: .8em; font-weight: 650; letter-spacing: .08em; text-transform: uppercase }
+  .told { grid-area: told; min-width: 0; margin-top: .5em }
+  .text { max-width: 46ch; margin-top: .45em !important; font-weight: 500; line-height: 1.5; text-wrap: pretty }
+  .season { grid-area: season; align-self: start; display: flex; align-items: center; gap: .4em; padding: .3em .8em; border-radius: 99px; background: rgb(12 17 32 / .45); font-size: .92em; font-weight: 500 }
+  .now { grid-area: now; align-self: start; display: grid; justify-items: end; margin-top: -1.25em; padding: 1em 1em .9em 1.2em; border: 1px solid rgb(255 255 255 / .16); border-top: 0; border-radius: 0 0 16px 16px; background: rgb(12 17 32 / .5) }
+  .words { display: flex; align-items: center; gap: .4em; margin-top: .35em !important; max-width: 11em; text-wrap: balance; font-weight: 600; line-height: 1.3; text-align: right }
+  .degrees { display: grid; justify-items: center; padding-right: 1.5em }
+  .value { position: relative; font-size: 3.6em; font-weight: 300; line-height: 1.1; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
+  .value sup { position: absolute; left: 100%; top: .35em; margin-left: .2em; font-size: .28em; font-weight: 500; line-height: 1; letter-spacing: 0 }
+  .range { font-size: .92em; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap }
+  /* Upright, there is sky to spare: larger letters, and the bulletin across the whole width. */
+  @container (max-aspect-ratio: 4/5) { .bar { --u: clamp(13px, 3.7cqw, 26px); grid-template: "head now" auto "time now" 1fr "told told" auto "season season" auto / minmax(0, 1fr) auto; background: linear-gradient(rgb(12 17 32 / .6), rgb(12 17 32 / .45) 60%, transparent) }
+    .head { display: block } .season { justify-self: start; margin-top: .6em } }
+  /* In a small card the story comes first: the time and the figures only. */
+  @container (max-height: 300px) { .bar { --u: 12px; padding: .8em 1em 2em } .now { margin-top: -.8em; padding: .7em .8em .6em .9em } .time { font-size: 2.6em } .value { font-size: 2.5em } .value sup { font-size: .4em } .told, .season, .now .kicker { display: none } .words { margin-top: 0 !important } }
+  .infos ha-icon { --mdc-icon-size: 1.25em; display: inline-flex }
   .size { position: absolute; right: 6px; bottom: 6px; display: grid; place-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; background: none; color: #fff; transition: opacity .3s }
   .size svg { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: #14131f73; fill: currentColor }
   .full .size { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
@@ -70,12 +124,20 @@ const STYLE = `
   button:focus-visible { outline: 3px solid #f79a4c; outline-offset: 2px }
 `;
 
+/** The charter's letters, from the integration, declared once for the whole page: the browser fetches them only when they are written. */
+let lettered = false;
+function letters() {
+  if (lettered) return;
+  lettered = true;
+  document.fonts.add(new FontFace("Manrope Veilleur", "url(/hestia_keeper-assets/manrope-variable.woff2)", { weight: "200 800", display: "swap" }));
+}
+
 class KeeperCard extends HTMLElement {
   #config = DEFAULTS; #hass; #air = {}; #stop; #place; #message = ""; #frame; #seen = false; #ready = false; #asked = false; #tries = 0; #timer; #watch; #still = matchMedia("(prefers-reduced-motion: reduce)");
 
   constructor() {
     super();
-    this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="stage"><div class="over" hidden></div><button type="button" class="size"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div></ha-card>`;
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="stage"><div class="infos" hidden></div><div class="over" hidden></div><button type="button" class="size"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div></ha-card>`;
     this.#size.addEventListener("click", () => this.#full ? this.#leave() : this.#enter());
   }
 
@@ -85,6 +147,7 @@ class KeeperCard extends HTMLElement {
     if (shape !== undefined && !SHAPES[shape]) throw new Error(`shape: ${Object.keys(SHAPES).join(", ")}`);
     if (quality !== undefined && !QUALITIES[quality]) throw new Error(`quality: ${Object.keys(QUALITIES).join(", ")}`);
     this.#config = { ...DEFAULTS, ...config };
+    if (this.#config.infos !== this.#told) this.#unfollow();
     this.style.setProperty("--shape", SHAPES[this.#config.shape]);
     this.#update();
   }
@@ -105,6 +168,7 @@ class KeeperCard extends HTMLElement {
         ...(places.length > 1 ? [{ name: "place", selector: { config_entry: { integration: "hestia_weather" } } }] : []),
         { name: "duration", selector: { number: { min: 1, max: 5, step: .5, mode: "slider", unit_of_measurement: "min" } } },
         choice("shape", Object.keys(SHAPES)), choice("quality", Object.keys(QUALITIES)),
+        { name: "infos", selector: { boolean: {} } },
       ],
       computeLabel: (s) => t[s.name], computeHelper: (s) => t[`${s.name}_help`],
     };
@@ -143,19 +207,55 @@ class KeeperCard extends HTMLElement {
     if (this.#waits) this.#button();
     else if (!this.#frame && this.#seen && this.#tries < 6) this.#open();
     if (changed || this.#ready) this.#send();
+    const shown = Boolean(this.#infos) && this.#visible;
+    if (shown !== this.#ticking) this.#tick();
   }
 
   /** The weather over the island, from the integration, each time it changes. The story starts without waiting for it. */
   #follow() {
     this.#unfollow();
-    const place = this.#place = this.#config.place;
-    const stop = this.#stop = this.#hass.connection.subscribeMessage((view) => { if (this.#stop === stop) { this.#air = view.air; this.#update(); } }, { type: "hestia_keeper/subscribe", ...(place ? { place } : {}) });
+    const place = this.#place = this.#config.place, infos = this.#told = this.#config.infos;
+    const stop = this.#stop = this.#hass.connection.subscribeMessage((view) => {
+      if (this.#stop !== stop) return;
+      this.#air = view.air; this.#infos = infos ? view.infos : undefined;
+      this.#update(); this.#tick();
+    }, { type: "hestia_keeper/subscribe", ...(place ? { place } : {}), ...(infos ? { infos, language: speech(this.#hass).slice(0, 2) } : {}) });
     // The integration is not there yet (Home Assistant starting): asked again with the next change of the home, a moment later.
     stop.catch(() => setTimeout(() => { if (this.#stop === stop) this.#stop = undefined; }, 10_000));
   }
   #unfollow() {
     this.#stop?.then((stop) => stop()).catch(() => {});
-    this.#stop = undefined;
+    this.#stop = undefined; this.#infos = undefined;
+    this.#tick();
+  }
+
+  // The weather over the scene: written again when it changes and on each new minute, only while someone can see it.
+  #infos; #told = false; #ticking = false; #clock; #written = "";
+  get #visible() { return this.#seen || this.#full; }
+  #tick = () => {
+    clearTimeout(this.#clock);
+    const box = this.shadowRoot.querySelector(".infos");
+    this.#ticking = Boolean(this.#infos) && this.#visible;
+    box.hidden = !this.#infos;
+    if (!this.#ticking) return;
+    const now = new Date(), said = headline(this.#infos, this.#hass, now), key = JSON.stringify(said);
+    if (key !== this.#written) { this.#written = key; this.#write(box, said); }
+    this.#clock = setTimeout(this.#tick, 60_050 - now.getSeconds() * 1000 - now.getMilliseconds());
+  };
+  #write(box, s) {
+    const t = texts(this.#hass);
+    letters();
+    const el = (tag, name, ...inside) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...inside.filter(Boolean)); return e; };
+    const icon = (name) => { if (!name) return ""; const e = el("ha-icon"); e.icon = name; e.setAttribute("aria-hidden", "true"); return e; };
+    const value = s.temperature && el("p", "value", s.temperature, el("sup", "", s.unit));
+    value && value.setAttribute("aria-label", `${t.outside} : ${s.temperature} ${s.unit}`);
+    box.replaceChildren(el("div", "bar",
+      el("header", "head", s.place && el("h2", "", s.place), el("p", "", s.date)),
+      s.season && el("p", "season", icon(s.seasonIcon), s.season),
+      el("p", "time", s.time),
+      s.bulletin && el("div", "told", el("p", "kicker", t.bulletin), el("p", "text", s.bulletin)),
+      (s.words || value) && el("div", "now", el("p", "kicker", t.now), s.words && el("p", "words", icon(s.icon), el("span", "", s.words)),
+        value && el("div", "degrees", value, s.range && el("p", "range", s.range)))));
   }
 
   /** The scenes of the story, once it runs: « name, title, shelf » by line (0 a small breakdown, 1 a big disaster, 2 his daily life). */
@@ -168,7 +268,7 @@ class KeeperCard extends HTMLElement {
   #sent = "";
   #send() {
     if (!this.#ready) return;
-    const d = { ambiance: this.#message, pause: !(this.#seen || this.#full) || this.#waits, ...QUALITIES[this.#config.quality] }, key = JSON.stringify(d);
+    const d = { ambiance: this.#message, pause: !this.#visible || this.#waits, ...QUALITIES[this.#config.quality] }, key = JSON.stringify(d);
     if (key === this.#sent) return;
     this.#sent = key;
     this.#frame.contentWindow?.postMessage({ veilleur: d }, location.origin);
