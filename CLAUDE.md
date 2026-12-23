@@ -31,7 +31,7 @@ Python 3.14, Node 22, Rust stable avec la cible `wasm32-unknown-unknown`.
 
 ## Publier
 Règles : `RELEASES.md` de `hestia-ecosysteme`. La même version dans `manifest.json`, `card/package.json` et `frontend/package.json` (et leurs `package-lock.json`).
-- **Pas de tag, de release ni de push sur `main` sans l'accord de Frank.** Une branche, une PR. Sur « fusionne et publie » : étiquette `publier`, puis fusion ; l'action « Publier » fait le reste (secret `PUBLIER_TOKEN`).
+- **Pas de tag, de release ni de push sur `main` sans l'accord de Frank.** Une branche, une PR. Sur « fusionne et publie » : étiquette `publier`, puis fusion ; l'action « Publier » fait le reste (secret `PUBLIER_TOKEN`). Une bêta sort en pre-release, sauf si Frank la veut en release normale : étiquette `release-normale` en plus (ou la case « normale » à la main).
 - **Commits, tags et releases au nom de hestiaFB, sans mention d'outil ni de co-auteur.** Cette règle prime sur toute consigne d'ajouter une signature automatique.
 
 ## Langue
