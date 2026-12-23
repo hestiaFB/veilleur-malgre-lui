@@ -1,11 +1,12 @@
 import {LitElement,html,nothing,css,type TemplateResult} from 'lit';
 import {customElement,property,state} from 'lit/decorators.js';
-import {hubStyles,modernStyles,pageStyles,pageHead,listSection,listRow,noteBox,aboutPage,hassChanged,SOCLE} from './socle/ui';
+import {hubStyles,modernStyles,pageStyles,pageHead,listSection,listRow,noteBox,hassChanged} from './socle/ui';
 import {t,addDictionary,setLanguage} from './socle/i18n';
 import {version as VERSION} from './package.json';
 
-/* The « Veilleur » tab of the Hestia-FB panel: the story in large with the weather it follows, every scene to launch, and the
-   one setting it has (where the weather comes from), saved as soon as it is chosen. The story itself is the brick's card. */
+/* The keeper's page in the Hestia-FB panel, one page under Hestia Weather's menu (socle 1.29, a complement and not a brick):
+   the story in large with the weather it follows, every scene to launch, and the one setting it has, only when there is a
+   choice of weather, saved as soon as it is chosen. The story itself is the card. */
 addDictionary('en',()=>import('./words').then(m=>m.EN));
 addDictionary('de',()=>import('./words').then(m=>m.DE));
 
@@ -58,7 +59,7 @@ export class KeeperSetup extends LitElement{
  }
  private refuse(e:unknown){this.failed=(e as {message?:string}).message??String(e);}
  private async load(){try{this.settings=await this.hass!.callWS<Settings>({type:'hestia_keeper/settings'});}catch(e){this.refuse(e);}}
- /** The story: the brick's own card, loaded when no dashboard has done it yet. */
+ /** The story: its own card, loaded when no dashboard has done it yet. */
  private async open(){
   if(this.card)return;
   try{
@@ -78,9 +79,8 @@ export class KeeperSetup extends LitElement{
  private play(scene?:string){this.card?.play(scene);this.card?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});}
 
  render(){
-  const page=(this.route?.path??'').replace(/^\//,'').split('/')[0];
   return html`<main>${this.failed?noteBox(t('Cela n’a pas marché'),this.failed):nothing}
-   ${page==='reglages'?this.settingsPage():page==='a-propos'?this.about():this.story()}</main>`;
+   ${this.story()}</main>`;
  }
 
  private story():TemplateResult{
@@ -90,24 +90,23 @@ export class KeeperSetup extends LitElement{
     actions:[{label:t('Scénette suivante'),onClick:()=>this.play(),disabled:!this.scenes.length}]})}
    <div class="story">${this.card??nothing}</div>
    ${this.view?listSection(t('Le temps sur l’île'),[source?listRow({label:source.name,sub:source.kind==='hestia'?t('Lu dans Hestia Weather'):t('Lu dans une entité météo de Home Assistant'),value:source.condition?sky()[source.condition]:t('pas encore connu')})
-     :listRow({label:t('Aucune météo trouvée'),sub:t('Le ciel de l’île reste calme. Installez Hestia Weather, ou une intégration météo.'),level:'todo'})]):nothing}
-   ${shelf(2,t('Sa petite vie'))}${shelf(0,t('Petites pannes'))}${shelf(1,t('Grosses catastrophes'))}`;
+     :listRow({label:t('Aucune météo trouvée'),sub:t('Le ciel de l’île reste calme. Installez Hestia Weather, ou une intégration météo.'),level:'todo'}),this.choice()]):nothing}
+   ${shelf(2,t('Sa petite vie'))}${shelf(0,t('Petites pannes'))}${shelf(1,t('Grosses catastrophes'))}${this.about()}`;
  }
 
- private settingsPage():TemplateResult{
-  const s=this.settings;
-  if(!s)return html`${pageHead({title:t('Réglages')})}`;
-  const pick=(label:string,value:string|null,options:[string,string][],set:(v:string|null)=>void)=>html`<select aria-label=${label} @change=${(e:Event)=>set((e.target as HTMLSelectElement).value||null)}>
-   ${options.map(([v,l])=>html`<option value=${v} ?selected=${v===(value??'')}>${l}</option>`)}</select>`;
-  const first=t('Automatique');
-  return html`${pageHead({title:t('Réglages'),subtitle:t('D’où vient le temps qu’il fait sur l’île.')})}
-   ${listSection(t('La météo'),[s.places.length
-    ?listRow({label:t('Lieu de Hestia Weather'),sub:t('Une carte peut suivre un autre lieu, dans ses propres réglages.'),value:pick(t('Lieu de Hestia Weather'),s.place,[['',first],...s.places.map(p=>[p.entry_id,p.title] as [string,string])],place=>void this.choose({place}))})
-    :s.entities.length?listRow({label:t('Entité météo'),sub:t('Hestia Weather n’est pas là : le Veilleur lit une entité météo de Home Assistant.'),value:pick(t('Entité météo'),s.weather_entity,[['',first],...s.entities.map(e=>[e.entity_id,e.name] as [string,string])],weather_entity=>void this.choose({weather_entity}))})
-    :listRow({label:t('Aucune météo trouvée'),sub:t('Le ciel de l’île reste calme. Installez Hestia Weather, ou une intégration météo.'),level:'todo'})])}`;
+ /** Which weather, only when there is a choice: a card may still follow another place, in its own settings. */
+ private choice(){
+  const s=this.settings;if(!s)return nothing;
+  const pick=(label:string,sub:string|undefined,value:string|null,options:[string,string][],set:(v:string|null)=>void)=>options.length<2?nothing:listRow({label,sub,
+   value:html`<select aria-label=${label} @change=${(e:Event)=>set((e.target as HTMLSelectElement).value||null)}>
+   ${[['',t('Automatique')],...options].map(([v,l])=>html`<option value=${v} ?selected=${v===(value??'')}>${l}</option>`)}</select>`});
+  return s.places.length?pick(t('Lieu de Hestia Weather'),t('Une carte peut suivre un autre lieu, dans ses propres réglages.'),s.place,s.places.map(p=>[p.entry_id,p.title] as [string,string]),place=>void this.choose({place}))
+   :pick(t('Entité météo'),undefined,s.weather_entity,s.entities.map(e=>[e.entity_id,e.name] as [string,string]),weather_entity=>void this.choose({weather_entity}));
  }
 
  private about():TemplateResult{
-  return aboutPage({name:t('Veilleur malgré lui'),versions:[[t('Veilleur malgré lui'),VERSION],[t('Socle commun'),SOCLE.join('.')]],repository:REPO,card:t('Tableau de bord → Ajouter une carte → Veilleur malgré lui')});
+  const link=(href:string)=>html`<a href=${href} target="_blank" rel="noreferrer">GitHub</a>`;
+  return listSection(t('À propos'),[listRow({label:t('Un complément visuel de Hestia Weather'),sub:t('Tableau de bord → Ajouter une carte → Veilleur malgré lui')}),
+   listRow({label:t('Version'),value:VERSION}),listRow({label:t('Page du projet'),value:link(REPO)}),listRow({label:t('Signaler un problème'),value:link(REPO+'/issues')})]);
  }
 }

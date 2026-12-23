@@ -1,4 +1,4 @@
-"""One home, one entry: the rest is set in the « Veilleur » tab of the Hestia-FB panel."""
+"""One home, one entry: the rest is set in its page of the Hestia-FB panel."""
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, OptionsFlow
@@ -26,4 +26,4 @@ class KeeperOptionsFlow(OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(data=dict(self.config_entry.options))
         return self.async_show_form(step_id="init", data_schema=vol.Schema({}),
-                                    description_placeholders={"link": "/hestia/veilleur/reglages"})
+                                    description_placeholders={"link": "/hestia/veilleur"})

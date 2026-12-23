@@ -1,6 +1,6 @@
 # Veilleur malgré lui
 
-*The Reluctant Keeper* · une brique [Hestia-FB](https://github.com/hestiaFB) pour Home Assistant
+*The Reluctant Keeper* · un complément visuel de [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) pour Home Assistant
 
 Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé. Tout s'acharne dessus. Au-dessus de son île, il fait le temps qu'il fait chez vous.
 
@@ -12,9 +12,9 @@ Un gardien de phare ronchon n'a qu'une chose à faire : garder son phare allumé
 
 - **Une carte** pour vos tableaux de bord : une petite histoire qui ne se répète pas, de jour comme de nuit, avec un bouton plein écran.
 - **La vraie météo** : pluie, neige, vent, brouillard, orage et nuages suivent ceux de la maison. Le jour et la nuit aussi.
-- **Un onglet « Veilleur »** dans le panneau Hestia-FB, pour voir l'histoire en grand et lancer la saynète de votre choix.
+- **Une page** dans le panneau Hestia-FB, sous Météo, pour voir l'histoire en grand et lancer la saynète de votre choix.
 
-La brique lit la météo et ne commande rien. Rien ne sort de chez vous.
+Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, ni capteur. Il lit la météo et ne commande rien. Rien ne sort de chez vous.
 
 ## Installer
 
@@ -28,7 +28,7 @@ La brique lit la météo et ne commande rien. Rien ne sort de chez vous.
 | Vous avez | Le Veilleur lit |
 |---|---|
 | [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) (4.2 ou plus récent) | le temps observé chez vous, votre pluviomètre, votre anémomètre, les éclairs proches et la vigilance |
-| une autre météo | une entité météo de Home Assistant, au choix dans l'onglet Veilleur → Réglages |
+| une autre météo | une entité météo de Home Assistant, au choix sur la page du Veilleur |
 | rien | un ciel calme |
 
 Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
@@ -37,7 +37,7 @@ Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
 
 | Réglage | Valeurs | Au départ |
 |---|---|---|
-| `place` | un lieu de Hestia Weather | celui de l'onglet Veilleur |
+| `place` | un lieu de Hestia Weather | celui de la page du Veilleur |
 | `duration` | durée d'une scénette, de 1 à 5 minutes | 3 |
 | `shape` | `wide`, `screen`, `photo`, `square` | `screen` |
 | `quality` | `smooth` (60 images par seconde), `balanced` (30), `light` (20, pour une tablette modeste) | `balanced` |
@@ -56,9 +56,9 @@ En vigilance orange ou rouge, le vent et la foudre ne servent plus de gag.
 
 | Dossier | Rôle |
 |---|---|
-| `jeu/` | le jeu, en Rust. `sh jeu/web/construire.sh` le compile pour la brique |
+| `jeu/` | le jeu, en Rust. `sh jeu/web/construire.sh` le compile pour l'intégration |
 | `custom_components/hestia_keeper/` | l'intégration |
-| `card/`, `frontend/` | la carte et l'onglet |
+| `card/`, `frontend/` | la carte et la page du panneau |
 
 ## Licence
 

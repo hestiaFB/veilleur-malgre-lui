@@ -1,6 +1,6 @@
 """Veilleur malgré lui: a grumpy lighthouse keeper and his small disasters, under the real weather of the home.
 
-A Hestia-FB brick: a card, a tab of the shared panel, and the weather of Hestia Weather. It reads, and commands nothing.
+A visual add-on of Hestia Weather: a card, a page of the shared panel, and the weather over the island. It reads, and commands nothing.
 """
 from homeassistant.helpers import config_validation as cv
 
