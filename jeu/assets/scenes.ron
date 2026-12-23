@@ -206,15 +206,74 @@
 
   // ---------------------------------------------------------------- Les jours de fête.
   // Il était couché depuis vingt et une heures.
-  (nom: "le_nouvel_an", titre: "Le Nouvel An", role: Vie, poids: 6, dates: [((12, 31), (1, 1))], moments: [Nuit], etapes: [
+  (nom: "le_nouvel_an", titre: "Le Nouvel An", role: Vie, poids: 6, fete: Some(NouvelAn), moments: [Nuit], etapes: [
     Marcher(Tente), Regarder(Droite), Pose(Dort, 0.8), Penser(Zzz, 1.6), Aller(Goeland, 150, 188, 90), Montrer(Crabes, 244, 204), Pose(Dort, 0.6), Effet(Rebours, 5), Pose(Dort, 1.8), Parler(Goeland, Exclamation, 1.4), Pose(Dort, 1.8), Effet(FeuArtifice, 17), Effet(Annee, 14), Pose(Surprise, 0.9), Marcher(Milieu), Regarder(Gauche), Pose(TeteEnLair, 3), Aller(Goeland, 262, 184, 80), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.6), Regarder(Droite), Pose(Surprise, 0.5), Regarder(Gauche), Pose(Mouais, 2), Pose(Coucou, 1.6), Cacher(Crabes), Trotter(Tente), Regarder(Droite), Pose(Dort, 1), Penser(Zzz, 1.4),
     // Le pétard oublié.
     Effet(Secousse, 0.5), Pose(Surprise, 0.6), Penser(Juron, 1.2), Pose(Dort, 1),
   ]),
 
+  // Il est mort depuis deux cents ans, et il n'a toujours pas de montre.
+  (nom: "la_citrouille", titre: "Halloween : la citrouille", role: Vie, poids: 6, fete: Some(Halloween), moments: [Nuit, Soir], etapes: [
+    Marcher(Feu), Regarder(Droite), Pose(Accroupi, 0.6), Montrer(Citrouille, 229, 204), Pose(Bricole, 2.6), Pose(Mouais, 1.4), Montrer(Fantome, 470, 110), Aller(Fantome, 254, 186, 110), Rejoindre(Fantome), Parler(Fantome, Coeur, 1.5), Pose(Surprise, 0.6), Pose(Montre, 1.6), Pose(Poing, 1.2), Parler(Fantome, Points, 1.2), Aller(Fantome, 470, 90, 70), Pose(Croise, 1.6), Regarder(Gauche), Pose(Mouais, 1.2),
+    // Il revient par derrière. C'est son métier.
+    Placer(211, 204, Debout), Aller(Fantome, 236, 186, 400), Rejoindre(Fantome), Parler(Fantome, Exclamation, 0.8), Regarder(Droite), Pose(Surprise, 0.5), Parler(Goeland, Note, 0.9), Trotter(Maison), Pose(Interrupteur, 0.2), Pose(Cache, 1.2), Parler(Fantome, Coeur, 1.4), Pose(Cache, 0.8), Pose(Debout, 0.3),
+  ]),
+  // Une fusée, ça se tient par l'autre bout.
+  (nom: "le_quatorze_juillet", titre: "14 juillet : il tire le feu d'artifice", role: Vie, poids: 6, fete: Some(QuatorzeJuillet), moments: [Nuit], etapes: [
+    Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 1), Effet(FeuArtifice, 16), Pose(TeteEnLair, 2.6), Parler(Goeland, Etoile, 1.4), Pose(Mouais, 1.6), Pose(Accroupi, 0.9), Pose(TeteEnLair, 2.2), Montrer(Crabes, 244, 204), Pose(Croise, 1.8), Pose(Accroupi, 1.1), Pose(Doute, 1.2), Pose(Accroupi, 0.5), Effet(Bouquet, 3), Effet(Secousse, 0.8), Pose(Carbonise, 2.6), Parler(Goeland, Coeur, 1.6), Pose(Carbonise, 0.8), Pose(Soupire, 1.2),
+  ]),
+  // Le GPS disait « tout droit ».
+  (nom: "le_traineau", titre: "Noël : le traîneau", role: Vie, poids: 5, fete: Some(Noel), moments: [Nuit, Soir], etapes: [
+    Marcher(Feu), Regarder(Droite), Pose(Mouais, 1), Montrer(Traineau, -70, 20), Regarder(Gauche), Aller(Traineau, 284, 66, 190), Pose(TeteEnLair, 0.6), Rejoindre(Traineau), Effet(Secousse, 0.9), Effet(PhareClignote, 1.4), Regarder(Droite), Pose(Surprise, 0.9), Montrer(Caisse, 290, 74), Aller(Caisse, 240, 198, 170), Rejoindre(Caisse), Montrer(Renne, 318, 80), Aller(Renne, 262, 204, 120), Parler(Traineau, Points, 1.2), Rejoindre(Renne), Parler(Renne, Zzz, 1.4), Pose(Facepalm, 1.2),
+    Aller(Traineau, 560, -30, 170), Pose(Coucou, 1.6), Pose(Doute, 1), Parler(Renne, Zzz, 1.6), Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 0.7), Cacher(Caisse), Echarpe, Parler(Goeland, Coeur, 1.6), Pose(Mouais, 1.4),
+  ]),
+  // Il paraît qu'il faut tenir une pièce dans l'autre main.
+  (nom: "la_chandeleur", titre: "Chandeleur : la crêpe", role: Vie, poids: 6, fete: Some(Chandeleur), etapes: [
+    Marcher(Feu), Regarder(Gauche), Pose(Cuisine, 4), Regarder(Droite), Pose(Mouais, 0.9), Pose(Lance, 0.25), Montrer(Crepe, 220, 176), Aller(Crepe, 304, 83, 150), Pose(Lance, 0.2), Pose(Debout, 0.1), Rejoindre(Crepe), Pose(TeteEnLair, 1.4), Parler(Goeland, Note, 1.6), Pose(Facepalm, 1.4), Pose(Doute, 1), Aller(Goeland, 304, 52, 90), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.3), Cacher(Crepe), Pose(Surprise, 0.5), Parler(Goeland, Note, 1.2), Aller(Goeland, 271, 167, 90), Pose(Croise, 1.6), Regarder(Gauche), Pose(Cuisine, 2.2), Regarder(Droite), Pose(Doute, 0.8), Regarder(Gauche), Pose(Mouais, 1.4),
+  ]),
+  // Le deuxième couvert, ce n'est pas du tout ce que vous croyez.
+  (nom: "la_table_pour_deux", titre: "Saint-Valentin : une table pour deux", role: Vie, poids: 6, fete: Some(SaintValentin), moments: [Soir, Nuit], etapes: [
+    Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 0.8), Montrer(TableDeux, 226, 204), Pose(Peigne, 2.6), Pose(Montre, 1.6), Pose(Morose, 2.4), Pose(Montre, 1.2), Pose(Soupire, 1.4), Aller(Goeland, 208, 192, 60), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.6), Pose(Surprise, 0.6), Pose(Doute, 1.2), Pose(Lance, 0.3), Montrer(Poisson, 232, 184), Aller(Poisson, 210, 184, 50), Rejoindre(Poisson), Cacher(Poisson), Parler(Goeland, Coeur, 1.6), Pose(Mouais, 2), Regarder(Droite), Pose(Croise, 1.2), Regarder(Gauche), Parler(Goeland, Note, 1.2), Pose(Mouais, 1.4),
+  ]),
+  // Il a ri le premier.
+  (nom: "le_poisson_d_avril", titre: "Le poisson d'avril", role: Vie, poids: 8, fete: Some(PremierAvril), etapes: [
+    Montrer(Barque, -34, 226), Montrer(Inspecteur, -34, 224), Aller(Barque, 98, 226, 150), Aller(Inspecteur, 98, 224, 150), Marcher(Milieu), Regarder(Gauche), Rejoindre(Barque), Aller(Inspecteur, 122, 208, 90), Rejoindre(Inspecteur), Aller(Inspecteur, 216, 204, 60), Rejoindre(Inspecteur), Parler(Inspecteur, Points, 1.1), Aller(Inspecteur, 122, 208, 60), Pose(Doute, 0.8), Penser(Poisson, 1.6), Pose(Mouais, 1.8), Parler(Goeland, Note, 1.4), Aller(Inspecteur, 98, 224, 90), Pose(Mouais, 1.2), Aller(Inspecteur, -40, 224, 90), Aller(Barque, -40, 226, 90),
+    Parler(Goeland, Poisson, 1.5), Regarder(Droite), Pose(Doute, 1.2), Pose(Toupie, 2), Pose(Sonne, 1), Pose(JetteCap, 2),
+  ]),
+  // Personne ne les trouvera. Il avait raison.
+  (nom: "les_oeufs_de_paques", titre: "Pâques : les œufs", role: Vie, poids: 6, fete: Some(Paques), moments: [Jour, Matin, Soir], etapes: [
+    Marcher(Quai), Pose(Accroupi, 0.8), Montrer(OeufPaques(0), 132, 206), Regarder(Droite), Pose(Mouais, 0.6), Montrer(Crabe, 104, 220), Montrer(Seau, 104, 220), Accrocher(Seau, Crabe), Aller(Crabe, 122, 208, 14), Marcher(Feu), Pose(Accroupi, 0.8), Montrer(OeufPaques(1), 218, 204), Aller(Crabe, 134, 206, 26), Rejoindre(Crabe), Cacher(OeufPaques(0)), Aller(Crabe, 200, 204, 40), Marcher(Milieu), Regarder(Droite), Pose(Accroupi, 0.8), Montrer(OeufPaques(2), 257, 204), Pose(Croise, 1.2), Rejoindre(Crabe), Aller(Crabe, 218, 204, 40), Rejoindre(Crabe), Cacher(OeufPaques(1)), Pose(Mouais, 0.8), Aller(Crabe, 258, 204, 46), Rejoindre(Crabe), Cacher(OeufPaques(2)), Pose(Doute, 1), Parler(Crabe, Coeur, 1.2), Pose(Surprise, 0.5), Aller(Crabe, 372, 226, 80), Pose(Poing, 1.2), Parler(Goeland, Note, 1.2), Pose(JetteCap, 1.6),
+  ]),
+  // Le plus beau concert de sa vie. Le courant n'a pas tenu.
+  (nom: "la_fete_de_la_musique", titre: "La fête de la musique", role: Vie, poids: 6, fete: Some(Musique), moments: [Nuit, Soir], etapes: [
+    Marcher(Milieu), Regarder(Gauche), Pose(Mouais, 0.8), Montrer(Baleine, 60, 216), Aller(Baleine, 60, 187, 12), Montrer(Crabes, 244, 204), Pose(Harmonica, 3.4), Parler(Goeland, Note, 1.4), Pose(Harmonica, 1), Parler(Baleine, Note, 1.4), Effet(Disco, 7.5), Pose(Harmonica, 7.5), Effet(Secousse, 0.5), Eteindre, Pose(Surprise, 0.9), Parler(Goeland, Points, 1.3), Trotter(Cable), Regarder(Droite), Pose(Bricole, 1.4), Allumer, Pose(Mouais, 1.2), Parler(Goeland, Coeur, 1.3), Pose(Croise, 1),
+  ]),
+  // On gagne une heure. Ou on la perd. Personne ne sait.
+  (nom: "le_changement_d_heure", titre: "Le changement d'heure", role: Vie, poids: 6, fete: Some(ChangementHeure), etapes: [
+    Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 0.6), Montrer(Pendule, 226, 204), Pose(Montre, 1.6), Penser(Question, 1.2), Pose(Visse, 1.2), Heure(9), Pose(Surprise, 0.7), Pose(Doute, 1), Pose(Visse, 1), Heure(-5), Parler(Goeland, Zzz, 1.2), Pose(Doute, 1), Pose(Visse, 0.9), Heure(6), Parler(Goeland, Exclamation, 1), Pose(Poing, 1), Pose(CoupDePied, 0.4), Heure(48), Pose(Sonne, 1.6), Pose(Montre, 1.6), Penser(Question, 1.2), Pose(Facepalm, 1.6),
+  ]),
+
+  // ---------------------------------------------------------------- Une saison à la fois.
+  // Il aime le printemps. Le printemps ne l'aime pas.
+  (nom: "le_rhume_des_foins", titre: "Printemps : le rhume des foins", role: Vie, poids: 4, saison: Some(Printemps), pluie: false, moments: [Jour, Matin, Soir], etapes: [
+    Marcher(Milieu), Regarder(Gauche), Pose(Mouais, 1), Effet(Papillons, 13), Pose(TeteEnLair, 2.6), Pose(Mouais, 1.4), Regarder(Droite), Pose(Eternue, 1.3), Parler(Goeland, Question, 1), Pose(Mouais, 0.8), Pose(Eternue, 1.4), Pose(Doute, 0.7), Pose(Eternue, 0.64), Effet(Petales, 9), Effet(Secousse, 0.6), Glisser(219, 204, 150, Plante), Pose(Plante, 1.8), Parler(Goeland, Points, 1.3), Pose(Assis, 1.6), Pose(Soupire, 1.4),
+  ]),
+  // Trois boules, c'était trop demander. Une aussi.
+  (nom: "la_glace", titre: "Été : la glace", role: Vie, poids: 4, saison: Some(Ete), pluie: false, moments: [Jour, Soir], etapes: [
+    Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 0.7), Montrer(Chaise, 236, 204), Regarder(Droite), Effet(Lunettes, 26), Placer(236, 204, Transat), Pose(Transat, 4), Montrer(Boule, 242, 188), Aller(Boule, 246, 205, 60), Rejoindre(Boule), Pose(Transat, 1.6), Penser(Points, 1.3), Aller(Goeland, 258, 198, 70), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.4), Cacher(Boule), Aller(Goeland, 271, 167, 70), Penser(Juron, 1.4), Pose(Transat, 2.2), Penser(Soleil, 1.4), Pose(Transat, 2),
+  ]),
+  // Un si beau tas.
+  (nom: "les_feuilles", titre: "Automne : les feuilles", role: Travail, poids: 4, saison: Some(Automne), pluie: false, moments: [Jour, Matin, Soir], etapes: [
+    Marcher(Milieu), Regarder(Gauche), Montrer(Feuilles, 226, 204), Pose(Balaye, 5), Pose(Mouais, 1.8), Aller(Goeland, 226, 120, 70), Rejoindre(Goeland), Pose(TeteEnLair, 0.8), Aller(Goeland, 226, 200, 260), Rejoindre(Goeland), Effet(Envol, 2.8), Effet(Secousse, 0.4), Cacher(Feuilles), Pose(Surprise, 1.6), Parler(Goeland, Coeur, 1.5), Pose(Facepalm, 1.6), Aller(Goeland, 271, 167, 80), Pose(Balaye, 2.6), Montrer(Feuilles, 226, 204), Pose(Balaye, 2.4), Pose(Croise, 1.8),
+  ]),
+
   // ================================================================ 2. Les petites pannes
   (nom: "l_ampoule", titre: "L'ampoule claque", role: Panne, poids: 2, etapes: [
     Effet(PhareClignote, 1), Attendre(0.4), Regarder(Droite), Attendre(0.6), Casser(Ampoule), Attendre(0.4), Raler,
+  ]),
+  // La dernière fusée est toujours la plus grosse.
+  (nom: "le_bouquet_final", titre: "14 juillet : le bouquet final", role: Panne, poids: 12, fete: Some(QuatorzeJuillet), moments: [Nuit], etapes: [
+    Effet(FeuArtifice, 5), Regarder(Droite), Pose(TeteEnLair, 1.6), Effet(Bouquet, 3.4), Attendre(0.8), Effet(Secousse, 1), Casser(Toit), Pose(Surprise, 1), Raler,
   ]),
   (nom: "la_mouette_vise", titre: "La mouette vise bien", role: Panne, poids: 2, etapes: [
     Aller(Goeland, 304, 44, 150), Rejoindre(Goeland), Regarder(Droite), Attendre(0.3), Salir(Fiente), Attendre(0.3), Aller(Goeland, 271, 167, 130), Raler,

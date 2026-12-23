@@ -10,7 +10,7 @@ pub const GALERIE_Y: f32 = 92.0;
 /// Le perchoir de la mouette, en haut de l'ardoise.
 pub const PERCHOIR: (f32, f32) = (271.0, 167.0);
 /// Ce qui reste sur l'île d'une saynète à l'autre, jusqu'au fondu.
-pub const RESTENT: [Objet; 2] = [Objet::Bonhomme, Objet::Pierre];
+pub const RESTENT: [Objet; 3] = [Objet::Bonhomme, Objet::Pierre, Objet::Renne];
 pub const FEU_X: f32 = 196.0;
 pub const TENTE_X: f32 = 164.0;
 /// Il traîne les pieds quand tout va bien, et accélère quand il est énervé.
@@ -43,7 +43,7 @@ pub struct Acteur {
 }
 impl Acteur {
     fn en(x: f32, y: f32) -> Self { Acteur { x, y, tx: x, ty: y, v: 0.0, sous: None, gauche: false, age: 0.0 } }
-    fn arrive(&self) -> bool { self.x == self.tx && self.y == self.ty }
+    pub fn arrive(&self) -> bool { self.x == self.tx && self.y == self.ty }
 }
 
 fn lisser(k: f32) -> f32 { let k = k.clamp(0.0, 1.0); k * k * (3.0 - 2.0 * k) }
@@ -168,6 +168,10 @@ pub struct Monde {
     mouille: f32,
     /// Le jour de l'année qu'apporte une saynète de fête choisie au menu.
     pub date_forcee: Option<(u32, u32)>,
+    /// Tiré à chaque lever de rideau : ce qui passera au loin.
+    pub alea: i32,
+    /// De combien d'heures l'horloge s'est trompée, et où elle va. Zéro, sauf au changement d'heure.
+    decalage: (f32, f32),
     /// Heure imposée le temps d'une saynète de nuit choisie au menu en plein jour.
     pub heure_forcee: Option<f32>,
     /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
@@ -204,7 +208,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -260,6 +264,9 @@ impl Monde {
     /// Une nouvelle météo arrive de Home Assistant. Elle s'installe en douceur ; la durée compte dès la scénette suivante.
     pub fn recevoir(&mut self, a: Ambiance) { self.meteo = a.air.meteo(); self.ambiance = Some(a); }
     /// Un flocon, même à Noël sans vraie météo.
+    /// L'heure vient d'être relue : l'horloge de l'île se trompe toujours d'autant.
+    pub fn redecaler(&mut self) { self.temps.heure = (self.temps.heure + self.decalage.0).rem_euclid(24.0); }
+    pub fn decale(&self) -> bool { self.decalage.0 != self.decalage.1 }
     fn noel_blanc(&self) -> bool { self.ambiance.is_none() && self.temps.neige() }
     pub fn flocons(&self) -> f32 { if self.noel_blanc() { 1.0 } else { self.air.neige } }
     pub fn neige_au_sol(&self) -> f32 { if self.noel_blanc() { 1.0 } else { self.blanc } }
@@ -316,6 +323,8 @@ impl Monde {
             g.sous = None; (g.tx, g.ty) = PERCHOIR; g.v = 85.0;
         }
         self.bulle = None;
+        // L'horloge se remet à l'heure juste.
+        self.temps.heure = (self.temps.heure - self.decalage.0).rem_euclid(24.0); self.decalage = (0.0, 0.0);
         (self.charge, self.perchee) = (None, false);
         self.effets.clear();
         self.enleves.clear();
@@ -331,10 +340,10 @@ impl Monde {
 
     fn possible(&self, s: &Scene) -> bool {
         (s.moments.is_empty() || s.moments.contains(&self.temps.moment()))
-            && (s.dates.is_empty() || s.dates.iter().any(|p| dans_periode(self.temps.md(), *p)))
+            && s.fete.map_or(true, |f| self.temps.est(f)) && s.saison.map_or(true, |x| x == self.temps.saison())
             && s.pluie.map_or(true, |p| p == self.pluie())
             && s.seulement.map_or(true, |c| self.fait(c))
-            && !(s.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && self.objets.contains_key(&Objet::Bonhomme))
+            && ![Objet::Bonhomme, Objet::Renne].iter().any(|o| self.objets.contains_key(o) && s.etapes.iter().any(|e| matches!(e, Etape::Montrer(p, ..) if p == o)))
             && !(s.prudente && self.ambiance.is_some_and(|a| a.prudence))
     }
 
@@ -387,6 +396,7 @@ impl Monde {
     /// Remet tout à zéro et compose une nouvelle scénette, au hasard ou autour d'une carte.
     fn lever_de_rideau(&mut self, autour: Option<usize>) {
         self.t = 0.0;
+        self.alea = self.rng.n(9000) as i32;
         self.objets.clear();
         self.ranger();
         self.ploufs.clear();
@@ -528,8 +538,8 @@ impl Monde {
             (self.meteo, self.air) = (a.meteo(), a);
             if a.neige > 0.0 { self.blanc = 1.0; }
         }
-        let d = &self.scenes[i].dates;
-        if !d.is_empty() && !d.iter().any(|p| dans_periode(self.temps.md(), *p)) { self.date_forcee = Some(d[0].0); }
+        let (f, s) = (self.scenes[i].fete, self.scenes[i].saison);
+        self.date_forcee = f.filter(|f| !self.temps.est(*f)).map(|f| self.temps.date(f)).or(s.filter(|s| *s != self.temps.saison()).map(|s| self.temps.jour_de(s)));
         let m = &self.scenes[i].moments;
         if !m.is_empty() && !m.contains(&self.temps.moment()) {
             self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
@@ -654,6 +664,10 @@ impl Monde {
         self.ploufs.retain_mut(|p| { p.2 += dt; p.2 < 1.0 });
         // Le tampon laisse sa croix au moment où il touche.
         if self.effets.iter().any(|(e, t, _)| *e == Effet::Tampon && *t < 0.4 && t + dt >= 0.4) { if self.objets.get(&Objet::Inspecteur).is_some_and(|i| i.gauche) { self.refuse = true; } else { self.phare.croix += 1; } }
+        if self.decale() {
+            let d = (self.decalage.1 - self.decalage.0).clamp(-9.0 * dt, 9.0 * dt);
+            self.decalage.0 += d; self.temps.heure = (self.temps.heure + d).rem_euclid(24.0);
+        }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         for a in self.objets.values_mut() {
             a.age += dt;
@@ -667,7 +681,7 @@ impl Monde {
         let dessus = [Objet::Oeuf, Objet::ParapluieVole];
         for (o, a) in self.objets.iter_mut() {
             if let Some(p) = a.sous.and_then(|s| porteurs.get(&s)) {
-                a.x = p.x; a.y = p.y + if dessus.contains(&o) { -6.0 } else { 12.0 }; a.tx = a.x; a.ty = a.y;
+                a.x = p.x; a.y = p.y + if dessus.contains(&o) { -6.0 } else if *o == Objet::Seau { 0.0 } else { 12.0 }; a.tx = a.x; a.ty = a.y;
             }
         }
         if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
@@ -741,6 +755,7 @@ impl Monde {
             Etape::Pose(p, s) => { self.heros.pose = p; self.suivre_attitude(0.0); return c >= s; }
             Etape::Penser(i, s) => { self.bulle = Some((None, i)); return c >= s; }
             Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
+            Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
             Etape::Suivre(o, dx, dy) => self.heros.suit = Some((o, dx, dy)),
             Etape::Lacher => self.heros.suit = None,
             Etape::Enlever(d) => self.enleves.push(d),
@@ -1074,8 +1089,17 @@ mod tests {
 
     #[test]
     fn periodes_et_soleil() {
-        assert!(dans_periode((1, 1), ((12, 31), (1, 1))));
-        assert!(!dans_periode((6, 1), ((12, 31), (1, 1))));
+        let j = |d: (u32, u32), f: Fete| temps(12.0, d, Meteo::Clair).est(f);
+        assert!(j((1, 1), Fete::NouvelAn) && j((12, 31), Fete::NouvelAn) && !j((6, 1), Fete::NouvelAn) && j((1, 6), Fete::Noel) && !j((1, 7), Fete::Noel));
+        // Chaque fête et chaque saison choisie au menu tombe bien le jour qu'elle apporte.
+        let t = temps(12.0, (6, 1), Meteo::Clair);
+        for f in [Fete::NouvelAn, Fete::Chandeleur, Fete::SaintValentin, Fete::PremierAvril, Fete::Paques, Fete::Musique, Fete::QuatorzeJuillet, Fete::Halloween, Fete::Noel, Fete::ChangementHeure] { assert!(j(t.date(f), f), "{f:?} {:?}", t.date(f)); }
+        for sud in [false, true] { for s in [Saison::Printemps, Saison::Ete, Saison::Automne, Saison::Hiver] { let t = Temps { sud, ..t }; let d = t.jour_de(s); assert_eq!(Temps { sud, ..temps(12.0, d, Meteo::Clair) }.saison(), s, "{d:?}"); } }
+        // Pâques et le dernier dimanche de mars, sur des années connues.
+        for (an, p, h) in [(2024, (3, 31), (3, 31)), (2025, (4, 20), (3, 30)), (2026, (4, 5), (3, 29)), (2027, (3, 28), (3, 28)), (2038, (4, 25), (3, 28))] {
+            let t = Temps { num: chrono::Datelike::num_days_from_ce(&chrono::NaiveDate::from_ymd_opt(an, 1, 1).unwrap()), ..t };
+            assert_eq!((t.date(Fete::Paques), t.date(Fete::ChangementHeure)), (p, h), "{an}");
+        }
         let (l, c) = crate::temps::soleil(356.0, 1.0, (43.3, 5.4)); // Marseille, le 22 décembre : vers 8h05 et 17h05
         assert!((l - 8.08).abs() < 0.2 && (c - 17.1).abs() < 0.2, "{l} {c}");
     }

@@ -1,5 +1,6 @@
 //! Veilleur malgré lui : une île, un phare, un gardien, et rien qui se passe comme prévu.
 mod air;
+mod annee;
 mod bulles;
 mod decor;
 mod dessin;
@@ -110,7 +111,7 @@ fn main() {
 }
 
 /// Relit l'heure et la météo, sauf si la saynète impose son heure.
-fn actualiser(m: &mut Monde, r: &Reglages) { m.temps = Temps::maintenant(&Reglages { heure: m.heure_forcee.or(m.ambiance.and_then(|a| a.heure)).or(r.heure), lieu: m.ambiance.and_then(|a| a.lieu).or(r.lieu), date: m.date_forcee.or(r.date), ..*r }); }
+fn actualiser(m: &mut Monde, r: &Reglages) { m.temps = Temps::maintenant(&Reglages { heure: m.heure_forcee.or(m.ambiance.and_then(|a| a.heure)).or(r.heure), lieu: m.ambiance.and_then(|a| a.lieu).or(r.lieu), date: m.date_forcee.or(r.date), ..*r }); m.redecaler(); }
 
 async fn jeu(o: Options) {
     let essai = o.scene.is_some() || o.capture.is_some();

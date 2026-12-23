@@ -39,6 +39,8 @@ pub enum Pose {
     Langue, Colle,
     /// Il se frotte le dos sous la pluie. Il bronze, allongé sur sa serviette.
     Savonne, Bronze,
+    /// Allongé sur sa chaise longue, un cornet de glace à la main.
+    Transat,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -55,6 +57,10 @@ pub enum Objet {
     ParapluieVole, Oeuf, Pierre, Bonhomme,
     /// Un grêlon gros comme lui, une pièce d'or, un tas de terre à côté de son trou, un nuage qui a une moustache.
     Grelon, Piece, Tas, NuageLui,
+    /// Pâques : un œuf caché (le numéro choisit son dessin), et le seau où le crabe les range tous.
+    OeufPaques(u8), Seau,
+    /// La Saint-Valentin, Noël, l'automne, l'été, le changement d'heure.
+    TableDeux, Traineau, Renne, Feuilles, Chaise, Boule, Pendule,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -131,6 +137,14 @@ pub enum Effet {
     Averse,
     /// Cinq, quatre, trois, deux, un : une seconde chacun, en lumières dans le ciel. L'année suit, avec Annee.
     Rebours, Annee,
+    /// Les papillons viennent voir. Puis il éternue, et toutes les fleurs s'en vont.
+    Papillons, Petales,
+    /// Le tas de feuilles explose.
+    Envol,
+    /// Ses lunettes de soleil.
+    Lunettes,
+    /// Le bouquet final, bien trop près du phare.
+    Bouquet,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
@@ -188,6 +202,13 @@ pub enum Ciel { Orage, Vent, Neige, Brume,
     /// 0 °C ou moins dehors.
     Gel,
 }
+
+/// Les jours de fête, avec leur décor. Pâques et le changement d'heure bougent chaque année : voir temps.rs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Fete { NouvelAn, Chandeleur, SaintValentin, PremierAvril, Paques, Musique, QuatorzeJuillet, Halloween, Noel, ChangementHeure }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Saison { Printemps, Ete, Automne, Hiver }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Decor { Tente, Feu }
@@ -247,6 +268,8 @@ pub enum Etape {
     /// L'interrupteur.
     Eteindre,
     Allumer,
+    /// L'horloge s'affole : il est N heures de plus qu'en vrai, et le ciel suit. 24 revient à l'heure juste.
+    Heure(f32),
     /// Le phare suit la main géante.
     Emporter,
     Reposer,
@@ -278,9 +301,12 @@ pub struct Scene {
     /// Vide = à toute heure.
     #[serde(default)]
     pub moments: Vec<Moment>,
-    /// Périodes ((mois, jour), (mois, jour)) incluses. Vide = toute l'année.
+    /// Seulement pendant cette fête. Choisie au menu, elle apporte sa date et son décor.
     #[serde(default)]
-    pub dates: Vec<((u32, u32), (u32, u32))>,
+    pub fete: Option<Fete>,
+    /// Seulement pendant cette saison.
+    #[serde(default)]
+    pub saison: Option<Saison>,
     /// Some(true) : seulement sous la pluie. Some(false) : seulement au sec.
     #[serde(default)]
     pub pluie: Option<bool>,
@@ -308,11 +334,6 @@ impl Scene {
         }
         chercher(&self.etapes)
     }
-}
-
-/// La période peut enjamber le nouvel an.
-pub fn dans_periode(d: (u32, u32), (a, b): ((u32, u32), (u32, u32))) -> bool {
-    if a <= b { a <= d && d <= b } else { d >= a || d <= b }
 }
 
 pub fn lire(texte: &str) -> Result<Vec<Scene>, String> {

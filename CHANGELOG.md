@@ -1,6 +1,6 @@
 # Nouveautés
 
-## 1.0.0b3 — De vraies catastrophes, et une scène pour chaque temps
+## 1.0.0b3 — De vraies catastrophes, chaque temps et chaque fête
 
 - **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
 - **Toutes les chutes du phare font trembler l'image.** Et sept autres catastrophes sont refaites, pour qu'on comprenne tout de suite pourquoi il tombe :
@@ -27,6 +27,19 @@
   - nuit claire : il fait un vœu ;
   - brouillard : il salue quelqu'un dans la brume.
 - **Le Nouvel An**, le 31 décembre et le 1er janvier : des lampions du pin au phare, l'année accrochée dessus, des chapeaux pointus, un compte à rebours et un feu d'artifice, à minuit aussi.
+- **L'île se décore pour chaque fête**, comme elle le faisait déjà à Noël, et chacune a sa saynète :
+  - Halloween : des citrouilles, des chauves-souris, une lune rousse, un chapeau de sorcière, et un fantôme qui admire le travail ;
+  - la Chandeleur : une pile de crêpes, et une de trop, qui finit sur la lampe ;
+  - la Saint-Valentin : des cœurs, une lampe rose, et une table pour deux ;
+  - le 1er avril : des poissons dans le dos, jusque sur le phare ;
+  - Pâques : des œufs partout, et un crabe qui les range ;
+  - la fête de la musique : un concert, avec la baleine ;
+  - le 14 juillet : des fanions, une lampe bleue, blanche et rouge, et un feu d'artifice qui part trop tôt, ou trop près du toit ;
+  - Noël : un traîneau se coince dans le phare, et un renne reste dormir ;
+  - le changement d'heure : il règle la pendule, et le soleil suit.
+- **Les quatre saisons se voient** : un pin en fleurs au printemps, un parasol en été, un pin roux et des feuilles mortes en automne, des glaçons quand il gèle. Il y a aussi le rhume des foins, la glace qui tombe et le tas de feuilles.
+- **Au loin, on passe selon la saison**, au hasard : une cane et ses petits, une montgolfière, des lucioles, des oies sauvages, un phoque sur son glaçon.
+- La nouvelle lune n'éclaire presque plus le ciel, comme en vrai.
 - La température vient de la station de Hestia Weather, corrigée quand le soleil la fausse. Sans station, c'est celle de l'heure en cours. Sans Hestia Weather, celle de l'entité météo.
 - Dans la page du Veilleur, chacune se lance d'un appui, et apporte son temps, son heure et sa date avec elle.
 - En vigilance orange ou rouge, aucune ne plaisante avec le danger du moment.

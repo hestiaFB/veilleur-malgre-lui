@@ -1,4 +1,5 @@
 //! Le monde autour du héros : ciel, mer, rocher, phare, camp.
+use crate::annee;
 use crate::effets;
 use crate::lumiere::Lumiere;
 use crate::monde::*;
@@ -45,24 +46,28 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
         if t < effets::LACHE { let k = lisse((t - 0.4) / 0.1); if !soleil { lune(m, l, x, y, 1.0 - 0.6 * k); return; } for (r, a) in [(38.0, 0.1), (15.0, 1.0)] { rond(x, y, r, alpha(mix(if r > 20.0 { l.halo } else { l.orbe[1] }, hex(0x6c6a80), k), a * if r > 20.0 { 1.0 - k } else { 1.0 })); } }
         return;
     }
-    // Les grands anneaux concentriques autour de l'astre.
-    for (r, a) in [(88.0, 0.05), (62.0, 0.07), (38.0, 0.10)] { rond(x, y, r + (m.t * 0.4 + r).sin() * 1.2, alpha(l.halo, a * k)); }
-    lueur(x, y, 70.0, 70.0, l.halo, 0.32 * k);
+    // Les grands anneaux concentriques autour de l'astre. Une nouvelle lune n'éclaire presque rien.
+    let halo = if soleil { k } else { k * (0.15 + 0.85 * pleine(m)) };
+    for (r, a) in [(88.0, 0.05), (62.0, 0.07), (38.0, 0.10)] { rond(x, y, r + (m.t * 0.4 + r).sin() * 1.2, alpha(l.halo, a * halo)); }
+    lueur(x, y, 70.0, 70.0, l.halo, 0.32 * halo);
     if soleil { rond(x, y, 15.0, P::V(y - 15.0, alpha(l.orbe[0], k), y + 15.0, alpha(l.orbe[1], k))); } else { lune(m, l, x, y, k); }
 }
+
+/// La part éclairée de la lune, de 0 à 1.
+fn pleine(m: &Monde) -> f32 { ((1.0 - (m.temps.lune() * std::f32::consts::TAU).cos()) / 2.0).sqrt() }
 
 pub fn lune(m: &Monde, l: &Lumiere, x: f32, y: f32, vu: f32) {
     let r = 15.0;
     let p = m.temps.lune();
     let f = (p * std::f32::consts::TAU).cos();
-    rond(x, y, r, alpha(mix(l.ciel[0], l.ciel[2], 0.5), 0.9 * vu));
+    rond(x, y, r, alpha(mix(l.ciel[0], l.ciel[2], 0.5), (0.3 + 0.6 * pleine(m)) * vu));
     let n = 26;
     let mut v = Vec::new();
     // Un bord rond et un terminateur en ellipse.
     let s = if p < 0.5 { 1.0 } else { -1.0 };
     for i in 0..=n { let a = -1.5708 + i as f32 / n as f32 * 3.1416; v.push(vec2(x + s * a.cos() * r, y + a.sin() * r)); }
     for i in 1..n { let a = 1.5708 - i as f32 / n as f32 * 3.1416; v.push(vec2(x + s * a.cos() * r * f, y + a.sin() * r)); }
-    if (1.0 - f) > 0.03 { forme(&v, P::V(y - r, alpha(hex(0xfffcf0), vu), y + r, alpha(hex(0xe9dfc2), vu))); }
+    if (1.0 - f) > 0.03 { forme(&v, { let (a, b) = if annee::lune_rousse(m) { (0xffc470, 0xf08a3c) } else { (0xfffcf0, 0xe9dfc2) }; P::V(y - r, alpha(hex(a), vu), y + r, alpha(hex(b), vu)) }); }
     if (1.0 - f) / 2.0 > 0.6 { for (dx, dy, q) in [(-4.0, -4.5, 3.0), (5.0, 1.0, 3.8), (-3.0, 5.5, 2.2), (3.5, -8.0, 1.6), (-8.5, 1.5, 1.5)] { rond(x + dx, y + dy, q, alpha(hex(0xc9c0a4), 0.5 * vu)); } }
 }
 
@@ -283,9 +288,10 @@ pub fn pin(m: &Monde, l: &Lumiere) {
     courbe(vec2(x + 2.4, y - 24.0), vec2(x + 5.0, y - 34.0), vec2(x + 13.0 + v * 0.6, y - 45.0), 2.2, 1.2, t);
     courbe(vec2(x + 1.0, y - 30.0), vec2(x - 6.0, y - 38.0), vec2(x - 15.0 + v * 0.6, y - 46.0), 1.8, 1.0, t);
     courbe(vec2(x - 1.2, y - 1.0), vec2(x + 3.4, y - 22.0), vec2(x - 3.6 + v * 0.5, y - 42.0), 1.2, 0.7, l.c(0xc08a6c));
+    let [oh, ob, ch, cb] = annee::feuillage(m);
     avec(en(x - 1.0 + v, y - 48.0), || {
-        for (dx, dy, rx, ry) in [(-20.0, -1.0, 11.0, 5.4), (-8.0, -4.0, 14.0, 8.4), (7.0, -5.0, 15.0, 9.2), (20.0, -2.0, 11.0, 5.6), (0.0, 0.6, 19.0, 3.8)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.o(0x8fae72), 5.0, l.o(0x587452))); }
-        for (dx, dy, rx, ry) in [(-19.0, -3.2, 8.0, 3.4), (-7.0, -7.6, 10.5, 4.8), (7.5, -9.2, 11.0, 5.0), (19.0, -4.4, 7.4, 3.2), (0.0, -3.4, 8.0, 2.6)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.c(0xb4cc86), 0.0, l.c(0x86a566))); }
+        for (dx, dy, rx, ry) in [(-20.0, -1.0, 11.0, 5.4), (-8.0, -4.0, 14.0, 8.4), (7.0, -5.0, 15.0, 9.2), (20.0, -2.0, 11.0, 5.6), (0.0, 0.6, 19.0, 3.8)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.o(oh), 5.0, l.o(ob))); }
+        for (dx, dy, rx, ry) in [(-19.0, -3.2, 8.0, 3.4), (-7.0, -7.6, 10.5, 4.8), (7.5, -9.2, 11.0, 5.0), (19.0, -4.4, 7.4, 3.2), (0.0, -3.4, 8.0, 2.6)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.c(ch), 0.0, l.c(cb))); }
         let b = m.neige_au_sol();
         if b > 0.0 { for (dx, dy, rx, ry) in [(-19.0, -4.6, 7.4, 2.4), (-7.0, -9.8, 9.6, 3.2), (7.5, -11.6, 10.0, 3.3), (19.0, -5.8, 6.8, 2.2)] { ovale(dx, dy, rx, ry, alpha(l.c(0xfbfdff), b)); } }
     });
@@ -297,7 +303,7 @@ pub fn lampe(m: &Monde) -> f32 {
     // Il hésite une fraction de seconde avant de repartir.
     if m.eclaire() { if m.phare.repare < 0.3 && (m.phare.repare * 22.0).sin() < 0.0 { 0.2 } else { 1.0 } } else { 0.0 }
 }
-fn couleur_lampe(m: &Monde) -> u32 { match m.phare.teinte { 1 => 0xffb0dc, 2 => 0xb4ffb0, _ => 0xfff2c0 } }
+fn couleur_lampe(m: &Monde) -> u32 { match m.phare.teinte { 1 => 0xffb0dc, 2 => 0xb4ffb0, _ => annee::teinte_lampe(m).unwrap_or(0xfff2c0) } }
 /// Tout ce que subit le phare en bloc : il penche, décolle, suit la main ou se retrouve sur la tête.
 pub fn pivot(m: &Monde) -> Affine2 {
     let bas = GALERIE_Y + 113.0;
@@ -654,23 +660,6 @@ fn guirlande(m: &Monde, l: &Lumiere) {
     }
 }
 
-/// Le Nouvel An : des lampions du pin jusqu'au phare, et l'année accrochée au milieu.
-pub fn lampions(m: &Monde, l: &Lumiere) {
-    if !m.temps.fete() || m.phare.panne.is_some_and(|p| matches!(p, Panne::Casse | Panne::Ecroule | Panne::Explose) || p.tombe()) || m.phare.angle.abs() > 0.02 || m.effet(Effet::Depart).is_some() || m.effet(Effet::Decollage).is_some() { return; }
-    let (a, b) = (vec2(152.0, 158.0), vec2(294.0, 138.0));
-    let p = |k: f32| a.lerp(b, k) + vec2((m.t * 0.9 + k * 3.0).sin() * 0.8 * (k * 3.1416).sin(), 24.0 * (k * 3.1416).sin());
-    ruban(&(0..=30).map(|i| (p(i as f32 / 30.0), 0.5)).collect::<Vec<_>>(), l.o(0x4c4458));
-    for i in 1..14 {
-        if (6..=8).contains(&i) { continue; }
-        let q = p(i as f32 / 14.0); let c = [0xff7a68, 0xffd45c, 0x7cd8a0, 0x7cb8ff, 0xe898f0][i % 5]; let on = 0.75 + 0.25 * (m.t * 1.4 + i as f32 * 1.7).sin();
-        if l.nuit > 0.2 { lueur(q.x, q.y + 3.4, 12.0, 12.0, hex(c), 0.55 * on * l.nuit); }
-        ovale(q.x, q.y + 3.4, 2.7, 3.1, mix(l.c(c), hex(c), 0.7 * l.nuit)); rect(q.x - 1.2, q.y, 2.4, 0.9, l.o(0x4c4458)); rect(q.x - 1.2, q.y + 5.9, 2.4, 0.8, l.o(0x4c4458));
-    }
-    let q = p(0.5); avec(en(q.x, q.y + 1.0) * rot(-0.1 + (m.t * 0.9).sin() * 0.02), || {
-        arrondi(-15.0, 0.0, 30.0, 11.0, 1.4, l.c(0xc88c58)); arrondi(-14.0, 1.0, 28.0, 9.0, 1.0, l.c(0x3f6a5c));
-        chiffres(m.temps.annee(), 0.0, 5.5, 5.0, |p, e| rond(p.x, p.y, e * 0.5, mix(l.c(0xffe9a0), hex(0xffe9a0), 0.7)));
-    });
-}
 /// Un nombre en points de lumière, centré en (x, y). `h` est la hauteur d'un chiffre.
 pub fn chiffres(n: i32, x: f32, y: f32, h: f32, point: impl Fn(Vec2, f32)) {
     // Sept segments : haut, haut droit, bas droit, bas, bas gauche, haut gauche, milieu.
@@ -813,6 +802,8 @@ pub fn faisceau(m: &Monde, l: &Lumiere) {
     let c = pivot(m).transform_point2(vec2(PHARE_X, GALERIE_Y - 8.0));
     let (x, y) = (c.x, c.y);
     let vif = hex(couleur_lampe(m));
+    // Une crêpe sur la lampe : il ne passe presque plus rien.
+    let f = if m.objets.get(&Objet::Crepe).is_some_and(|c| c.y < 90.0) { 0.05 * f } else { f };
     lueur(x, y, 34.0, 34.0, vif, 0.8 * f); lueur(x, y, 78.0, 70.0, vif, (0.22 + 0.3 * (1.0 - l.nuit)) * f); lueur(x, y, 20.0, 20.0, WHITE, 0.7 * (1.0 - l.nuit));
     let a = m.t * 0.42;
     for s in [1.0, -1.0] {

@@ -79,11 +79,15 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
         trace("M-8.400 -4.200C-6 -7.600 -2 -8.200 1.600 -6.800C0.600 -4 -3 -2.800 -8.400 -4.200Z", l.o(0xc4ccd8)); trait_(vec2(-8.2, -4.2), vec2(-6.0, -4.6), 0.9, l.o(0x4c5468));
         // La tête bascule en arrière quand elle rit.
         avec(en(3.0, -8.4) * rot(if rire { -0.5 + s * 0.08 } else { (t * 0.7).sin() * 0.12 }), || {
-            if m.temps.fete() { trace("M-1.800 -4.600L1 -11L3 -4.800Z", l.c(0xff8a78)); rond(0.5, -6.0, 0.5, l.c(0xffe48a)); rond(1.4, -8.0, 0.5, l.c(0xffe48a)); rond(1.0, -11.0, 1.0, l.c(0xffdc70)); }
+            if m.temps.est(Fete::Halloween) { ovale(0.6, -4.8, 4.6, 1.0, l.o(0x4a3a68)); trace("M-1.800 -4.800L-0.400 -11.500L3 -4.800Z", l.c(0x6a5490)); rect(-1.6, -6.0, 4.2, 1.0, l.c(0xf79a4c)); }
+            if m.temps.est(Fete::Paques) && !m.temps.est(Fete::PremierAvril) { for x in [-0.8, 1.6] { ovale(x, -8.4, 1.0, 3.4, l.c(0xffffff)); ovale(x, -8.2, 0.5, 2.4, l.c(0xf7b0c0)); } }
+            if m.temps.est(Fete::NouvelAn) { trace("M-1.800 -4.600L1 -11L3 -4.800Z", l.c(0xff8a78)); rond(0.5, -6.0, 0.5, l.c(0xffe48a)); rond(1.4, -8.0, 0.5, l.c(0xffe48a)); rond(1.0, -11.0, 1.0, l.c(0xffdc70)); }
             rond(0.6, -2.4, 3.1, l.c(0xffffff)); trait_(vec2(0.0, 0.4), vec2(0.5, -1.6), 4.0, l.c(0xffffff));
             if rire { let o = 0.35 + 0.2 * s; avec(en(3.2, -2.2) * rot(-o), || trace("M-0.400 -0.900L5.400 -0.200L-0.400 0.700Z", l.c(0xf7a03c))); avec(en(3.2, -1.8) * rot(o), || trace("M-0.400 -0.500L4.800 0.300L-0.400 0.900Z", l.o(0xe88830))); ruban(&[(vec2(0.6, -3.8), 0.5), (vec2(1.7, -3.0), 0.5), (vec2(0.6, -2.4), 0.5)], l.o(0x2a2436)); }
             else { trace("M3.200 -3L8.600 -1.700L8.200 -0.800L3.200 -0.900Z", l.c(0xf7a03c)); rond(7.0, -1.2, 0.4, l.c(0xe8604c)); if (t * 0.37).fract() > 0.04 { rond(1.7, -3.0, 0.65, l.o(0x2a2436)); rond(1.9, -3.2, 0.2, WHITE); ligne(0.8, -4.0, 2.6, -3.6, 0.4, l.o(0x6a7080)); } else { ligne(1.1, -3.0, 2.3, -3.0, 0.4, l.o(0x2a2436)); } }
         });
+        if m.temps.est(Fete::SaintValentin) { avec(en(4.4, -7.2), || { trace("M0 0L-2.800 -1.900L-2.800 1.900Z", l.c(0xe85a68)); trace("M0 0L2.800 -1.900L2.800 1.900Z", l.c(0xe85a68)); rond(0.0, 0.0, 0.9, l.o(0xc8485c)); }); }
+        if m.temps.est(Fete::PremierAvril) { avec(en(-3.4, -5.4) * rot(0.5), || crate::annee::poisson_papier(l, 3.0, 2)); }
         if m.echarpe {
             // Un tour de cou, et un pan qui se balance devant.
             let b = (t * 2.3).sin();
@@ -103,6 +107,7 @@ fn inspecteur(m: &Monde, l: &Lumiere, a: &Acteur) {
         ovale(1.0, 0.6, 6.0, 1.2, alpha(l.o(0x4c5040), 0.4));
         for (i, c) in [l.o(0x4a4458), l.c(0x565066)].into_iter().enumerate() { let q = if marche { (w + i as f32 * 3.1416).sin() * 5.0 } else { i as f32 * 2.6 - 1.3 }; trait_(vec2(0.0, -15.0), vec2(q, -1.0), 2.4, c); arrondi(q - 1.4, -1.6, 4.4, 2.0, 0.9, l.o(0x2a2436)); }
         trace("M-3.600 -30C-3.600 -32 3.200 -32 3.400 -30L4.200 -13C2 -12.200 -2 -12.200 -4.400 -13Z", l.c(0x6a6480)); trace("M1.200 -31.600C2.600 -31.400 3.400 -31 3.400 -30L4.200 -13C3.400 -12.700 2.400 -12.500 1.600 -12.400C2.200 -19 2 -26 1.200 -31.600Z", l.o(0x565066));
+        if m.temps.est(Fete::PremierAvril) { avec(en(-4.6, -22.0) * rot(0.12 + (t * 8.0).sin() * if marche { 0.2 } else { 0.03 }), || crate::annee::poisson_papier(l, 5.6, 0)); }
         trace("M-0.600 -31.600L3 -31.600L1.600 -25Z", l.c(0xffffff)); trace("M0.900 -31L1.900 -31L2.100 -26.500L1.400 -25L0.800 -26.500Z", l.c(0xd8584c));
         trait_(vec2(0.0, -33.0), vec2(0.4, -31.0), 2.4, l.o(0xf0c0a0)); ovale(0.6, -37.4, 3.3, 5.0, l.c(0xf4ccb0)); trace("M3 -38C5.600 -37.600 7.400 -36.400 7.200 -35.400C6 -35 4 -35 3 -35.400Z", l.c(0xf0b498));
         for x in [0.6, 3.0] { rond(x, -38.4, 1.4, l.o(0x3a3448)); rond(x, -38.4, 1.0, l.c(0xeaf4f8)); rond(x + 0.2, -38.2, 0.4, l.o(0x2a2436)); } ligne(-2.6, -38.8, 0.0, -38.6, 0.3, l.o(0x3a3448)); ligne(-0.4, -40.4, 1.6, -40.0, 0.5, l.o(0x4a4048)); ligne(2.4, -40.0, 4.2, -40.6, 0.5, l.o(0x4a4048));
@@ -450,11 +455,12 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     let y = if eau { a.y + (t * 2.2).sin() * 0.8 } else { a.y };
     let ici = en(a.x, y);
     match o {
-        Objet::Damier => avec(en(a.x, a.y), || damier(l)), Objet::Linge => avec(en(a.x, a.y), || linge(m, l)), Objet::Buche => avec(en(a.x, a.y), || buche(l)), Objet::Crepe => avec(en(a.x, a.y) * rot(m.t * 8.0), || { ovale(0.0, 0.0, 5.0, 1.6, l.c(0xf4cc78)); ovale(-0.8, -0.3, 2.6, 0.7, l.c(0xd89a4c)); }),
+        Objet::Damier => avec(en(a.x, a.y), || damier(l)), Objet::Linge => avec(en(a.x, a.y), || linge(m, l)), Objet::Buche => avec(en(a.x, a.y), || buche(l)), Objet::Crepe if a.y < 90.0 && a.arrive() => avec(en(a.x, a.y + 1.0) * ech(1.25, 1.25), || { trace("M-10 -5C-9 -10.600 9 -10.600 10 -5C11.200 0 9.400 7.200 7 9.600C5 6 4 10 2 8C0 6 -2 11 -4 8.400C-5.600 6.600 -7.400 9 -9 5C-10.400 2 -10.800 -2 -10 -5Z", l.o(0x9c5c34)); trace("M-9 -5C-8 -9.500 8 -9.500 9 -5C10 0 8.600 6 7 8.600C5.600 5 4 9 2 7C0 5 -2 10 -4 7.400C-5.600 5.600 -7 8 -8 5C-9.400 2 -9.800 -2 -9 -5Z", l.c(0xeeb45c)); for (x, y, r) in [(-4.0, -3.0, 2.0), (3.0, -4.4, 1.6), (0.4, 1.4, 1.9), (5.4, 1.6, 1.2), (-5.0, 3.0, 1.1)] { ovale(x, y, r, r * 0.8, l.c(0xb8703c)); } }), Objet::Crepe => avec(en(a.x, a.y) * rot(m.t * 8.0) * ech(1.7, 1.7), || { ovale(0.0, 0.0, 5.2, 1.9, l.o(0x9c5c34)); ovale(0.0, 0.0, 4.8, 1.5, l.c(0xf4cc78)); ovale(-0.8, -0.3, 2.6, 0.7, l.c(0xd89a4c)); }),
         Objet::Grelon => avec(en(a.x, a.y) * rot(a.y * 0.05), || { rond(0.0, 0.0, 9.0, P::V(-9.0, l.c(0xffffff), 9.0, l.o(0xa8d0e8))); for (x, y, r) in [(-3.0, -3.4, 2.8), (3.6, 1.0, 2.2), (-2.0, 4.0, 1.8)] { rond(x, y, r, alpha(l.c(0xd4ecf8), 0.9)); } ovale(-4.0, -5.0, 1.8, 1.0, l.c(0xffffff)); }),
         Objet::Piece => avec(en(a.x, a.y) * ech((t * 4.0).cos().abs().max(0.25), 1.0), || { rond(0.0, 0.0, 3.8, l.o(0xd89a2c)); rond(-0.3, -0.2, 3.2, l.c(0xffd23c)); rect(-0.6, -1.8, 1.2, 3.6, l.o(0xd89a2c)); eclat(1.6, -2.0, 2.6 + (t * 5.0).sin(), WHITE); }),
         Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }
         Objet::NuageLui => nuage_lui(m, l, a),
+        Objet::OeufPaques(_) | Objet::Seau | Objet::TableDeux | Objet::Traineau | Objet::Renne | Objet::Feuilles | Objet::Chaise | Objet::Boule | Objet::Pendule => crate::annee::objet(m, l, o, a),
         Objet::Meteore => meteore(m, l, a), Objet::Casserole => avec(en(a.x, a.y) * rot(m.t * 9.0), || casserole(l)), Objet::PhareNeuf => phare_neuf(m, l, a),
         Objet::Toit => avec(en(a.x, a.y) * rot((m.t * 2.6).sin() * 0.12) * en(0.0, 22.0), || crate::decor::dome(l, m.phare.toit_perdu)),
         // Plus elle s'approche de l'île neuve, au loin, plus elle est petite.

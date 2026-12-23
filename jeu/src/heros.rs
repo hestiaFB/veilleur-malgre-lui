@@ -22,7 +22,7 @@ struct Mine { yeux: Yeux, bouche: Bouche, rouge: f32, sourcil: f32, haut: f32, c
 /// Son visage au repos : sourcils froncés, paupières lourdes.
 const BOUGON: Mine = Mine { yeux: Yeux::Las, bouche: Bouche::Rien, rouge: 0.0, sourcil: 0.5, haut: -0.5, chapeau: 0.0 };
 #[derive(Clone, Copy, PartialEq)]
-enum Coiffe { Casquette, Noel, Rien, Bonnet, Casserole, Enfoncee, Fete }
+enum Coiffe { Casquette, Noel, Rien, Bonnet, Casserole, Enfoncee, Fete, Sorciere, Lapin }
 
 /// Où tombe le coude (ou le genou) entre a et c.
 fn pli(a: Vec2, c: Vec2, l1: f32, l2: f32, sens: f32) -> Vec2 {
@@ -99,6 +99,13 @@ fn coiffer(l: &Lumiere, o: Coiffe, t: f32) {
             trace("M-5.800 -3.200L-5.200 -10.400L5.400 -10.400L6 -3.200Z", l.c(0xb4bcc8)); trace("M2 -3.200L2.400 -10.400L5.400 -10.400L6 -3.200Z", l.o(0x9aa4b4)); arrondi(-6.6, -4.2, 13.4, 1.8, 0.8, l.c(0xd4dae4)); ligne(-3.6, -9.0, -3.9, -5.0, 0.8, alpha(l.c(0xffffff), 0.7));
             if matches!(o, Coiffe::Enfoncee) { trace("M-3 -10.600L0 -7.200L2.600 -10.600Z", l.o(0x7c8698)); }
         }),
+        // Halloween : le chapeau de sorcière, un peu mou.
+        Coiffe::Sorciere => {
+            ovale(0.4, -3.8, 9.0, 1.9, l.o(0x40305c)); trace("M-5 -4.200C-4 -10 -3.600 -14 -6.800 -17.600C-1 -17.400 4.600 -10.400 5.400 -4.200Z", l.c(0x5c4880)); trace("M1.600 -4.200C2 -9 -1 -14 -6.800 -17.600C-1 -17.400 4.600 -10.400 5.400 -4.200Z", l.o(0x4a3a68));
+            trace("M-5 -4.200L-4.600 -6.400C-1.600 -5.600 2.200 -5.600 5 -6.400L5.400 -4.200C2 -3.200 -2 -3.200 -5 -4.200Z", l.c(0xf79a4c)); rect(-0.4, -6.2, 2.6, 2.2, l.c(0xffe48a)); rect(0.2, -5.6, 1.4, 1.0, l.o(0x4a3a68));
+        }
+        // Pâques : la casquette, plus deux oreilles.
+        Coiffe::Lapin => { for (x, a) in [(-2.2, -0.24), (1.8, 0.16)] { avec(en(x, -7.0) * rot(a + (t * 1.9 + x).sin() * 0.05), || { ovale(0.0, -5.6, 2.0, 6.6, l.c(0xffffff)); ovale(0.2, -5.2, 1.0, 5.0, l.c(0xf7b0c0)); }); } casquette(l); }
         // Le chapeau pointu du Nouvel An, avec son élastique.
         Coiffe::Fete => {
             trace("M-4.400 -3L0.600 -15L5 -3.400Z", l.c(0x6c5cc0)); trace("M2.400 -3.200L0.600 -15L5 -3.400Z", l.o(0x5a4ca8));
@@ -113,7 +120,9 @@ fn coiffer(l: &Lumiere, o: Coiffe, t: f32) {
     }
 }
 /// Ce qu'il a sur la tête ce jour-là, posé ailleurs : la casquette, ou le bonnet de Noël.
-pub fn coiffe_du_jour(m: &Monde, l: &Lumiere) { coiffer(l, if m.temps.fete() { Coiffe::Fete } else if m.temps.noel() { Coiffe::Noel } else { Coiffe::Casquette }, m.t); }
+pub fn coiffe_du_jour(m: &Monde, l: &Lumiere) { coiffer(l, coiffe(m), m.t); }
+/// Ce que la fête du jour lui met sur la tête.
+fn coiffe(m: &Monde) -> Coiffe { let j = &m.temps; if j.est(Fete::NouvelAn) { Coiffe::Fete } else if j.noel() { Coiffe::Noel } else if j.est(Fete::Halloween) { Coiffe::Sorciere } else if j.est(Fete::Paques) && !j.est(Fete::PremierAvril) { Coiffe::Lapin } else { Coiffe::Casquette } }
 /// Origine au centre de la tête.
 pub fn casquette(l: &Lumiere) {
     trace("M-5.600 -5.200C-6.600 -9.600 -2 -10.600 1 -10.200C4.600 -9.800 6 -8 5 -5Z", l.c(0xfffaf0));
@@ -147,8 +156,8 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
     if h.pose == Pose::Electrise { l = if radio(m.depuis) { l.teinte(0x14143a, 0.97) } else { l.teinte(0xfff29a, 0.55) }; }
     let l = &l;
     let sol_ici = h.haut || (112.0..368.0).contains(&h.x);
-    if sol_ici && !matches!(h.pose, Pose::Suspendu | Pose::Vole | Pose::Nage | Pose::Rame | Pose::Dort | Pose::Pompes | Pose::Electrise | Pose::Drapeau | Pose::Bronze) && (h.haut || (h.y - sol(h.x)).abs() < 4.0) { ovale(h.x + 1.5, h.y + 0.6, 8.4, 1.5, alpha(l0.o(0x4c5040), 0.42)); }
-    let coiffe = if m.objets.contains_key(&Objet::Casquette) { Coiffe::Rien } else if m.effet(Effet::Casque).is_some() { Coiffe::Casserole } else if m.effet(Effet::Mousse).is_some() { Coiffe::Bonnet } else if m.temps.fete() { Coiffe::Fete } else if m.temps.noel() { Coiffe::Noel } else { Coiffe::Casquette };
+    if sol_ici && !matches!(h.pose, Pose::Suspendu | Pose::Vole | Pose::Nage | Pose::Rame | Pose::Dort | Pose::Pompes | Pose::Electrise | Pose::Drapeau | Pose::Bronze | Pose::Transat) && (h.haut || (h.y - sol(h.x)).abs() < 4.0) { ovale(h.x + 1.5, h.y + 0.6, 8.4, 1.5, alpha(l0.o(0x4c5040), 0.42)); }
+    let coiffe = if m.objets.contains_key(&Objet::Casquette) { Coiffe::Rien } else if m.effet(Effet::Casque).is_some() { Coiffe::Casserole } else if m.effet(Effet::Mousse).is_some() { Coiffe::Bonnet } else { coiffe(m) };
     let f = if h.pose == Pose::Dort { -1.0 } else { f };
     avec(en(h.x, h.y) * ech(f * ECH, ECH), || match h.pose {
         Pose::Dort => {
@@ -197,6 +206,7 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
             for i in 0..6 { rect(-22.0 + i as f32 * 7.4, -0.6, 7.4, 1.7, l.c(if i % 2 == 0 { 0x58a8c8 } else { 0xfff8ec })); }
             avec(en(15.0, -4.4 + (t * 1.6).sin() * 0.2) * rot(-1.5708), || debout(m, l, f, coiffe));
         }
+        Pose::Transat => avec(en(4.0, -9.0) * rot(-0.98), || avec(en(0.0, 14.0), || debout(m, l, f, coiffe))),
         Pose::Vole => avec(en(0.0, -14.0) * rot(t * 9.0) * en(0.0, 14.0), || debout(m, l, f, coiffe)),
         Pose::Plante => coupe(h.y + 1.0, || avec(rot(3.1416) * en(0.0, 15.0), || debout(m, l, -f, coiffe))),
         _ => debout(m, l, f, coiffe),
@@ -303,6 +313,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         // La langue tient au phare, le reste tire.
         Pose::Colle => { let q = (t * 7.0).sin() * 0.5 + 0.5; c.pente = 0.22 - 0.3 * q; c.hanche.x = -2.4 * q; c.pieds = [(v(-6.0, 0.0), 0.0), (v(1.0, 0.0), -0.2)]; c.mains = [v(-6.4, 1.0 + q * 3.0), v(7.6, 2.4 - q * 3.0)]; c.cou = 0.1; c.avance = 1.0; }
         Pose::Savonne => { let q = (t * 9.0).sin(); c.mains = [v(-4.0 - q * 1.2, -4.6 + q * 1.6), v(3.6 + q * 1.4, 1.0 - q * 2.6)]; c.pente = 0.06 + q * 0.06; c.hanche.x = q * 0.8; c.cou = (t * 4.5).sin() * 0.14; }
+        Pose::Transat => { c.hanche.y = -12.0; c.pieds = [(v(9.6, -9.6), 1.1), (v(10.6, -7.6), 1.1)]; c.mains = [v(-2.0, 8.0), v(9.2, 0.6 + (t * 1.1).sin() * 0.4)]; c.pente = 0.0; c.cou = 0.34; }
         Pose::Bronze => { c.mains = [v(-3.4, -8.4), v(2.4, 8.6)]; c.pente = 0.0; c.cou = 0.0; c.pieds = [(v(-2.4, 0.0), 0.0), (v(2.6, -1.2), -0.3)]; }
         // Bras et jambes en étoile. Il vibre, et décolle un peu.
         Pose::Electrise => {
@@ -394,6 +405,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Colle => Mine { yeux: Yeux::Ronds, bouche: Bouche::Parle(1.0), sourcil: 0.4, haut: 0.6, rouge: 0.35, ..BOUGON },
         Pose::Savonne => Mine { yeux: Yeux::Fermes, bouche: Bouche::Parle(0.5 + 0.4 * (t * 5.0).sin()), sourcil: 0.0, haut: 0.4, ..BOUGON },
         Pose::Bronze => Mine { yeux: Yeux::Fermes, bouche: Bouche::Parle(((t * 1.6).sin()).max(0.0) * 0.6), sourcil: 0.1, haut: 0.1, ..BOUGON },
+        Pose::Transat => Mine { sourcil: 0.0, haut: 0.3, ..BOUGON },
         Pose::Vole | Pose::Suspendu | Pose::Plante => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.5, haut: 0.2, ..BOUGON },
         Pose::Carbonise => Mine { yeux: Yeux::Ronds, sourcil: 0.2, haut: 0.0, ..BOUGON },
         Pose::Electrise => Mine { yeux: Yeux::Ronds, bouche: Bouche::Crie(0.9), sourcil: -0.4, haut: 1.4, ..BOUGON },
@@ -426,7 +438,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     let v2 = vec2;
     let mut c = corps(m, pose, k);
     // Passage en douceur depuis l'attitude précédente.
-    let special = |p: Pose| matches!(p, Pose::Cache | Pose::Dort | Pose::Nage | Pose::Vole | Pose::Plante | Pose::Suspendu | Pose::Rame | Pose::Pompes | Pose::Drapeau | Pose::Toupie | Pose::Bronze);
+    let special = |p: Pose| matches!(p, Pose::Cache | Pose::Dort | Pose::Nage | Pose::Vole | Pose::Plante | Pose::Suspendu | Pose::Rame | Pose::Pompes | Pose::Drapeau | Pose::Toupie | Pose::Bronze | Pose::Transat);
     let duree = if matches!(pose, Pose::Surprise | Pose::CoupDePied | Pose::Lance | Pose::Electrise) { 0.1 } else { 0.24 };
     if k < duree && !special(pose) && !special(m.heros.avant) { c = corps(m, m.heros.avant, 9.0).vers(c, lisse(k / duree)); }
     let ep = c.hanche + v2(c.pente.sin() * 9.6, -9.6 * c.pente.cos() + c.epaules);
@@ -470,6 +482,8 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         let q = ((k - 0.24) / 0.2).min(1.0); let p = lisse((k - 0.42) / 0.12);
         avec(en(3.0 + 7.0 * q, -29.0 + 26.4 * q * q + 2.2 * p) * rot(1.8 * q * (1.0 - p)) * ech(1.0 + 0.25 * p, 1.0 - (0.45 + 0.15 * (t * 13.0).sin()) * p), || avec(en(0.0, 3.0), || coiffer(l, coiffe, t)));
     }
+    if m.effet(Effet::Lunettes).is_some() { avec(en(ct.x, ct.y) * rot(c.cou), || { for x in [1.0, 4.0] { ovale(x, -0.9, 1.6, 1.3, l.o(0x2a2436)); } ligne(-3.4, -1.4, 4.0, -1.4, 0.7, l.o(0x2a2436)); for x in [0.6, 3.6] { rond(x, -1.3, 0.4, alpha(WHITE, 0.8)); } }); }
+    if m.temps.est(Fete::PremierAvril) { avec(en(c.hanche.x - 4.4, c.hanche.y - 7.0) * rot(c.pente + 0.1 + (t * 3.0).sin() * 0.06), || crate::annee::poisson_papier(l, 5.6, 0)); }
     if matches!(pose, Pose::Langue | Pose::Colle) {
         // Le flocon se pose dessus. Le phare, lui, ne la rend pas.
         let b = ct + v2(2.8, 3.4).rotate(Vec2::from_angle(c.cou)); let rose = l.c(0xf08a94);
@@ -691,6 +705,11 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             // Le seau cache ses pieds.
             avec(en(10.4, -7.0), || { trace("M-6 -0.400L6 -0.400L4.800 7L-4.800 7Z", l.c(0xb8c4d4)); trace("M1.600 -0.400L6 -0.400L4.800 7L1.400 7Z", l.o(0x98a6ba)); ovale(0.0, -0.4, 6.0, 1.3, l.c(0x8cd0e8)); for x in [-1.8, 1.4] { trait_(vec2(x, -3.6), vec2(x, -0.4), 3.2, l.c(PANT)); } ovale((t * 2.0).sin(), 0.0, 3.4, 0.5, alpha(WHITE, 0.6)); });
         }
+        (Pose::Transat, true) => avec(en(mains[1].x, mains[1].y) * rot(0.98), || {
+            // Le cornet. La boule a sa vie à elle.
+            trace("M-2 -2.600L2 -2.600L0 4.600Z", l.c(0xe8b060)); trace("M0.600 -2.600L2 -2.600L0 4.600Z", l.o(0xd09848));
+            if !m.objets.contains_key(&Objet::Boule) && m.effet(Effet::Lunettes).is_some_and(|q| q < 9.0) { rond(0.0, -4.0, 2.8, l.c(0xf79ab0)); rond(-0.8, -4.9, 0.8, l.c(0xffd8e0)); }
+        }),
         (Pose::Creuse, true) => {
             let (a, b) = (mains[0], g); let u = (b - a).normalize_or_zero(); let bout = b + u * 6.4; trait_(a - u * 3.4, bout, 1.2, bois);
             avec(en(bout.x, bout.y) * rot(u.y.atan2(u.x) - 1.5708), || { trace("M-2.600 -0.600L2.600 -0.600L2.200 4.600L0 6.200L-2.200 4.600Z", l.c(0xa8b4c4)); });

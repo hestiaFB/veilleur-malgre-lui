@@ -1,4 +1,5 @@
 //! Compose l'image, du fond vers l'avant.
+use crate::annee;
 use crate::decor::*;
 use crate::lumiere::Lumiere;
 use crate::monde::*;
@@ -43,9 +44,11 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     effets::arc_en_ciel(m, v);
     effets::etoiles(m, v);
     effets::compte(m);
+    annee::ciel_de_fete(m, l);
     lointain(m, l, v);
     mer(m, l, v);
     if effets::vidange(m) == 0.0 { voilier(m, l, v); }
+    annee::passage(m, l, v);
     let loin = (1.0 - l.nuit) * (1.0 - l.gris * 1.6).max(0.0);
     if loin > 0.05 {
         // Des goélands au loin.
@@ -68,7 +71,10 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     garde_corps(m, l);
     camp(m, l);
     verglas(m, l);
-    lampions(m, l);
+    annee::saison(m, l);
+    annee::stalactites(m, l);
+    annee::decor_de_fete(m, l);
+    annee::guirlande_de_fete(m, l);
     effets::pied_arc_en_ciel(m);
     halo_feu(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
@@ -83,6 +89,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     feu(m, l);
     for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) { visiteurs::objet(m, l, *o, a); } }
     effets::silhouette(m, l);
+    annee::effets(m, l);
     plantes(m, l);
     brume_devant(m, l, v);
     eclats(m, l);
