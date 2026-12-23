@@ -24,7 +24,7 @@ pub fn astre(m: &Monde) -> (f32, f32, bool) {
 pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
     let ys = [v.y0.min(0.0), 45.0, 92.0, 132.0, HORIZON + 1.0];
     for i in 0..4 { rect(v.x0, ys[i], v.x1 - v.x0, ys[i + 1] - ys[i], P::V(ys[i], l.ciel[i], ys[i + 1], l.ciel[i + 1])); }
-    let ouvert = 1.0 - l.gris;
+    let ouvert = (1.0 - l.gris) * (1.0 - 0.55 * m.air.voile);
     if l.nuit > 0.05 && ouvert > 0.2 {
         for i in 0..150 {
             let x = v.x0 + hasard(i * 3) * (v.x1 - v.x0);
@@ -37,7 +37,7 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
         }
     }
     // L'astre s'efface en douceur derrière la grisaille.
-    let k = m.air.astre();
+    let k = m.air.astre() * (1.0 - 0.3 * m.air.voile);
     if k <= 0.02 { return; }
     let (mut x, y, soleil) = astre(m);
     if let Some(t) = m.effet(Effet::Extinction) {
@@ -51,6 +51,25 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
     for (r, a) in [(88.0, 0.05), (62.0, 0.07), (38.0, 0.10)] { rond(x, y, r + (m.t * 0.4 + r).sin() * 1.2, alpha(l.halo, a * halo)); }
     lueur(x, y, 70.0, 70.0, l.halo, 0.32 * halo);
     if soleil { rond(x, y, 15.0, P::V(y - 15.0, alpha(l.orbe[0], k), y + 15.0, alpha(l.orbe[1], k))); } else { lune(m, l, x, y, k); }
+}
+
+/// Le ciel voilé : un voile laiteux sur tout le ciel, de très longues traînées, et l'anneau autour de l'astre. Le même dessin que Hestia Weather.
+pub fn voile(m: &Monde, l: &Lumiere, v: &Vue) {
+    let k = m.air.voile * (1.0 - 0.58 * l.nuit); if k < 0.01 { return; }
+    let (w, haut) = (v.x1 - v.x0, v.y0.min(0.0)); let mi = haut + (HORIZON - haut) * 0.45;
+    let c = mix(l.ciel[4], WHITE, 0.7 - 0.35 * l.nuit);
+    rect(v.x0, haut, w, mi - haut, P::V(haut, alpha(c, 0.12 * k), mi, alpha(c, 0.4 * k)));
+    rect(v.x0, mi, w, HORIZON - mi, P::V(mi, alpha(c, 0.4 * k), HORIZON, alpha(c, 0.15 * k)));
+    for (i, (x, y, rx, ry)) in [(0.12, 0.16, 0.62, 9.0), (0.62, 0.08, 0.76, 7.5), (0.4, 0.34, 0.84, 12.0), (0.9, 0.42, 0.66, 9.5), (0.2, 0.58, 0.74, 11.0), (0.7, 0.7, 0.8, 9.0)].into_iter().enumerate() {
+        let x = v.x0 + x * w + (m.t * 0.02 + i as f32).sin() * 14.0;
+        avec(en(x, haut + (HORIZON - haut) * y) * rot(-0.087), || lueur(0.0, 0.0, rx * w, ry, WHITE, 0.4 * k));
+    }
+    let f = k * m.air.astre(); if f < 0.02 || m.effet(Effet::Extinction).is_some() { return; }
+    let (x, y, soleil) = astre(m); let f = if soleil { f } else { f * (0.3 + 0.7 * pleine(m)) };
+    // De l'intérieur vers le dehors : la clarté du centre, le creux, puis l'anneau, un peu chaud en dedans.
+    let chaud = mix(l.halo, hex(0xffd9a8), 0.4);
+    let bords = [(0.0, WHITE, 0.3), (17.0, WHITE, 0.16), (29.0, WHITE, 0.02), (32.0, chaud, 0.05), (34.4, chaud, 0.44), (36.6, WHITE, 0.42), (40.0, WHITE, 0.0)];
+    nappe(72, bords.len() - 1, |i, j| { let (r, c, a) = bords[j]; (vec2(x, y) + Vec2::from_angle(i as f32 / 72.0 * std::f32::consts::TAU) * r, alpha(c, a * f)) });
 }
 
 /// La part éclairée de la lune, de 0 à 1.
@@ -120,9 +139,23 @@ fn banc(m: &Monde, v: &Vue, i: i32, y: f32, c: Color, a: f32) {
     let x = ((hasard(g) as f64) * large + m.cap * (2.0 + hasard(g + 1) as f64 * 4.0)).rem_euclid(large) as f32 + v.x0 - 190.0;
     lueur(x, y + (m.t * 0.2 + i as f32).sin() * 1.5, 110.0 + hasard(g + 2) * 80.0, 9.0 + hasard(g + 3) * 10.0, c, a);
 }
+/// Les gros bancs de brouillard : ils traversent la scène l'un après l'autre, derrière l'île ou à ses pieds. Entre deux, on voit loin.
+fn bancs(m: &Monde, l: &Lumiere, v: &Vue, devant: bool) {
+    let c = mix(l.ciel[4], WHITE, 0.35 * (1.0 - l.nuit)); let large = (v.x1 - v.x0 + 420.0) as f64; let n = if devant { 2 } else { 4 };
+    for i in 0..n {
+        let g = i * 17 + if devant { 300 } else { 200 };
+        let x = ((i as f64 + hasard(g) as f64 * 0.4) / n as f64 * large + m.cap * if devant { 7.0 } else { 3.0 + hasard(g + 1) as f64 * 2.0 }).rem_euclid(large) as f32 + v.x0 - 210.0;
+        let y = if devant { 219.0 + i as f32 * 12.0 } else { [150.0, 166.0, 139.0, 181.0][i as usize] }; let e = if devant { 1.15 } else { 0.8 + hasard(g + 2) * 0.4 };
+        // Le corps du banc, puis ses bosses.
+        for (dx, dy, rx, ry, a) in [(0.0, 5.0, 165.0, 19.0, 1.0), (0.0, 5.0, 130.0, 16.0, 0.8), (-62.0, 0.0, 58.0, 21.0, 0.85), (-14.0, -8.0, 66.0, 28.0, 0.9), (44.0, -4.0, 60.0, 23.0, 0.85), (94.0, 2.0, 50.0, 15.0, 0.7)] {
+            let s = (m.t * 0.16 + dx * 0.05 + i as f32).sin(); lueur(x + dx * e + s * 3.0, y + dy * e + s, rx * e, ry * e * if devant { 0.75 } else { 1.0 }, c, a * m.air.bancs);
+        }
+    }
+}
 /// La brume derrière l'île : elle avale l'horizon, puis la mer.
 pub fn brume(m: &Monde, l: &Lumiere, v: &Vue) {
-    let b = m.air.brume;
+    let b = m.air.brume.min(1.0);
+    if m.air.bancs > 0.0 { bancs(m, l, v, false); }
     if b <= 0.0 { return; }
     let c = mix(l.ciel[4], l.nuage[0], 0.4);
     let (w, z) = (v.x1 - v.x0, alpha(c, 0.0));
@@ -133,10 +166,12 @@ pub fn brume(m: &Monde, l: &Lumiere, v: &Vue) {
 }
 /// Et devant : quelques bancs au ras du rocher, assez légers pour qu'on voie toujours le gardien.
 pub fn brume_devant(m: &Monde, l: &Lumiere, v: &Vue) {
-    let b = m.air.brume;
+    let b = m.air.brume.min(1.0);
+    if m.air.bancs > 0.0 { bancs(m, l, v, true); }
     if b <= 0.0 { return; }
     let c = mix(l.ciel[4], l.nuage[0], 0.5);
-    rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, alpha(c, 0.16 * b));
+    // Au-delà de 1, le brouillard dense : le phare et le gardien ne sont plus que des silhouettes.
+    rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, alpha(c, 0.16 * b + 0.76 * (m.air.brume - 1.0).max(0.0)));
     for i in 0..7 { banc(m, v, i + 20, 206.0 + (i % 4) as f32 * 13.0, c, 0.34 * b); }
 }
 
@@ -285,6 +320,15 @@ pub fn eclats(m: &Monde, l: &Lumiere) {
     for i in 0..n { let (vx, vy) = ((hasard(i) - 0.5) * 80.0, -hasard(i + 30) * 55.0); avec(en(PHARE_X + vx * k, y + vy * k + 90.0 * k * k) * rot(k * 9.0 + i as f32), || arrondi(-1.4, -0.9, 2.8, 1.8, 0.5, alpha(l.c(c), 1.0 - k))); }
 }
 
+/// Le brouillard givrant, ou la pluie qui gèle : chaque aiguille du pin a son petit manteau blanc.
+fn givre(m: &Monde, l: &Lumiere) {
+    let k = (m.air.gel * lisse((m.air.brume - 0.3) / 0.4)).max(0.6 * m.air.verglas); if k < 0.02 { return; }
+    for i in 0..150 {
+        let a = hasard(i * 3 + 900) * 6.2832; let r = hasard(i * 3 + 901).sqrt(); let (x, y) = (a.cos() * r * 29.0, -4.0 + a.sin() * r * 8.6 * (1.0 - (a.cos() * r).powi(2) * 0.45));
+        let u = Vec2::from_angle(-1.57 + x * 0.03 + (hasard(i + 40) - 0.5) * 1.6) * (1.6 + hasard(i + 80) * 1.8); trait_(vec2(x, y), vec2(x, y) + u, 0.55, alpha(l.c(0xf4fbff), 0.85 * k));
+    }
+    for (dx, dy, rx, ry) in [(-19.0, -4.4, 7.4, 1.9), (-7.0, -9.4, 9.6, 2.4), (7.5, -11.2, 10.0, 2.5), (19.0, -5.6, 6.8, 1.8)] { ovale(dx, dy, rx, ry, alpha(l.c(0xf0f9ff), 0.6 * k)); }
+}
 /// Le pin parasol, derrière la tente.
 pub fn pin(m: &Monde, l: &Lumiere) {
     let v = (m.t * 0.7).sin() * (0.8 + 2.2 * m.air.vent);
@@ -299,6 +343,7 @@ pub fn pin(m: &Monde, l: &Lumiere) {
     avec(en(x - 1.0 + v, y - 48.0), || {
         for (dx, dy, rx, ry) in [(-20.0, -1.0, 11.0, 5.4), (-8.0, -4.0, 14.0, 8.4), (7.0, -5.0, 15.0, 9.2), (20.0, -2.0, 11.0, 5.6), (0.0, 0.6, 19.0, 3.8)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.o(oh), 5.0, l.o(ob))); }
         for (dx, dy, rx, ry) in [(-19.0, -3.2, 8.0, 3.4), (-7.0, -7.6, 10.5, 4.8), (7.5, -9.2, 11.0, 5.0), (19.0, -4.4, 7.4, 3.2), (0.0, -3.4, 8.0, 2.6)] { ovale(dx, dy, rx, ry, P::V(-14.0, l.c(ch), 0.0, l.c(cb))); }
+        givre(m, l);
         let b = m.neige_au_sol();
         if b > 0.0 { for (dx, dy, rx, ry) in [(-19.0, -4.6, 7.4, 2.4), (-7.0, -9.8, 9.6, 3.2), (7.5, -11.6, 10.0, 3.3), (19.0, -5.8, 6.8, 2.2)] { ovale(dx, dy, rx, ry, alpha(l.c(0xfbfdff), b)); } }
     });
@@ -697,7 +742,7 @@ pub fn chiffres(n: i32, x: f32, y: f32, h: f32, point: impl Fn(Vec2, f32)) {
 }
 /// Le givre : l'herbe pâlit et brille, un peu quand il gèle, beaucoup quand il patine.
 pub fn verglas(m: &Monde, l: &Lumiere) {
-    let k = (m.air.gel * 0.35).max(if m.effet(Effet::Verglas).is_some() { 1.0 } else { 0.0 });
+    let k = (m.air.gel * 0.35).max(m.air.verglas).max(if m.effet(Effet::Verglas).is_some() { 1.0 } else { 0.0 });
     if k < 0.02 { return; }
     ruban(&(0..=46).map(|i| { let x = 128.0 + i as f32 * 4.9; (vec2(x, sol(x) + 1.4), 4.6 * (i as f32 / 46.0 * 3.1416).sin().sqrt().max(0.1)) }).collect::<Vec<_>>(), alpha(l.c(0xc8ecfa), 0.8 * k));
     for i in 0..12 { let x = 140.0 + hasard(i * 3 + 7) * 200.0; let w = 5.0 + hasard(i + 60) * 12.0; ligne(x, sol(x) + 0.6 + hasard(i) * 1.6, x + w, sol(x) + 0.6 + hasard(i) * 1.6, 0.6, alpha(l.c(0xffffff), 0.8 * k)); }

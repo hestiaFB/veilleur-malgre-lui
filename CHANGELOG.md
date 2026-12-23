@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 1.2.0 — Toutes les nuances du temps
+
+L'île ne montre plus seulement « pluie », « neige » ou « brouillard » : elle montre laquelle. Il faut Hestia Weather 4.7 ou plus récent. Avec une version plus ancienne, rien ne change.
+
+- **Le ciel voilé** : un voile laiteux sur tout le ciel, de longues traînées, et un anneau autour du soleil ou de la lune. Le même dessin que dans Hestia Weather.
+- **La pluie** : une bruine de fines gouttelettes, de rares averses, ou une pluie verglaçante qui couvre l'île de glace et de stalactites.
+- **La neige** : quelques flocons, ou de grosses chutes serrées qui font disparaître le fond. Et tant qu'il gèle, la neige tombée reste au sol.
+- **Le brouillard** : une brume légère, de gros bancs qui passent, un brouillard dense où l'on ne devine plus que des silhouettes, ou un brouillard givrant qui blanchit le pin.
+- **Un simple risque d'orage** ne fait plus tomber la foudre : le ciel s'assombrit, c'est tout.
+
 ## 1.1.0 — Une vraie partie de pêche, des bulles qui parlent, et du calme
 
 - **De nouvelles bulles, un peu plus petites.** La forme dit l'humeur d'un coup d'œil : ronde quand il parle, en éclats quand il crie, en nuage quand il pense, bleu nuit quand il rêve, rose quand il aime. Et certaines choses s'envolent sans bulle : les cœurs, les notes, les ronflements.

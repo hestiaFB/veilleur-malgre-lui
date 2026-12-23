@@ -247,7 +247,7 @@ impl Monde {
             rng: Rng::new(graine),
         };
         m.air = m.air_voulu();
-        m.blanc = if m.air.neige > 0.0 { 1.0 } else { 0.0 };
+        m.blanc = if m.air.neige > 0.0 { m.tapis() } else { 0.0 };
         m.lever_de_rideau(None);
         m
     }
@@ -300,6 +300,8 @@ impl Monde {
     pub fn redecaler(&mut self) { self.temps.heure = (self.temps.heure + self.decalage.0).rem_euclid(24.0); }
     pub fn decale(&self) -> bool { self.decalage.0 != self.decalage.1 }
     fn noel_blanc(&self) -> bool { self.ambiance.is_none() && self.temps.neige() }
+    /// Ce que la neige qui tombe peut poser au sol, de 0 à 1.
+    fn tapis(&self) -> f32 { (self.air.neige / 0.4).min(1.0) }
     pub fn flocons(&self) -> f32 { if self.noel_blanc() { 1.0 } else { self.air.neige } }
     pub fn neige_au_sol(&self) -> f32 { if self.noel_blanc() { 1.0 } else { self.blanc } }
     pub fn gouttes(&self) -> f32 { if self.noel_blanc() { 0.0 } else { self.air.pluie } }
@@ -308,7 +310,7 @@ impl Monde {
     fn fait(&self, c: Ciel) -> bool {
         if c == Ciel::NeigeAuSol { return self.neige_au_sol() > 0.6; }
         let Some(a) = &self.ambiance else { return false };
-        match c { Ciel::Orage => a.air.orage > 0.3, Ciel::Vent => a.air.vent > 0.5, Ciel::Neige => a.air.neige > 0.1, Ciel::Brume => a.air.brume > 0.4,
+        match c { Ciel::Orage => a.air.orage > 0.3, Ciel::Vent => a.air.vent > 0.5, Ciel::Neige => a.air.neige > 0.1, Ciel::Brume => a.air.brume > 0.6,
             Ciel::PluieEtVent => a.air.pluie > 0.2 && a.air.vent > 0.35, Ciel::Chaud => a.air.chaleur > 0.5, Ciel::NeigeAuSol => unreachable!(),
             Ciel::Pluie => a.air.pluie > 0.2, Ciel::Grele => a.air.grele > 0.3, Ciel::Gel => a.air.gel > 0.5,
             Ciel::Beau => a.air.gris() < 0.1 && a.air.nuages < 0.35 && a.air.chaleur < 0.5, Ciel::Couvert => a.air.nuages > 0.6 && a.air.pluie + a.air.neige + a.air.grele + a.air.brume + a.air.orage < 0.05,
@@ -864,7 +866,9 @@ impl Monde {
     fn respirer(&mut self, dt: f32) {
         let but = self.air_voulu();
         self.air.vers(&but, dt, if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() || self.effet(Effet::Eclaircie).is_some() { 1.0 } else { 8.0 });
-        self.blanc = (self.blanc + dt * if self.air.neige > 0.05 { self.air.neige / 90.0 } else { -1.0 / 600.0 }).clamp(0.0, 1.0);
+        // Quelques flocons ne font pas un tapis. Et tant qu'il gèle, la neige tombée reste.
+        self.blanc = if self.air.neige > 0.05 { let tapis = self.tapis(); if self.blanc < tapis { (self.blanc + dt * self.air.neige / 90.0).min(tapis) } else { self.blanc } }
+            else if self.air.gel > 0.5 { self.blanc } else { (self.blanc - dt / 600.0).max(0.0) };
         if self.recouvre { if let Some(d) = &mut self.degage { d.2 -= dt / 0.5; if d.2 <= 0.0 { (self.degage, self.recouvre) = (None, false); } } }
         self.mouille = (self.mouille + if self.ambiance.is_some_and(|a| a.air.pluie > 0.05) { dt / 60.0 } else { -dt / 1200.0 }).clamp(0.0, 1.0);
         self.souffle += dt * (0.16 + 0.39 * self.air.vent);
@@ -1293,6 +1297,23 @@ mod tests {
             assert!((moyenne - d).abs() < d * 0.12, "{d} s voulues, {moyenne} s en moyenne");
             assert!(min_pannes >= 1);
         }
+    }
+
+    /// Quelques flocons ne font pas un tapis, et la neige tombée reste tant qu'il gèle.
+    #[test]
+    fn la_neige_reste() {
+        let mut m = carte("nuages 0.8,neige 0.15", 3);
+        for _ in 0..9000 { m.avancer(1.0 / 30.0); }
+        assert!((0.3..0.45).contains(&m.blanc), "{}", m.blanc);
+        m.recevoir(Ambiance::lire("nuages 1,neige 2,gel 1"));
+        for _ in 0..3600 { m.avancer(1.0 / 30.0); }
+        assert!(m.blanc > 0.95);
+        m.recevoir(Ambiance::lire("nuages 0.1,gel 1"));
+        for _ in 0..9000 { m.avancer(1.0 / 30.0); }
+        assert!(m.blanc > 0.95 && m.air.neige == 0.0);
+        m.recevoir(Ambiance::lire("nuages 0.1"));
+        for _ in 0..9000 { m.avancer(1.0 / 30.0); }
+        assert!(m.blanc < 0.6);
     }
 
     /// La vraie météo arrive en douceur, sans couper la scénette, et les cartes la suivent.

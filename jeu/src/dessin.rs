@@ -39,6 +39,7 @@ fn grain(largeur: f32) -> f32 { lisse((largeur - 1000.0) / 400.0) }
 pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     let l = &Lumiere::new(m);
     ciel(m, l, v);
+    voile(m, l, v);
     effets::artifice(m);
     nuages(m, l, v);
     effets::arc_en_ciel(m, v);
