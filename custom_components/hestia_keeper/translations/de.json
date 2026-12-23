@@ -3,18 +3,18 @@
     "step": {
       "user": {
         "title": "Leuchtturmwärter wider Willen",
-        "description": "Ein mürrischer Leuchtturmwärter erlebt auf seiner Insel kleine Katastrophen, unter dem echten Wetter Ihres Zuhauses, gelesen aus Hestia Weather oder einer beliebigen Wetter-Entität. **Er liest das Wetter und steuert nichts.**\n\nFügen Sie dann die Karte zu einem Dashboard hinzu oder öffnen Sie den Tab Veilleur im Hestia-FB-Panel."
+        "description": "Eine visuelle Ergänzung zu Hestia Weather: Ein mürrischer Leuchtturmwärter erlebt auf seiner Insel kleine Katastrophen, unter dem echten Wetter Ihres Zuhauses, gelesen aus Hestia Weather oder einer beliebigen Wetter-Entität. **Er liest das Wetter und steuert nichts.**\n\nFügen Sie dann die Karte zu einem Dashboard hinzu oder öffnen Sie seine Seite im Hestia-FB-Panel."
       }
     },
     "abort": {
-      "single_instance_allowed": "Bereits aktiviert. Alles wird im Tab Veilleur des Hestia-FB-Panels eingestellt."
+      "single_instance_allowed": "Bereits aktiviert. Alles wird auf seiner Seite im Hestia-FB-Panel eingestellt."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Veilleur malgré lui",
-        "description": "Alles wird im Tab Veilleur des Hestia-FB-Panels eingestellt.\n\n[Tab öffnen]({link})",
+        "description": "Alles wird auf seiner Seite im Hestia-FB-Panel eingestellt.\n\n[Seite öffnen]({link})",
         "submit": "Schließen"
       }
     }

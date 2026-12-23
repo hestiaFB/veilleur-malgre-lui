@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.0.0b2 — Un complément de Hestia Weather
+
+- **Le Veilleur n'est plus présenté comme une brique.** C'est un complément visuel de Hestia Weather : sur l'Accueil Hestia-FB, il a une ligne sous « Compléments », et plus de carte à côté des vraies briques.
+- **Dans le menu, il est sous Météo**, en un seul lien.
+- **Une seule page** : l'histoire, le temps sur l'île, les saynètes. Le choix de la météo n'apparaît que s'il y a plusieurs lieux.
+
 ## 1.0.0b1 — La première version
 
 « Gardien malgré lui » devient une brique Hestia-FB, sous le nom « Veilleur malgré lui ».

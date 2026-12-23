@@ -1,7 +1,7 @@
 /**
  * The keeper's card: a small lighthouse story under the real weather of the home, by day as by night.
  *
- * The game runs in an iframe (veilleur.html, served by the brick): it owns its whole page. This element asks the brick for the
+ * The game runs in an iframe (veilleur.html, served by the integration): it owns its whole page. This element asks the integration for the
  * weather over the island, hands it on, and pauses the game when nobody can see it. It never calls a service.
  */
 const PAGE = "/hestia_keeper-assets/veilleur.html";
@@ -9,7 +9,7 @@ const PAGE = "/hestia_keeper-assets/veilleur.html";
 const TEXTS = {
   fr: {
     name: "Veilleur malgré lui", description: "Un gardien de phare ronchon et ses petites catastrophes, sous la vraie météo de la maison, de jour comme de nuit.",
-    place: "Lieu Hestia Weather", place_help: "Vide : celui choisi dans l’onglet Veilleur.",
+    place: "Lieu Hestia Weather", place_help: "Vide : celui choisi sur la page du Veilleur, dans Hestia-FB.",
     duration: "Durée d'une scénette", duration_help: "Il ne va pas plus vite : il lui arrive plus ou moins de choses.",
     shape: "Format", wide: "Panoramique (2:1)", screen: "Écran (16:9)", photo: "Photo (4:3)", square: "Carré",
     quality: "Fluidité", smooth: "Fluide (60 images par seconde)", balanced: "Équilibrée (30 images par seconde)", light: "Économe, pour une tablette modeste",
@@ -18,7 +18,7 @@ const TEXTS = {
   },
   en: {
     name: "The Reluctant Keeper", description: "A grumpy lighthouse keeper and his small disasters, under the real weather of your home, day and night.",
-    place: "Hestia Weather place", place_help: "Empty: the one chosen in the Veilleur tab.",
+    place: "Hestia Weather place", place_help: "Empty: the one chosen on the keeper’s page, in Hestia-FB.",
     duration: "Length of a sketch", duration_help: "He does not move faster: more or fewer things happen to him.",
     shape: "Shape", wide: "Panoramic (2:1)", screen: "Screen (16:9)", photo: "Photo (4:3)", square: "Square",
     quality: "Smoothness", smooth: "Smooth (60 frames per second)", balanced: "Balanced (30 frames per second)", light: "Light, for a modest tablet",
@@ -27,7 +27,7 @@ const TEXTS = {
   },
   de: {
     name: "Leuchtturmwärter wider Willen", description: "Ein mürrischer Leuchtturmwärter und seine kleinen Katastrophen, unter dem echten Wetter Ihres Zuhauses, bei Tag und Nacht.",
-    place: "Ort von Hestia Weather", place_help: "Leer: der im Tab Veilleur gewählte Ort.",
+    place: "Ort von Hestia Weather", place_help: "Leer: der auf der Seite des Wärters in Hestia-FB gewählte Ort.",
     duration: "Dauer einer Szene", duration_help: "Er wird nicht schneller: Ihm passiert mehr oder weniger.",
     shape: "Format", wide: "Panorama (2:1)", screen: "Bildschirm (16:9)", photo: "Foto (4:3)", square: "Quadratisch",
     quality: "Bildrate", smooth: "Flüssig (60 Bilder pro Sekunde)", balanced: "Ausgewogen (30 Bilder pro Sekunde)", light: "Sparsam, für ein schwächeres Tablet",
@@ -145,12 +145,12 @@ class KeeperCard extends HTMLElement {
     if (changed || this.#ready) this.#send();
   }
 
-  /** The weather over the island, from the brick, each time it changes. The story starts without waiting for it. */
+  /** The weather over the island, from the integration, each time it changes. The story starts without waiting for it. */
   #follow() {
     this.#unfollow();
     const place = this.#place = this.#config.place;
     const stop = this.#stop = this.#hass.connection.subscribeMessage((view) => { if (this.#stop === stop) { this.#air = view.air; this.#update(); } }, { type: "hestia_keeper/subscribe", ...(place ? { place } : {}) });
-    // The brick is not there yet (Home Assistant starting): asked again with the next change of the home, a moment later.
+    // The integration is not there yet (Home Assistant starting): asked again with the next change of the home, a moment later.
     stop.catch(() => setTimeout(() => { if (this.#stop === stop) this.#stop = undefined; }, 10_000));
   }
   #unfollow() {
@@ -160,7 +160,7 @@ class KeeperCard extends HTMLElement {
 
   /** The scenes of the story, once it runs: « name, title, shelf » by line (0 a small breakdown, 1 a big disaster, 2 his daily life). */
   scenes = [];
-  /** Plays one scene of the story now, or the next sketch without a name. Used by the brick's tab. */
+  /** Plays one scene of the story now, or the next sketch without a name. Used by its page in the panel. */
   play(scene) {
     if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: scene ? { scene } : { suivante: true } }, location.origin);
   }
