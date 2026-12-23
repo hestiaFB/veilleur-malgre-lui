@@ -89,18 +89,63 @@ fn pivert(m: &Monde, l: &Lumiere, a: &Acteur) {
     });
 }
 
+/// Le rayon de l'enveloppe à la hauteur `y` : une demi-boule en haut, puis des côtés presque droits jusqu'à la bouche, à `y` = 0.
+const VOLUME: f32 = 16.0; const FLANC: f32 = 2.16; const HAUT: f32 = VOLUME * 2.42;
+fn rayon(k: f32) -> (f32, f32) {
+    // De la couronne (0) à la bouche (1), des pas égaux le long de la toile.
+    let long = k * (FLANC + 1.08);
+    if long < FLANC { (long.sin() * VOLUME, (1.0 - long.cos()) * VOLUME - HAUT) }
+    else { let d = long - FLANC; let creux = 1.0 - 0.05 * (d / 1.08 * 3.1416).sin(); ((FLANC.sin() + FLANC.cos() * d) * VOLUME * creux, (1.0 - FLANC.cos() + FLANC.sin() * d) * VOLUME - HAUT) }
+}
+/// Une montgolfière, posée sur le fond de sa nacelle. Elle tourne lentement sur elle-même, et sa toile s'éclaire quand le brûleur souffle.
+pub fn grande_montgolfiere(l: &Lumiere, t: f32, passager: impl FnOnce()) {
+    const FUSEAUX: i32 = 16; const RANGS: usize = 18; const BOUCHE: f32 = -17.5;
+    let souffle = { let q = (t * 0.32).fract(); lisse(q / 0.06) * (1.0 - lisse((q - 0.3) / 0.08)) };
+    let tour = t * 0.09; let pas = std::f32::consts::TAU / FUSEAUX as f32; let bord = std::f32::consts::FRAC_PI_2;
+    avec(en(0.0, BOUCHE), || {
+        let rangs: Vec<(f32, f32)> = (0..=RANGS).map(|j| rayon(j as f32 / RANGS as f32)).collect();
+        // Le fond de la bouche, qu'on voit d'en bas.
+        let (rb, yb) = rangs[RANGS]; ovale(0.0, yb, rb, 1.5, mix(l.o(0x7c3a34), hex(0xffc860), 0.85 * souffle));
+        let premier = ((-bord - tour) / pas).floor() as i32;
+        for i in premier..=premier + FUSEAUX / 2 {
+            let (a, b) = ((i as f32 * pas + tour).max(-bord), ((i + 1) as f32 * pas + tour).min(bord)); if b <= a { continue; }
+            let (sa, sb) = (a.sin(), b.sin()); let ombre = lisse(((sa + sb) * 0.5 - 0.12) / 0.8);
+            // Vue d'en bas, chaque ligne ronde monte un peu devant nous.
+            let (ca, cb) = (a.cos() * 0.11, b.cos() * 0.11);
+            let toile = [0xe8604c, 0xfff3de, 0xf0b048, 0xfff3de][i.rem_euclid(4) as usize];
+            for j in 0..RANGS {
+                let ((r0, y0), (r1, y1)) = (rangs[j], rangs[j + 1]);
+                // La couronne, une large ceinture bleue bordée de crème, et la jupe.
+                let c = match j { 0 => 0xc84c40, 9 | 11 => 0xfff3de, 10 | 17 => 0x2f6496, _ => toile };
+                let bas = j as f32 / RANGS as f32; let n = (ombre * 0.8 + 0.2 * (bas - 0.5).max(0.0)).min(1.0);
+                let c = mix(mix(l.c(c), l.o(c), n), hex(0xffd890), souffle * (0.12 + 0.42 * bas * bas));
+                poly(&[vec2(r0 * sa, y0 - r0 * ca), vec2(r0 * sb, y0 - r0 * cb), vec2(r1 * sb, y1 - r1 * cb + 0.05), vec2(r1 * sa, y1 - r1 * ca + 0.05)], c);
+            }
+            // La couture entre deux fuseaux.
+            if a > -bord { let v: Vec<(Vec2, f32)> = rangs.iter().map(|&(r, y)| (vec2(r * sa, y - r * ca), 0.46)).collect(); ruban(&v, alpha(l.o(0x7c4c48), 0.4)); }
+        }
+        ovale(-7.4, -28.0, 2.6, 5.2, alpha(l.c(0xffffff), 0.2));
+    });
+    // Les câbles, le brûleur et sa flamme.
+    let corde = l.o(0x6a5870); let (rb, _) = rayon(1.0);
+    for k in [-1.0, -0.36, 0.36, 1.0] { ligne(rb * k, BOUCHE + 0.4, 4.4 * k, -8.6, 0.5, corde); }
+    if souffle > 0.02 { let h = 5.4 * souffle + (t * 23.0).sin() * 0.5; lueur(0.0, BOUCHE, 13.0, 15.0, hex(0xffb850), 0.75 * souffle); forme(&[vec2(-1.3, -14.4), vec2(-0.9, -16.0), vec2((t * 17.0).sin() * 0.4, -14.6 - h), vec2(0.9, -16.0), vec2(1.3, -14.4)], hex(0xffc850)); forme(&[vec2(-0.6, -14.4), vec2(0.0, -14.4 - h * 0.55), vec2(0.6, -14.4)], hex(0xfff6d8)); }
+    ligne(-3.0, -13.2, 3.0, -13.2, 0.5, l.o(0x59606e)); arrondi(-1.5, -14.6, 3.0, 1.7, 0.4, l.o(0x59606e));
+    passager();
+    // La nacelle en osier.
+    trace("M-5.200 -8L5.200 -8L4.500 0L-4.500 0Z", l.c(0xc88c54)); trace("M1.600 -8L5.200 -8L4.500 0L1.400 0Z", l.o(0xb87c44));
+    for (i, y) in [-6.0, -4.2, -2.4].into_iter().enumerate() { ligne(-4.9 + i as f32 * 0.15, y, 4.9 - i as f32 * 0.15, y, 0.55, l.o(0x9c683c)); }
+    for x in [-2.8, 0.0, 2.8] { ligne(x * 1.05, -7.0, x * 0.95, -0.6, 0.5, l.o(0x9c683c)); }
+    arrondi(-5.7, -8.8, 11.4, 1.6, 0.8, l.c(0x8c5434)); arrondi(-4.8, -0.8, 9.6, 1.2, 0.5, l.o(0x8c5434));
+}
 /// Trop basse. Le passager cherche son chemin.
 fn montgolfiere(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
-    avec(en(a.x + (t * 0.9).sin(), a.y) * rot((t * 1.1).sin() * 0.03) * ech(0.92, 0.92), || {
-        for i in 0..7 { let k = (i as f32 - 3.0) / 3.0; let w = 6.4 - k.abs() * 2.4; let c = [0xe8604c, 0xfff3de, 0xf0b048, 0xfff3de, 0x5c9cac, 0xfff3de, 0xe8604c][i]; let x = k * 16.6; let v: Vec<Vec2> = (0..=12).map(|j| { let u = j as f32 / 12.0 * 3.1416; vec2(x * u.sin().max(0.12) * (1.0 - 0.12 * (u - 1.2).max(0.0)), 0.0) + vec2(-w * u.sin(), -36.0 - u.cos() * 19.0) }).chain((0..=12).rev().map(|j| { let u = j as f32 / 12.0 * 3.1416; vec2(x * u.sin().max(0.12) * (1.0 - 0.12 * (u - 1.2).max(0.0)) + w * u.sin(), -36.0 - u.cos() * 19.0) })).collect(); forme(&v, if i > 4 { l.o(c) } else { l.c(c) }); }
-        ovale(-7.0, -44.0, 3.0, 6.0, alpha(l.c(0xffffff), 0.3));
-        for x in [-4.6, 4.6] { ligne(x * 1.1, -19.0, x, -9.0, 0.45, l.o(0x6a5870)); } let f = (t * 0.7).fract() < 0.4; if f { lueur(0.0, -17.0, 12.0, 12.0, hex(0xffb850), 0.8); forme(&[vec2(-1.6, -13.0), vec2((t * 11.0).sin() * 0.6, -20.0), vec2(1.6, -13.0)], hex(0xffc850)); } arrondi(-1.6, -13.4, 3.2, 1.8, 0.4, l.o(0x59606e));
+    avec(en(a.x + (t * 0.9).sin(), a.y) * rot((t * 1.1).sin() * 0.03) * ech(0.92, 0.92), || grande_montgolfiere(l, t, || {
         // Le passager et sa carte, tenue à l'envers.
-        rond(-0.6, -11.6, 2.7, l.c(0xf4ccb0)); trace("M-3.600 -12C-3.600 -16 2.400 -16 2.400 -12Z", l.c(0x5c7ca8)); arrondi(-4.4, -12.6, 7.4, 1.1, 0.5, l.o(0x4a6490)); rond(-1.6, -11.4, 0.4, l.o(0x20202c)); courbe(vec2(-2.8, -10.0), vec2(-1.6, -9.6), vec2(-0.4, -10.2), 0.7, 0.5, l.c(0xc8743c));
-        avec(en(3.6, -9.6) * rot(0.2 + (t * 2.0).sin() * 0.06), || { arrondi(-2.8, -2.2, 6.4, 4.6, 0.3, l.c(0xfff6e4)); courbe(vec2(-1.8, 1.0), vec2(0.4, -2.0), vec2(2.6, 0.6), 0.4, 0.4, l.c(0xe8604c)); });
-        trace("M-6 -9L6 -9L4.800 0L-4.800 0Z", l.c(0xc88c54)); trace("M2 -9L6 -9L4.800 0L1.600 0Z", l.o(0xa8703c)); arrondi(-6.6, -9.8, 13.2, 1.9, 0.9, l.c(0xe8bc80)); for y in [-6.0, -3.2] { ligne(-5.6, y, 5.6, y, 0.4, l.o(0x9c683c)); }
-    });
+        rond(-1.4, -10.8, 2.4, l.c(0xf4ccb0)); trace("M-4 -11.200C-4 -14.800 1.200 -14.800 1.200 -11.200Z", l.c(0x5c7ca8)); arrondi(-4.8, -11.8, 6.6, 1.0, 0.5, l.o(0x4a6490)); rond(-2.3, -10.6, 0.4, l.o(0x20202c)); courbe(vec2(-3.4, -9.4), vec2(-2.3, -9.0), vec2(-1.2, -9.6), 0.7, 0.5, l.c(0xc8743c));
+        avec(en(2.6, -9.4) * rot(0.2 + (t * 2.0).sin() * 0.06), || { arrondi(-2.6, -2.0, 5.8, 4.0, 0.3, l.c(0xfff6e4)); courbe(vec2(-1.7, 0.8), vec2(0.4, -1.8), vec2(2.4, 0.4), 0.4, 0.4, l.c(0xe8604c)); });
+    }));
 }
 
 /// L'autre phare, sur l'horizon. Il clignote plus vite, et il le sait.

@@ -212,6 +212,7 @@ fn tas_de_feuilles(l: &Lumiere, x: f32, y: f32, r: f32) {
     avec(en(x, y) * ech(r, r), || { trace("M-15 0C-12 -4 -8 -10 -1 -11.600C7 -10.600 11 -4 15 0Z", l.o(0xb0643c)); for i in 0..44 { let k = hasard(i * 3) * 2.0 - 1.0; let h = (1.0 - k * k).max(0.0) * 11.4; feuille(l, k * 13.5, -hasard(i * 3 + 1) * h - 0.6, hasard(i) * 6.0, i); } });
 }
 
+fn trace_bonnet(x: f32, c: Color) { avec(en(x, -10.0), || trace("M-1.600 0C-1.600 -2.400 1.600 -2.400 1.600 0Z", c)); }
 /// De temps en temps, quelque chose passe au loin : ce n'est pas la même chose selon la saison.
 pub fn passage(m: &Monde, l: &Lumiere, v: &Vue) {
     const TOUR: f32 = 80.0;
@@ -227,9 +228,8 @@ pub fn passage(m: &Monde, l: &Lumiere, v: &Vue) {
             avec(en(x, y) * ech(r, r), || { let c = if i == 0 { 0xb08860 } else { 0xffe07a }; trace("M-6 0C-6 -3 -1 -4 3 -3L7.500 -5C7.500 -1 5 2 0 2C-4 2 -6 1.600 -6 0Z", l.c(c)); rond(-5.0, -4.6, 2.3, l.c(c)); trace("M-7 -5L-9.800 -4.400L-7 -3.600Z", l.c(0xf7a03c)); rond(-5.6, -5.2, 0.45, l.o(0x2a2436)); ligne(-8.0, 2.4, 8.0, 2.4, 0.7, alpha(l.c(0xffffff), 0.7)); });
         },
         // Une montgolfière.
-        (Saison::Ete, true) => { let y = 58.0 + (t * 0.3).sin() * 5.0; avec(en(x, y), || {
-            for i in 0..5 { let k = (i as f32 - 2.0) / 2.0; ovale(k * 6.4, -8.0, 5.6 - k.abs() * 2.0, 12.0, l.c([0xf07c68, 0xfff3de, 0xf7a04c, 0xfff3de, 0xf07c68][i])); } trace("M-6.500 1.500L6.500 1.500L2.400 7.500L-2.400 7.500Z", l.o(0xe88640));
-            for s in [-2.0, 2.0] { ligne(s, 7.4, s * 0.9, 11.0, 0.35, l.o(0x6a5870)); } arrondi(-2.6, 11.0, 5.2, 4.0, 0.7, l.c(0xb8825a)); rond(0.0, 10.2, 1.1, l.c(0xf4ccb0)); if (t * 0.6).fract() < 0.2 { lueur(0.0, 7.0, 7.0, 7.0, hex(0xffc860), 0.8); }
+        (Saison::Ete, true) => { let y = 58.0 + (t * 0.3).sin() * 5.0; avec(en(x, y + 14.0) * ech(0.66, 0.66), || {
+            crate::ennuis::grande_montgolfiere(l, t, || for (x, c) in [(-1.8, 0x5c7ca8), (1.8, 0xe8604c)] { rond(x, -9.8, 1.5, l.c(0xf4ccb0)); trace_bonnet(x, l.c(c)); });
         }); }
         (Saison::Ete, false) => for i in 0..9 { let a = t * 0.4 + i as f32 * 2.1; let (x, y) = (210.0 + (a * 0.7).sin() * 90.0 + hasard(i) * 20.0, 186.0 + (a * 1.3).cos() * 16.0); let on = (t * 1.1 + i as f32 * 1.7).sin().max(0.0) * lisse(q * 8.0) * lisse((1.0 - q) * 8.0); lueur(x, y, 5.0, 5.0, hex(0xd8ff8a), 0.8 * on); rond(x, y, 0.7, alpha(hex(0xf4ffc0), on)); },
         // Les oies partent en V.

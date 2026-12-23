@@ -61,6 +61,7 @@
 - **Des visites très rares**, chacune environ une fois sur cent : une sirène, un sous-marin, et une île qui ressemble beaucoup à la sienne.
 - **L'île répond au doigt.** Touchez le feu, le pin, la tente, la maison, le soleil ou la lune.
 - **Toute l'année, au loin** : un banc de poissons, un phoque, un avion et un ballon perdu.
+- La montgolfière a une vraie forme de montgolfière, tourne lentement sur elle-même, et sa toile s'éclaire quand le brûleur souffle.
 - **Dix moments de sa vie** : il fait un discours, joue à cache-cache avec un crabe, peint la mouette, se bat avec un hamac, reçoit une lettre dans une bouteille, se rate la moustache, construit un phare de sable qui tient mieux que le vrai, montre une constellation qui s'en va, trempe ses pieds au mauvais endroit et fête son anniversaire.
 - **Ses journées ont un rythme** : le café plutôt le matin, la sieste l'après-midi, le journal le soir, et il dort plus souvent la nuit. Parfois, il se lève sans se réveiller. Une panne, elle, le réveille toujours.
 - Une bulle ne cache plus sa tête quand un visiteur parle à côté de lui.
