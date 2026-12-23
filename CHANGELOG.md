@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 1.0.0b8 — Le verre dépoli
+
+- **Une option « Effet verre dépoli » dans les réglages de la carte**, comme sur Hestia Weather : dans le cadre « En ce moment », en haut à droite, la scène se devine à travers, floutée. Elle est éteinte au départ, car le flou demande beaucoup de ressources à un appareil lent.
+
 ## 1.0.0b7 — À table, et rien à signaler
 
 - **Il mange enfin ce qu'il cuisine.** La crêpe part bouchée après bouchée, à la Chandeleur aussi. Le poisson, il le lance en l'air, le gobe et en ressort l'arête, qu'il laisse à la mouette. Il prend une tartine avec son café, et une part de son gâteau d'anniversaire.

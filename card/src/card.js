@@ -14,6 +14,7 @@ const TEXTS = {
     shape: "Format", wide: "Panoramique (2:1)", screen: "Écran (16:9)", photo: "Photo (4:3)", square: "Carré",
     quality: "Fluidité", smooth: "Fluide (60 images par seconde)", balanced: "Équilibrée (30 images par seconde)", light: "Économe, pour une tablette modeste",
     infos: "Météo au-dessus de la scène", infos_help: "L'heure, le bulletin du jour et le temps du moment, comme en haut de la carte complète de Hestia Weather.",
+    glass_effect: "Effet verre dépoli", glass_effect_help: "Dans le cadre « En ce moment », la scène se devine à travers, floutée. Le flou demande beaucoup de ressources : à couper sur un appareil lent.",
     bulletin: "Bulletin du jour", now: "En ce moment", outside: "Température dehors",
     full: "Plein écran", leave: "Quitter le plein écran", play: "Lancer l'histoire", failed: "Le gardien n'a pas pu démarrer ici. Il lui faut un navigateur récent, avec WebGL.",
     missing: "Le fichier du jeu est introuvable, ou trop long à charger.",
@@ -25,6 +26,7 @@ const TEXTS = {
     shape: "Shape", wide: "Panoramic (2:1)", screen: "Screen (16:9)", photo: "Photo (4:3)", square: "Square",
     quality: "Smoothness", smooth: "Smooth (60 frames per second)", balanced: "Balanced (30 frames per second)", light: "Light, for a modest tablet",
     infos: "Weather above the scene", infos_help: "The time, today’s bulletin and the weather now, as at the top of Hestia Weather’s full card.",
+    glass_effect: "Frosted glass effect", glass_effect_help: "In the “Now” frame, the scene shows through, blurred. The blur takes a lot of power: switch it off on a slow device.",
     bulletin: "Today’s bulletin", now: "Now", outside: "Temperature outside",
     full: "Full screen", leave: "Exit full screen", play: "Start the story", failed: "The keeper could not start here. He needs a recent browser with WebGL.",
     missing: "The game file cannot be found, or takes too long to load.",
@@ -36,6 +38,7 @@ const TEXTS = {
     shape: "Format", wide: "Panorama (2:1)", screen: "Bildschirm (16:9)", photo: "Foto (4:3)", square: "Quadratisch",
     quality: "Bildrate", smooth: "Flüssig (60 Bilder pro Sekunde)", balanced: "Ausgewogen (30 Bilder pro Sekunde)", light: "Sparsam, für ein schwächeres Tablet",
     infos: "Wetter über der Szene", infos_help: "Uhrzeit, Bericht des Tages und das Wetter jetzt, wie oben auf der vollständigen Karte von Hestia Weather.",
+    glass_effect: "Milchglas-Effekt", glass_effect_help: "Im Rahmen „Aktuell“ scheint die Szene verschwommen durch. Die Unschärfe braucht viel Leistung: auf einem langsamen Gerät ausschalten.",
     bulletin: "Bericht des Tages", now: "Aktuell", outside: "Außentemperatur",
     full: "Vollbild", leave: "Vollbild beenden", play: "Geschichte starten", failed: "Der Wärter konnte hier nicht starten. Er braucht einen aktuellen Browser mit WebGL.",
     missing: "Die Spieldatei fehlt oder lädt zu lange.",
@@ -47,7 +50,7 @@ const texts = (hass) => TEXTS[speech(hass).slice(0, 2)] ?? TEXTS.en;
 const SHAPES = { wide: "2 / 1", screen: "16 / 9", photo: "4 / 3", square: "1 / 1" };
 /** Frames per second, pixels per point at least, and pixels a small picture may use to be as sharp as the screen allows. */
 const QUALITIES = { smooth: { cadence: 60, finesse: 2, budget: 2.2e6 }, balanced: { cadence: 30, finesse: 1.5, budget: 1.4e6 }, light: { cadence: 20, finesse: 1, budget: .8e6 } };
-const DEFAULTS = { duration: 3, shape: "screen", quality: "balanced", infos: false };
+const DEFAULTS = { duration: 3, shape: "screen", quality: "balanced", infos: false, glass_effect: false };
 /** Home Assistant's conditions whose icon does not carry their name. */
 const ICONS = { "clear-night": "night", partlycloudy: "partly-cloudy", exceptional: "cloudy-alert" };
 
@@ -106,6 +109,8 @@ const STYLE = `
   .text { max-width: 46ch; margin-top: .45em !important; font-weight: 500; line-height: 1.5; text-wrap: pretty }
   .season { grid-area: season; align-self: start; display: flex; align-items: center; gap: .4em; padding: .3em .8em; border-radius: 99px; background: rgb(12 17 32 / .45); font-size: .92em; font-weight: 500 }
   .now { grid-area: now; align-self: start; display: grid; justify-items: end; margin-top: -1.25em; padding: 1em 1em .9em 1.2em; border: 1px solid rgb(255 255 255 / .16); border-top: 0; border-radius: 0 0 16px 16px; background: rgb(12 17 32 / .5) }
+  /* The charter's frosted glass, as in Hestia Weather. Off unless asked for: the scene moves behind it, so the blur is drawn again at every frame. */
+  .glass .now { background: rgb(12 17 32 / .42); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6) }
   .words { display: flex; align-items: center; gap: .4em; margin-top: .35em !important; max-width: 11em; text-wrap: balance; font-weight: 600; line-height: 1.3; text-align: right }
   .degrees { display: grid; justify-items: center; padding-right: 1.5em }
   .value { position: relative; font-size: 3.6em; font-weight: 300; line-height: 1.1; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
@@ -150,6 +155,7 @@ class KeeperCard extends HTMLElement {
     if (quality !== undefined && !QUALITIES[quality]) throw new Error(`quality: ${Object.keys(QUALITIES).join(", ")}`);
     this.#config = { ...DEFAULTS, ...config };
     if (this.#config.infos !== this.#told) this.#unfollow();
+    this.shadowRoot.querySelector(".infos").classList.toggle("glass", Boolean(this.#config.glass_effect));
     this.style.setProperty("--shape", SHAPES[this.#config.shape]);
     this.#update();
   }
@@ -170,7 +176,7 @@ class KeeperCard extends HTMLElement {
         ...(places.length > 1 ? [{ name: "place", selector: { config_entry: { integration: "hestia_weather" } } }] : []),
         { name: "duration", selector: { number: { min: 1, max: 5, step: .5, mode: "slider", unit_of_measurement: "min" } } },
         choice("shape", Object.keys(SHAPES)), choice("quality", Object.keys(QUALITIES)),
-        { name: "infos", selector: { boolean: {} } },
+        { name: "infos", selector: { boolean: {} } }, { name: "glass_effect", selector: { boolean: {} } },
       ],
       computeLabel: (s) => t[s.name], computeHelper: (s) => t[`${s.name}_help`],
     };
