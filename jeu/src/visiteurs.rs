@@ -160,7 +160,7 @@ fn buche(l: &Lumiere) { arrondi(-5.0, -5.6, 10.0, 6.0, 0.8, l.o(0x8a5c40)); oval
 pub fn charge(m: &Monde, l: &Lumiere, c: Charge) {
     match c {
         Charge::Bois => for (x, y) in [(-1.6, 0.4), (1.8, 0.6), (0.0, -2.2), (3.2, -2.0), (1.4, -4.4)] { trait_(vec2(x - 5.0, y + 0.6), vec2(x + 4.0, y - 0.4), 2.5, l.c(0x9a6c4c)); ovale(x + 4.4, y - 0.4, 0.8, 1.2, l.c(0xe8c498)); },
-        Charge::Seau => avec(en(0.6, 2.0), || { courbe(vec2(-3.4, -0.4), vec2(0.0, -6.4), vec2(3.4, -0.4), 0.5, 0.5, l.o(0x59606e)); trace("M-3.800 -0.400L3.800 -0.400L2.900 6.600L-2.900 6.600Z", l.c(0xb8c4d4)); trace("M1 -0.400L3.800 -0.400L2.900 6.600L0.800 6.600Z", l.o(0x98a6ba)); ovale(0.0, -0.4, 3.8, 1.0, l.c(0x8cd0e8)); if (m.t * 5.0).sin() > 0.8 { rond(3.0, -2.0, 0.7, l.c(0xa8dcf4)); } }),
+        Charge::Seau => {} // Dessiné avec lui : voir seau.rs.
         Charge::Linge => { arrondi(-5.0, -1.0, 11.0, 5.4, 1.4, l.c(0xe0b070)); for k in 0..4 { ligne(-4.0 + k as f32 * 2.8, -0.6, -4.0 + k as f32 * 2.8, 4.0, 0.4, l.o(0xb88848)); } for (x, y, r, c) in [(-2.0, -2.0, 2.6, 0xfff8ec), (1.6, -2.6, 2.8, 0x5ca08c), (4.0, -1.6, 2.0, 0xe8a08c)] { ovale(x, y, r, r * 0.8, l.c(c)); } }
         Charge::Poisson => avec(en(1.0, -0.6) * rot((m.t * 9.0).sin() * 0.14), || { ovale(0.0, 0.0, 5.6, 2.8, l.c(0x5c94cc)); ovale(-0.6, 0.9, 4.0, 1.5, l.c(0xb8dcf0)); trace("M4.600 0L9 -3L8 0L9 3Z", l.c(0x4a7cb0)); rond(-3.4, -0.7, 0.7, WHITE); rond(-3.5, -0.7, 0.35, l.o(0x2a2436)); }),
         // Tenue à bout de bras : elle est dessinée avec lui.
@@ -474,7 +474,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Piece => avec(en(a.x, a.y) * ech((t * 4.0).cos().abs().max(0.25), 1.0), || { rond(0.0, 0.0, 3.8, l.o(0xd89a2c)); rond(-0.3, -0.2, 3.2, l.c(0xffd23c)); rect(-0.6, -1.8, 1.2, 3.6, l.o(0xd89a2c)); eclat(1.6, -2.0, 2.6 + (t * 5.0).sin(), WHITE); }),
         Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }
         Objet::NuageLui => nuage_lui(m, l, a),
-        Objet::Avion | Objet::GirafeColis | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) | Objet::Affaires => crate::ennuis::objet(m, l, o, a),
+        Objet::Avion | Objet::GirafeColis | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) => crate::ennuis::objet(m, l, o, a),
         Objet::Bouchon | Objet::CaisseFusees | Objet::TeteTortue | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::ChatGeant | Objet::Medaille => crate::fins::objet(m, l, o, a),
         Objet::Gardienne | Objet::NidAuSol(_) | Objet::Poussin | Objet::Chiffon => crate::memoire::objet(m, l, o, a),
         Objet::Sirene | Objet::SousMarin => crate::rares::objet(m, l, o, a),
@@ -492,6 +492,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Barque => { coque(l, a.x, y, true); coque(l, a.x, y, false); ecume(m, l, a.x, y + 4.0, 40.0); }
         Objet::Caisse => { avec(ici, || caisse(l, m.temps.noel())); if eau { ecume(m, l, a.x, y + 6.0, 18.0); } }
         Objet::Bouteille => { avec(ici * rot(if eau { (t * 2.0).sin() * 0.3 } else { t * 9.0 }), || bouteille(l)); if eau { ecume(m, l, a.x, y + 2.6, 12.0); } }
+        Objet::Poisson if crate::seau::dans_le_seau(m, o) => {}
         Objet::Poisson => avec(ici * rot(if marche && !eau { (t * 16.0).sin() * 0.4 } else { 0.0 }), || poisson(l)),
         Objet::Botte => avec(ici * rot(if marche && a.v > 50.0 { t * 10.0 } else { 0.0 }), || botte(l)),
         Objet::Pizza => avec(ici, || { arrondi(-7.0, -2.0, 14.0, 3.6, 0.6, l.c(0xf0d8b0)); rect(-7.0, 0.4, 14.0, 1.2, l.o(0xd8b88c)); arrondi(-2.4, -1.5, 4.8, 1.6, 0.6, l.c(0xe0584c)); }),

@@ -65,6 +65,9 @@ Avec plusieurs lieux dans Hestia Weather, chaque carte peut suivre le sien.
 | `duration` | durée d'une scénette, de 1 à 5 minutes | 3 |
 | `shape` | `wide`, `screen`, `photo`, `square` | `screen` |
 | `quality` | `smooth` (60 images par seconde), `balanced` (30), `light` (20, pour une tablette modeste) | `balanced` |
+| `infos` | `true` : l'heure, le bulletin du jour et le temps du moment, écrits en haut de la scène | `false` |
+
+Le bulletin vient de Hestia Weather. La mini et la maxi du jour demandent sa version 4.6. Dans une petite carte, seuls l'heure et le temps du moment s'affichent.
 
 L'histoire se met en pause quand la carte n'est pas à l'écran.
 

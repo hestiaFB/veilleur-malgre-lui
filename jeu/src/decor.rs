@@ -236,13 +236,15 @@ pub fn plantes(m: &Monde, l: &Lumiere) {
     let [tige, tige2, herbe, fleur, fleur2] = if crate::hiver::est(m) { [0xb0b4a4, 0xc4ccc0, 0x9aa49c, 0xe4eef4, 0xb8c4d0] } else { [0x7f9455, 0x9fae69, 0x7b8f5c, 0x9a86cc, 0x7f6db6] };
     for (i, x) in [122.0, 143.0, 187.0, 219.0, 258.0, 281.0, 326.0, 355.0].into_iter().enumerate() {
         let y = sol(x) + 5.0;
+        let (belle, plate) = crate::seau::lavande(m, x);
+        let teinte = |sec: u32, vif: u32| mix(l.c(sec), l.c(vif), belle);
         for k in 0..7 {
             let d = (k as f32 - 3.0) * 1.3;
-            let h = 5.5 - d.abs() * 0.5 + hasard(i as i32 * 9 + k) * 1.8;
-            let b = vec2(x + d * 1.6 + vent(x), y - h);
+            let h = (5.5 - d.abs() * 0.5 + hasard(i as i32 * 9 + k) * 1.8) * (1.0 + 0.9 * belle) * (1.0 - 0.72 * plate);
+            let b = vec2(x + d * (1.6 + 1.6 * plate) + vent(x), y - h);
             if i % 3 == 1 { courbe(vec2(x + d * 0.4, y), vec2(x + d, y - h * 0.5), b, 0.9, 0.2, l.c(if k % 2 == 0 { tige } else { tige2 })); continue; }
-            courbe(vec2(x + d * 0.4, y), vec2(x + d * 0.8, y - h * 0.5), b, 0.45, 0.35, l.c(herbe));
-            trait_(b, b + vec2(vent(x) * 0.25, 2.5), 1.15, l.c(if k % 2 == 0 { fleur } else { fleur2 }));
+            courbe(vec2(x + d * 0.4, y), vec2(x + d * 0.8, y - h * 0.5), b, 0.45, 0.35, teinte(herbe, 0x7b9f4c));
+            trait_(b, b + vec2(vent(x) * 0.25, 2.5 + 2.2 * belle * (1.0 - plate)), 1.15 + 0.7 * belle, if k % 2 == 0 { teinte(fleur, 0xa078e8) } else { teinte(fleur2, 0x7c54d0) });
         }
     }
 }

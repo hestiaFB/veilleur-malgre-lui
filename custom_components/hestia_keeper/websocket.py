@@ -25,7 +25,8 @@ def async_setup_websocket(hass) -> None:
         websocket_api.async_register_command(hass, command)
 
 
-@websocket_api.websocket_command({vol.Required("type"): "hestia_keeper/subscribe", vol.Optional("place"): vol.Any(str, None)})
+@websocket_api.websocket_command({vol.Required("type"): "hestia_keeper/subscribe", vol.Optional("place"): vol.Any(str, None),
+                                  vol.Optional("infos", default=False): bool, vol.Optional("language"): str})
 @callback
 def ws_subscribe(hass, connection, msg):
     @callback
@@ -33,7 +34,7 @@ def ws_subscribe(hass, connection, msg):
         connection.send_message(websocket_api.event_message(msg["id"], view))
 
     connection.send_result(msg["id"])
-    connection.subscriptions[msg["id"]] = sky.follow(hass, lambda: options_of(hass), msg.get("place"), send)
+    connection.subscriptions[msg["id"]] = sky.follow(hass, lambda: options_of(hass), msg.get("place"), send, msg["infos"], msg.get("language"))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hestia_keeper/settings"})

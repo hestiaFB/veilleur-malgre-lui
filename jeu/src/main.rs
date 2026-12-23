@@ -18,6 +18,7 @@ mod plateforme;
 mod rares;
 mod sauvegarde;
 mod scenes;
+mod seau;
 mod sieste;
 mod temps;
 mod vie;

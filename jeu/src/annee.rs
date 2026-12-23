@@ -254,7 +254,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             // Il se remplit quand le crabe passe.
             let n = [128.0, 214.0, 254.0].iter().filter(|x| a.x > **x).count();
             for i in 0..n { oeuf_peint(l, a.x - 2.6 + i as f32 * 2.6, a.y - 6.4, 2.6, i); }
-            avec(en(a.x, a.y), || { trace("M-5 -6L5 -6L3.800 1L-3.800 1Z", l.c(0x7cb0d4)); trace("M1.600 -6L5 -6L3.800 1L1.200 1Z", l.o(0x6496bc)); arrondi(-5.6, -6.8, 11.2, 1.5, 0.7, l.c(0xa8d0e8)); });
+            avec(en(a.x, a.y), || { trace("M-5 -6L5 -6L3.800 1L-3.800 1Z", l.c(0xf0705c)); trace("M1.600 -6L5 -6L3.800 1L1.200 1Z", l.o(0xd4584c)); arrondi(-5.6, -6.8, 11.2, 1.5, 0.7, l.c(0xffd860)); eclat(-0.6, -2.4, 2.0, l.c(0xffd860)); });
         }
         Objet::TableDeux => avec(en(a.x, a.y + 1.0), || {
             ovale(1.0, 0.0, 15.0, 1.6, alpha(l.o(0x4c5040), 0.4)); for s in [-1.0, 1.0] { arrondi(s * 18.0 - 4.0, -7.6, 8.0, 7.6, 0.8, l.o(0xb8845c)); arrondi(s * 18.0 - 4.4, -8.6, 8.8, 1.8, 0.7, l.c(0xe0b080)); }

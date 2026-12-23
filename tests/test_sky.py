@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from custom_components.hestia_keeper import panel, sky  # noqa: E402
@@ -142,6 +143,44 @@ class Sky(unittest.IsolatedAsyncioTestCase):
     async def test_an_older_hestia_weather_is_left_alone(self):
         self.hass.data[sky.API_KEY] = SimpleNamespace(version=1, places=lambda: [{"entry_id": "a", "title": "Maison"}])
         self.assertIsNone(sky.read(self.hass, {})["source"])
+
+    async def test_the_infos_only_for_the_card_that_shows_them(self):
+        weather = self.weather(station={"sensors": {"temperature": "sensor.dehors"}})
+        self.hass.states.async_set("sensor.dehors", "5.64", {"unit_of_measurement": "°C"})
+        self.assertNotIn("infos", sky.read(self.hass, {}))
+        infos = lambda: sky.read(self.hass, {}, None, True)["infos"]  # noqa: E731
+        # A Hestia Weather without its summary: what its sensors say, and nothing invented.
+        entity = er.async_get(self.hass).async_get_or_create("sensor", "hestia_weather", "a_bulletin").entity_id
+        self.hass.states.async_set(entity, "Ce soir…", {"text": "Ce soir et cette nuit, ciel dégagé."})
+        self.assertEqual(infos(), {"place": "Maison", "condition": "sunny", "label": None, "icon": None, "temperature": 5.6, "low": None, "high": None,
+                                   "unit": "°C", "bulletin": "Ce soir et cette nuit, ciel dégagé.", "season": None})
+        # With it: the words, the range and the season of its own banner.
+        season = {"label": "C’est l’hiver", "icon": "mdi:snowflake"}
+        weather.summary = lambda entry_id, language: {"location": "Phare", "label": "Nuit claire", "icon": "mdi:weather-night", "temperature": 5.5, "low": -.4,
+                                            "high": 10.2, "bulletin": "Demain, soleil.", "season": season}
+        self.assertEqual(infos(), {"place": "Phare", "condition": "sunny", "label": "Nuit claire", "icon": "mdi:weather-night", "temperature": 5.5,
+                                   "low": 0, "high": 10, "unit": "°C", "bulletin": "Demain, soleil.", "season": season})
+        # Before its first calculation, it has nothing to sum up yet.
+        weather.summary = lambda entry_id, language: None
+        self.assertEqual(infos()["bulletin"], "Ce soir et cette nuit, ciel dégagé.")
+
+    async def test_the_infos_in_the_language_of_the_card(self):
+        weather, seen, asked = self.weather(), [], []
+        listen = weather.add_listener
+        # An older Hestia Weather does not know the languages: nothing it would refuse.
+        sky.follow(self.hass, dict, None, seen.append, True, "de")()
+        weather.summary = lambda entry_id, language: {"label": {"de": "Klare Nacht"}.get(language)}
+        weather.add_listener = lambda *a, language=None, **k: asked.append(language) or listen(*a, **k)
+        sky.follow(self.hass, dict, None, seen.append, True, "de")()
+        sky.follow(self.hass, dict, None, seen.append)()
+        self.assertEqual(([v.get("infos", {}).get("label") for v in seen], asked), ([None, "Klare Nacht", None], ["de", None]))
+
+    async def test_the_infos_of_a_weather_entity_in_the_unit_of_the_home(self):
+        self.assertIsNone(sky.read(self.hass, {}, None, True)["infos"])
+        self.hass.config.units = US_CUSTOMARY_SYSTEM
+        self.hass.states.async_set("weather.a", "rainy", {"temperature": 10, "temperature_unit": "°C", "friendly_name": "Ici"})
+        found = sky.read(self.hass, {}, None, True)["infos"]
+        self.assertEqual((found["place"], found["condition"], found["temperature"], found["unit"]), ("Ici", "rainy", 50, "°F"))
 
     async def test_the_card_hears_only_changes_and_follows_the_source(self):
         seen = []
