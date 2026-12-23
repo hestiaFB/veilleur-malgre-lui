@@ -1,9 +1,10 @@
 # Nouveautés
 
-## 1.2.1 — Le plein écran jusqu'au bord
+## 1.2.1 — Le plein écran jusqu'au bord, et un crabe de moins
 
 - **Plus de bande à gauche en plein écran.** Sur un téléphone couché, l'ombre derrière l'heure et le bulletin s'arrêtait à la hauteur de la caméra et laissait un trait vertical. Elle va maintenant jusqu'au bord de l'écran. Les textes, eux, restent à l'écart de la caméra.
 - **Téléphone debout**, la même bande disparaît en haut, et le cadre « En ce moment » touche le bord de l'écran.
+- **« Le crabe dans la tente » finit plus simplement** : l'orteil bandé, il se recouche et se rendort. Le crabe ne revient plus.
 
 ## 1.2.0 — Toutes les nuances du temps
 
