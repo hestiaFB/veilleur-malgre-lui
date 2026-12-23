@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 1.2.1 — Le plein écran jusqu'au bord
+
+- **Plus de bande à gauche en plein écran.** Sur un téléphone couché, l'ombre derrière l'heure et le bulletin s'arrêtait à la hauteur de la caméra et laissait un trait vertical. Elle va maintenant jusqu'au bord de l'écran. Les textes, eux, restent à l'écart de la caméra.
+- **Téléphone debout**, la même bande disparaît en haut, et le cadre « En ce moment » touche le bord de l'écran.
+
 ## 1.2.0 — Toutes les nuances du temps
 
 L'île ne montre plus seulement « pluie », « neige » ou « brouillard » : elle montre laquelle. Il faut Hestia Weather 4.7 ou plus récent. Avec une version plus ancienne, rien ne change.
