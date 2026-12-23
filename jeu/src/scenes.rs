@@ -1,11 +1,11 @@
 //! Le petit langage des saynètes (voir assets/scenes.ron).
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Moment { Matin, Jour, Soir, Nuit }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Lieu { Quai, Tente, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
+pub enum Lieu { Quai, Etabli, Tente, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Pose {
@@ -25,7 +25,30 @@ pub enum Pose {
     /// « Mouais » : le maximum de sa satisfaction.
     Mouais,
     /// Ce qui lui tombe dessus.
-    Surprise, Eternue, Trempe, Carbonise, Sonne, Plante, Vole, Suspendu,
+    Surprise, Eternue, Trempe, Carbonise,
+    /// Il a mis les doigts dedans : raide, au-dessus du sol, et on lui voit les os. Va avec l'effet Zap.
+    Electrise,
+    Sonne, Plante, Vole, Suspendu,
+    /// La vraie météo : il s'évente les pieds dans un seau, son parapluie se retourne, il pousse la neige, il la reçoit.
+    Evente, Retourne, Pelle, Enneige,
+    /// Accroché au poteau du linge, à l'horizontale dans le vent. Il creuse. Il compte sur ses doigts. Il regarde le ciel.
+    Drapeau, Creuse, Compte, TeteEnLair,
+    /// La glace : il dérape, il patine très bien, il tourne sur lui-même, il est pris dedans.
+    Derape, Patine, Toupie, Gele,
+    /// La langue dehors, puis collée au phare gelé.
+    Langue, Colle,
+    /// Il se frotte le dos sous la pluie. Il bronze, allongé sur sa serviette.
+    Savonne, Bronze,
+    /// Allongé sur sa chaise longue, un cornet de glace à la main.
+    Transat,
+    /// Sa vie de tous les jours : il parle à la foule (une mouette), il compte contre le phare, il dort dans le hamac.
+    Discours, CompteMur, Hamac,
+    /// Il lit une lettre, il sourit (une seconde), il la range sous sa casquette.
+    Lettre, Sourit, SousCasquette,
+    /// Il se coupe la moustache, il montre le ciel du doigt, il trempe ses pieds, il souffle sa bougie, il danse, il marche en dormant.
+    Ciseaux, Pointe, BainPieds, Souffle, Danse, Somnambule,
+    /// À l'établi : il soude, puis il appelle au micro.
+    Soude, Appelle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -36,6 +59,32 @@ pub enum Objet {
     Meteore, Casserole, PhareNeuf, Damier, Linge, Buche, Crepe,
     /// Le toit du phare, quand quelqu'un l'emporte.
     Toit,
+    /// Le cargo qui s'échoue sur l'île. L'effet Echouage le fait monter sur les rochers.
+    Cargo,
+    /// Le parapluie emporté par le vent, l'œuf et la pierre brûlante, le bonhomme de neige qui se monte tout seul en cinq secondes.
+    ParapluieVole, Oeuf, Pierre, Bonhomme,
+    /// Un grêlon gros comme lui, une pièce d'or, un tas de terre à côté de son trou, un nuage qui a une moustache.
+    Grelon, Piece, Tas, NuageLui,
+    /// Pâques : un œuf caché (le numéro choisit son dessin), et le seau où le crabe les range tous.
+    OeufPaques(u8), Seau,
+    /// La Saint-Valentin, Noël, l'automne, l'été, le changement d'heure.
+    TableDeux, Traineau, Renne, Feuilles, Chaise, Boule, Pendule,
+    /// Le hamac, le chevalet de dos, le tableau de face, le miroir, le phare de sable, le petit tentacule, le gâteau.
+    Hamac, Chevalet, Tableau, Miroir, Chateau, PetitTentacule, Gateau,
+    /// La radio : sa voix (invisible, sur l'établi), quand elle s'envole, celle de la mouette, le fil de cuivre, la vis en trop.
+    Poste, PosteVole, Talkie, Fil, Vis,
+    /// L'hiver : la luge, et le rouge-gorge qui habite le toit de la maison.
+    Luge, RougeGorge,
+    /// Les nouveaux ennuis : l'avion de la poste, la girafe livrée par erreur, le drone, le pivert, la montgolfière, l'autre phare, le nid.
+    Avion, GirafeColis, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
+    /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 2 la casserole, 3 la casquette), et ce qu'il convoite.
+    Bernard(u8), Affaires,
+    /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
+    Bouchon, CaisseFusees, TeteTortue, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, ChatGeant, Medaille,
+    /// Les histoires : la gardienne de l'autre phare, le nid au sol (0 l'œuf, 1 avec son bonnet, 2 fêlé, 3 vide), le petit, le chiffon de la mouette.
+    Gardienne, NidAuSol(u8), Poussin, Chiffon,
+    /// Les visites rares : la sirène, le sous-marin, l'île d'en face.
+    Sirene, SousMarin, IleVoisine,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -44,7 +93,9 @@ pub enum Objet {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Icone {
     Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
-    Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone,
+    Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone, Radio,
+    /// « Coupez ! »
+    Clap,
     /// Des gros mots de bande dessinée.
     Juron,
 }
@@ -73,21 +124,109 @@ pub enum Effet {
     Foudre,
     /// Grand nuage de travaux autour du phare.
     Chantier,
-    /// Le phare décolle et ne revient pas.
+    /// Le phare se lève sur ses deux jambes, prend sa valise et s'en va par la mer.
     Depart,
+    /// Toute l'image tremble.
+    Secousse,
+    /// Le cargo percute l'île : tremblement, rochers qui sautent, conteneurs qui volent. Le dernier touche le phare après 1,15 s.
+    Echouage,
+    /// La neige du toit du phare lui tombe dessus.
+    Avalanche,
+    /// Dans la brume, l'ardoise et la mouette ont l'air de quelqu'un.
+    Silhouette,
+    /// Le clou de trop, planté dans le phare. Chaque Fissure lancée ensuite monte plus haut que la précédente.
+    Clou, Fissure,
+    /// Le phare vacille sous le dos du gardien : un peu, puis beaucoup.
+    Vacille,
+    /// La barque est restée attachée au phare : plus elle s'éloigne, plus il penche.
+    Corde,
+    /// L'inspecteur donne un grand coup de tampon, sur le phare ou sur le gardien, selon où il regarde (0,8 s).
+    Tampon,
+    /// Le soleil s'éteint avec la lampe, se balance, tombe sur le phare (3,1 s) et rebondit dans la mer (5,1 s).
+    Extinction,
+    /// L'île neuve pointe son canon, allume la mèche et tire (1,3 s). Le boulet arrive à 2,4 s : sur le phare, puis sur le gardien.
+    Canon,
+    /// La casserole sur sa tête : les grêlons y rebondissent.
+    Casque,
+    /// L'arc-en-ciel, posé au pied du phare.
+    ArcEnCiel,
+    /// L'île gelée brille.
+    Verglas,
+    /// Un éclair au loin, tout de suite.
+    Tonnerre,
+    Etoiles,
+    /// Il est couvert de savon.
+    Mousse,
+    /// Il cuit doucement.
+    CoupDeSoleil,
+    /// Il pleut sous le nuage à moustache, et seulement là.
+    Averse,
+    /// Cinq, quatre, trois, deux, un : une seconde chacun, en lumières dans le ciel. L'année suit, avec Annee.
+    Rebours, Annee,
+    /// Les papillons viennent voir. Puis il éternue, et toutes les fleurs s'en vont.
+    Papillons, Petales,
+    /// Le tas de feuilles explose.
+    Envol,
+    /// Ses lunettes de soleil.
+    Lunettes,
+    /// Le bouquet final, bien trop près du phare.
+    Bouquet,
+    /// Le hamac fait un tour complet.
+    Tonneau,
+    /// Un poisson dans les étoiles (9 s).
+    Constellation,
+    /// La bougie est soufflée.
+    Soufflee,
+    /// La radio saute.
+    PosteSaute,
+    /// L'hiver : une aurore dans le ciel, et son pantalon trop près du feu.
+    Aurore, Roussi,
+    /// La girafe tend le cou. Les insectes arrivent. Tout le paquebot prend la même photo. Les deux phares se provoquent.
+    Cou, Insectes, Flash, Duel,
+    /// La mer se vide pour de bon. Toutes les fusées partent du phare. L'île s'en va à la nage.
+    Bouchon, Fusees, Nage,
+    /// Les dominos tombent (le dernier touche le phare après 1,5 s), et le pin se couche sur la tente (0,75 s).
+    Domino, PinTombe,
+    /// Tout est saisi. L'équipe du film est là. La boule de la grue recule, puis touche le phare (2,9 s). Le chat pousse, trois fois. La médaille est accrochée au clou.
+    Saisie, Tournage, Boulet, Chat, Medaille,
+    /// La sirène est sortie de l'eau. Le sous-marin sort son périscope, puis le reste (4,4 s).
+    Sirene, Periscope,
+    /// Il vient essuyer l'écran, de l'autre côté (14 s).
+    Vitre,
 }
+
+/// Ce que l'île garde quelques histoires, après coup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles }
+
+/// Ce qu'on peut toucher du doigt, en plus du gardien, du phare, de la mouette et de la mer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Touche { Feu, Pin, Tente, Maison, Astre, Ciel }
+impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 0.7 } } }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule }
+pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule,
+    /// Il bascule d'un bloc, à gauche sur le camp ou à droite sur la maison. Il touche le sol après une seconde.
+    TombeG, TombeD,
+    /// Un boulet de canon. Il n'en reste que la lanterne, qui retombe dans le trou.
+    Explose,
+    /// Il était gonflable, il était en carton, il est saisi : il n'y a plus de phare du tout.
+    Degonfle, Carton, Saisi,
+}
+impl Panne {
+    pub fn tombe(self) -> bool { matches!(self, Panne::TombeG | Panne::TombeD) }
+    /// Il est parti d'un seul morceau.
+    pub fn envole(self) -> bool { matches!(self, Panne::Degonfle | Panne::Carton | Panne::Saisi) }
+}
 
 /// Ce qu'il peut porter dans les bras en marchant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Charge { Bois, Seau, Linge, Poisson, Damier }
+pub enum Charge { Bois, Seau, Linge, Poisson, Damier, Lanterne, Bouchon, Fusees, Ampoule }
 
 /// Ce qui recouvre les vitres.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Salete { Fiente, Pizza, Encre, Poisson, Algues }
+pub enum Salete { Fiente, Pizza, Encre, Poisson, Algues, Insectes }
 
 /// La place d'une carte dans la scénette.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -110,10 +249,32 @@ pub enum Role {
 
 /// Le temps qui rend une carte plus probable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Ciel { Orage, Vent, Neige, Brume }
+pub enum Ciel { Orage, Vent, Neige, Brume,
+    /// Assez de neige par terre pour la pelleter.
+    NeigeAuSol,
+    PluieEtVent,
+    /// 30 °C ou plus dehors.
+    Chaud,
+    Pluie, Grele,
+    /// Le ciel dégagé, le jour comme la nuit.
+    Beau,
+    /// Gris, mais sec.
+    Couvert,
+    /// Il vient de pleuvoir, et le soleil revient.
+    Eclaircie,
+    /// 0 °C ou moins dehors.
+    Gel,
+}
+
+/// Les jours de fête, avec leur décor. Pâques et le changement d'heure bougent chaque année : voir temps.rs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Fete { NouvelAn, Chandeleur, SaintValentin, PremierAvril, Paques, Musique, QuatorzeJuillet, Halloween, Noel, ChangementHeure }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Decor { Tente, Feu }
+pub enum Saison { Printemps, Ete, Automne, Hiver }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Decor { Tente, Feu, Maison }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Cote { Gauche, Droite }
@@ -122,6 +283,10 @@ pub enum Cote { Gauche, Droite }
 pub enum Etape {
     /// Le héros marche jusqu'à un lieu (il prend l'escalier du phare s'il le faut).
     Marcher(Lieu),
+    /// Il marche jusqu'à un lieu en poussant la neige : le sol reste dégagé derrière lui.
+    Deneiger(Lieu),
+    /// La neige recouvre ce qu'il a dégagé.
+    Reneiger,
     /// La même chose, au trot.
     Trotter(Lieu),
     /// Prend une pose pendant N secondes. La pose est gardée jusqu'à la suivante.
@@ -166,6 +331,8 @@ pub enum Etape {
     /// L'interrupteur.
     Eteindre,
     Allumer,
+    /// L'horloge s'affole : il est N heures de plus qu'en vrai, et le ciel suit. 24 revient à l'heure juste.
+    Heure(f32),
     /// Le phare suit la main géante.
     Emporter,
     Reposer,
@@ -179,6 +346,14 @@ pub enum Etape {
     Envoler,
     /// Il offre l'écharpe à la mouette. Elle la garde jusqu'au fondu.
     Echarpe,
+    /// Il se rate la moustache. Elle reste de travers jusqu'au fondu.
+    Raser,
+    /// Une pièce de plus à la radio. Ou plus de radio du tout.
+    Piece, Demonter,
+    /// L'île gardera cette trace pendant quelques scénettes.
+    Laisser(Trace),
+    /// La mouette est plus contente de lui, ou moins.
+    Humeur(i8),
     /// Il montre son agacement, d'une façon tirée au sort.
     Raler,
 }
@@ -197,18 +372,39 @@ pub struct Scene {
     /// Vide = à toute heure.
     #[serde(default)]
     pub moments: Vec<Moment>,
-    /// Périodes ((mois, jour), (mois, jour)) incluses. Vide = toute l'année.
+    /// Seulement pendant cette fête. Choisie au menu, elle apporte sa date et son décor.
     #[serde(default)]
-    pub dates: Vec<((u32, u32), (u32, u32))>,
+    pub fete: Option<Fete>,
+    /// Seulement pendant cette saison.
+    #[serde(default)]
+    pub saison: Option<Saison>,
+    /// Les moments où elle revient plus souvent : le café le matin, le lit la nuit.
+    #[serde(default)]
+    pub prefere: Vec<Moment>,
+    /// Seulement quand la radio en est là, de 0 à 4.
+    #[serde(default)]
+    pub radio: Option<u8>,
     /// Some(true) : seulement sous la pluie. Some(false) : seulement au sec.
     #[serde(default)]
     pub pluie: Option<bool>,
     /// Quatre fois plus de chances par ce temps-là. Elle reste possible par les autres.
     #[serde(default)]
     pub aime: Option<Ciel>,
+    /// Seulement par ce temps-là, observé pour de vrai. Choisie au menu, elle l'apporte avec elle.
+    #[serde(default)]
+    pub seulement: Option<Ciel>,
     /// Vrai : elle se tait pendant une vigilance orange ou rouge.
     #[serde(default)]
     pub prudente: bool,
+    /// Un épisode d'une histoire à suivre : (histoire, épisode). Un par jour au plus, et toujours dans l'ordre.
+    #[serde(default)]
+    pub histoire: Option<(u8, u8)>,
+    /// Une visite rare : une fois sur cent.
+    #[serde(default)]
+    pub rare: bool,
+    /// Seulement quand la mouette est contente (1) ou vexée (-1).
+    #[serde(default)]
+    pub humeur: Option<i8>,
     pub role: Role,
     /// Pour une réparation : la panne qu'elle répare.
     #[serde(default)]
@@ -224,11 +420,6 @@ impl Scene {
         }
         chercher(&self.etapes)
     }
-}
-
-/// La période peut enjamber le nouvel an.
-pub fn dans_periode(d: (u32, u32), (a, b): ((u32, u32), (u32, u32))) -> bool {
-    if a <= b { a <= d && d <= b } else { d >= a || d <= b }
 }
 
 pub fn lire(texte: &str) -> Result<Vec<Scene>, String> {

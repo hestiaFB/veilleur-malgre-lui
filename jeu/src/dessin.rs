@@ -1,10 +1,11 @@
 //! Compose l'image, du fond vers l'avant.
+use crate::annee;
 use crate::decor::*;
 use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::{bulles, effets, heros, visiteurs};
+use crate::{bulles, effets, fins, heros, hiver, memoire, rares, vie, visiteurs};
 use macroquad::prelude::*;
 
 /// Grain de papier et textures, créés une fois.
@@ -40,9 +41,16 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     ciel(m, l, v);
     effets::artifice(m);
     nuages(m, l, v);
+    effets::arc_en_ciel(m, v);
+    effets::etoiles(m, v);
+    effets::compte(m);
+    hiver::aurore(m, v);
+    vie::constellation(m);
+    annee::ciel_de_fete(m, l);
     lointain(m, l, v);
     mer(m, l, v);
     if effets::vidange(m) == 0.0 { voilier(m, l, v); }
+    annee::passage(m, l, v);
     let loin = (1.0 - l.nuit) * (1.0 - l.gris * 1.6).max(0.0);
     if loin > 0.05 {
         // Des goélands au loin.
@@ -56,19 +64,14 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     }
     brume(m, l, v);
     for o in visiteurs::DERRIERE { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
-    rocher(m, l);
-    pin(m, l);
-    maison(m, l);
-    phare(m, l);
-    if m.heros.haut { avec(pivot(m), || heros::dessiner(m, l)); }
-    garde_corps(m, l);
-    camp(m, l);
-    halo_feu(m, l);
-    // Au sol, le héros passe devant les objets posés, mais derrière le feu.
-    if !m.heros.haut { heros::dessiner(m, l); }
-    feu(m, l);
-    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) { visiteurs::objet(m, l, *o, a); } }
-    plantes(m, l);
+    memoire::traces_loin(m, l);
+    rares::ile_voisine(m, l, |l| ile(m, l));
+    // L'île et tout ce qu'elle porte. Il arrive qu'elle bouge.
+    avec(fins::ile(m), || ile(m, l));
+    memoire::traces_eau(m, l);
+    rares::touche(m, l);
+    let zap = m.effet(Effet::Zap).is_some();
+    if let Some(a) = m.objets.get(&Objet::Grue) { visiteurs::objet(m, l, Objet::Grue, a); }
     brume_devant(m, l, v);
     eclats(m, l);
     for (x, y, t) in &m.ploufs {
@@ -86,9 +89,13 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
         for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
     }
     faisceau(m, l);
+    // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
+    if zap { effets::penombre(m, v); avec(if m.heros.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
     effets::devant_scene(m, l, v);
     effets::intemperies(m, l, v);
     devant(m, l, v);
+    effets::extinction(m, l, v);
+    rares::vitre(m, l, v);
     // Vignette douce, puis grain de papier.
     let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
     let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
@@ -106,6 +113,56 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     }
     effets::rideau(m, v);
     vider();
+}
+
+/// L'île, du rocher aux fleurs du premier plan.
+fn ile(m: &Monde, l: &Lumiere) {
+    if let Some(a) = m.objets.get(&Objet::TeteTortue) { visiteurs::objet(m, l, Objet::TeteTortue, a); }
+    rocher(m, l);
+    pin(m, l);
+    maison(m, l);
+    phare(m, l);
+    let zap = m.effet(Effet::Zap).is_some();
+    if m.heros.haut && !zap { avec(pivot(m), || heros::dessiner(m, l)); }
+    garde_corps(m, l);
+    vie::etabli(m, l);
+    camp(m, l);
+    verglas(m, l);
+    annee::saison(m, l);
+    annee::stalactites(m, l);
+    annee::decor_de_fete(m, l);
+    annee::guirlande_de_fete(m, l);
+    effets::pied_arc_en_ciel(m);
+    halo_feu(m, l);
+    memoire::traces(m, l);
+    for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
+    // Au sol, le héros passe devant les objets posés, mais derrière le feu.
+    let h = &m.heros;
+    if !h.haut && !zap && !rares::absent(m) {
+        if h.pose == Pose::Adosse && m.effet(Effet::Vacille).is_some() { avec(en(h.x, h.y) * rot(m.penchant()) * en(-h.x, -h.y), || heros::dessiner(m, l)); }
+        // Le phare lui est tombé dessus, mais il y avait une fenêtre.
+        else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
+        else { heros::dessiner(m, l); }
+    }
+    hiver::buee(m, l);
+    feu(m, l);
+    hiver::roussi(m, l);
+    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    memoire::traces_devant(m, l);
+    effets::silhouette(m, l);
+    annee::effets(m, l);
+    plantes(m, l);
+    fins::sur_l_ile(m, l);
+}
+/// Ce qui flotte devant l'île, et ne la suit pas.
+const SUR_L_EAU: [Objet; 2] = [Objet::TeteTortue, Objet::Grue];
+
+/// Il est debout au milieu du phare couché.
+fn traverse(m: &Monde) -> bool { m.phare.panne == Some(Panne::TombeG) && m.phare.depuis > 0.94 && (186.0..288.0).contains(&m.heros.x) && m.heros.y > 200.0 }
+/// Le cadre de la fenêtre, autour de sa taille.
+fn fenetre(l: &Lumiere, x: f32, y: f32) {
+    arrondi(x - 11.0, y - 1.6, 22.0, 3.6, 1.4, l.c(0xfffcec)); rect(x - 9.6, y + 0.9, 19.2, 1.1, l.o(0xe8d8bc));
+    for (dx, dy, a) in [(-12.6, 0.4, 0.5), (12.4, 0.2, -0.4)] { avec(en(x + dx, y + dy) * rot(a), || arrondi(-2.0, -1.2, 4.0, 2.4, 0.4, l.c(0xd08e6c))); }
 }
 
 /// Carte jouée par un clic en (x, y).

@@ -1,5 +1,75 @@
 # Nouveautés
 
+## 1.0.0b3 — De vraies catastrophes, chaque temps, chaque fête et une radio
+
+- **« Droit sur le phare » est refait.** Un gros cargo arrive, percute l'île et monte sur les rochers. Tout tremble, ses conteneurs volent, et le phare penche avant de tomber.
+- **Toutes les chutes du phare font trembler l'image.** Et sept autres catastrophes sont refaites, pour qu'on comprenne tout de suite pourquoi il tombe :
+  - « Le remplaçant » : une île neuve sort de l'eau, au loin, et fait exploser le phare d'un boulet de canon. La mouette déménage ;
+  - « Le phare s'en va » : il se lève sur ses deux jambes, prend sa valise et part par la mer (il ne ressemble plus à « Le phare décolle ») ;
+  - « C'est l'heure » : l'interrupteur éteint aussi le soleil, qui se décroche ;
+  - « Le dernier clou » : la tour se fend jusqu'en haut et lui tombe dessus, à une fenêtre près ;
+  - « L'inspecteur » : il refuse le phare à grands coups de tampon ;
+  - « Le phare, c'est lui » : quand il s'adosse, le phare vacille, penche et écrase la maison ;
+  - « La démission » : il a oublié de détacher la barque du phare.
+- **Dix nouvelles catastrophes** :
+  - « Le bouchon » : il pêche la bonde de la mer, et tout se vide ;
+  - « Le mauvais bouton » : des fusées de feu d'artifice rangées dans le phare ;
+  - « L'île était une tortue » : elle se réveille, et elle a des projets ;
+  - « Les dominos » : une si belle rangée, et une mouette ;
+  - « Le phare gonflable » : un coup de bec, et il s'envole en se dégonflant ;
+  - « L'huissier » : il emporte la maison, la tente et le phare, sur l'épaule ;
+  - « Coupez ! » : depuis tout ce temps, c'était un décor de cinéma ;
+  - « Le dépanneur » : appelé par radio pour une ampoule, il vient avec une grue et une boule de démolition ;
+  - « Le chat » : un chat géant pousse le phare du bout de la patte, en le regardant dans les yeux ;
+  - « Le plus beau phare » : il gagne une médaille, et le clou pour l'accrocher est de trop.
+- **Onze nouvelles contrariétés** : une girafe livrée par erreur, le monde entier qui répond à sa bouteille, un paquebot qui prend la photo avec le flash, un deuxième tentacule pour redresser le phare, un drone qui se trompe de colis, un pivert, une montgolfière qui repart avec le toit, un nuage de papillons de nuit, un autre phare qui fait mieux que lui, un nid dans la lanterne et un bernard-l'ermite qui déménage.
+- **Quand il prend une décharge**, on lui voit les os, ses cheveux se dressent, sa casquette s'envole, et la lampe s'allume toute seule.
+- **Quinze saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
+  - il neige : il déneige son chemin, fait un bonhomme de neige, ou goûte un flocon et reste collé au phare ;
+  - pluie : il prend sa douche dehors, et la pluie s'arrête une fois le savon mis ;
+  - pluie et vent : son parapluie se retourne ;
+  - vent : il étend son linge, et finit en drapeau ;
+  - grêle : une casserole en guise de casque ;
+  - orage : il compte les secondes entre l'éclair et le tonnerre ;
+  - juste après la pluie : il creuse au pied de l'arc-en-ciel ;
+  - 0 °C ou moins : l'île givre, son souffle fume, et il patine ;
+  - 30 °C ou plus : un œuf cuit sur la pierre ;
+  - plein soleil : un coup de soleil, et un crabe amoureux ;
+  - ciel couvert : un nuage lui ressemble beaucoup trop ;
+  - nuit claire : il fait un vœu ;
+  - brouillard : il salue quelqu'un dans la brume.
+- **Le Nouvel An**, le 31 décembre et le 1er janvier : des lampions du pin au phare, l'année accrochée dessus, des chapeaux pointus, un compte à rebours et un feu d'artifice, à minuit aussi.
+- **L'île se décore pour chaque fête**, comme elle le faisait déjà à Noël, et chacune a sa saynète :
+  - Halloween : des citrouilles, des chauves-souris, une lune rousse, un chapeau de sorcière, et un fantôme qui admire le travail ;
+  - la Chandeleur : une pile de crêpes, et une de trop, qui finit sur la lampe ;
+  - la Saint-Valentin : des cœurs, une lampe rose, et une table pour deux ;
+  - le 1er avril : des poissons dans le dos, jusque sur le phare ;
+  - Pâques : des œufs partout, et un crabe qui les range ;
+  - la fête de la musique : un concert, avec la baleine ;
+  - le 14 juillet : des fanions, une lampe bleue, blanche et rouge, et un feu d'artifice qui part trop tôt, ou trop près du toit ;
+  - Noël : un traîneau se coince dans le phare, et un renne reste dormir ;
+  - le changement d'heure : il règle la pendule, et le soleil suit.
+- **Les quatre saisons se voient** : un pin en fleurs au printemps, un parasol en été, un pin roux et des feuilles mortes en automne. L'hiver, l'île se couvre de givre, le phare porte une écharpe et le gardien un bonnet à pompon, un rouge-gorge s'installe sur la maison. Chaque saison a ses saynètes : le rhume des foins, la glace qui tombe, le tas de feuilles, et pour l'hiver la luge, le rouge-gorge, le feu un peu trop près et une aurore.
+- **Au loin, on passe selon la saison**, au hasard : une cane et ses petits, une montgolfière, des lucioles, des oies sauvages, un phoque sur son glaçon.
+- **Il se fabrique une radio**, sur un petit établi, au bout de l'île. Selon les fois, on le trouve au tout début, avec une pièce en trop ou presque au bout : c'est au hasard, comme ses autres moments. Quand elle marche, il appelle au secours. La mouette répond, une pizza arrive, une soucoupe s'intéresse, un paquebot passe sans s'arrêter… et la radio est à refaire.
+- **L'île se souvient.** Ce qu'une catastrophe ou un visiteur a laissé reste là pendant quelques scénettes : l'épave du cargo, la girafe sur son îlot, la fusée dans le pin, les étiquettes de l'huissier, la médaille au cou de la mouette… puis l'île se remet.
+- **Deux histoires à suivre**, un épisode par jour au plus :
+  - la correspondance : la gardienne d'un phare voisin répond à sa lettre, puis vient le voir ;
+  - l'œuf : la mouette pond au milieu de l'île, il couve à sa place, et le petit finit par s'envoler.
+- **La mouette a son humeur.** Embêtée, elle boude sous un petit nuage et salit la lampe. Contente, elle nettoie les vitres ou change l'ampoule elle-même.
+- **Il essuie l'écran.** De temps en temps, il nous remarque, vient tout près, souffle sur la vitre et la nettoie avec sa manche.
+- **Des visites très rares**, chacune environ une fois sur cent : une sirène, un sous-marin, et une île qui ressemble beaucoup à la sienne.
+- **L'île répond au doigt.** Touchez le feu, le pin, la tente, la maison, le soleil ou la lune.
+- **Toute l'année, au loin** : un banc de poissons, un phoque, un avion et un ballon perdu.
+- La montgolfière a une vraie forme de montgolfière, tourne lentement sur elle-même, et sa toile s'éclaire quand le brûleur souffle.
+- **Dix moments de sa vie** : il fait un discours, joue à cache-cache avec un crabe, peint la mouette, se bat avec un hamac, reçoit une lettre dans une bouteille, se rate la moustache, construit un phare de sable qui tient mieux que le vrai, montre une constellation qui s'en va, trempe ses pieds au mauvais endroit et fête son anniversaire.
+- **Ses journées ont un rythme** : le café plutôt le matin, la sieste l'après-midi, le journal le soir, et il dort plus souvent la nuit. Parfois, il se lève sans se réveiller. Une panne, elle, le réveille toujours.
+- Une bulle ne cache plus sa tête quand un visiteur parle à côté de lui.
+- La nouvelle lune n'éclaire presque plus le ciel, comme en vrai.
+- La température vient de la station de Hestia Weather, corrigée quand le soleil la fausse. Sans station, c'est celle de l'heure en cours. Sans Hestia Weather, celle de l'entité météo.
+- Dans la page du Veilleur, chacune se lance d'un appui, et apporte son temps, son heure et sa date avec elle.
+- En vigilance orange ou rouge, aucune ne plaisante avec le danger du moment.
+
 ## 1.0.0b2 — Un complément de Hestia Weather
 
 - **Le Veilleur n'est plus présenté comme une brique.** C'est un complément visuel de Hestia Weather : sur l'Accueil Hestia-FB, il a une ligne sous « Compléments », et plus de carte à côté des vraies briques.

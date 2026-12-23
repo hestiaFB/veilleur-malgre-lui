@@ -58,6 +58,12 @@ class Air(unittest.TestCase):
         self.assertEqual(sky.air("sunny", wind=40)["vent"], .5)
         self.assertEqual(sky.air("sunny", wind=120)["vent"], 1)
 
+    def test_the_heat_is_a_step(self):
+        self.assertEqual([sky.air("sunny", temperature=t)["chaleur"] for t in (None, -5, 29.9, 30, 41)], [0, 0, 0, 1, 1])
+
+    def test_the_frost_is_a_step_too(self):
+        self.assertEqual([sky.air("sunny", temperature=t)["gel"] for t in (None, -5, 0, .1, 41)], [0, 1, 1, 0, 0])
+
 
 class Sky(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -89,6 +95,25 @@ class Sky(unittest.IsolatedAsyncioTestCase):
                              for m, v in ((-70, 70), (-10, 40), (50, 70))])
         self.assertEqual(sky.read(self.hass, {})["air"]["vent"], .5)
 
+    async def test_the_heat_from_the_station_the_trusted_value_or_the_hour(self):
+        weather = self.weather(station={"sensors": {"temperature": "sensor.dehors"}})
+        hot = lambda: sky.read(self.hass, {})["air"]["chaleur"]  # noqa: E731
+        self.assertEqual(hot(), 0)
+        self.hass.states.async_set("sensor.dehors", "90", {"unit_of_measurement": "°F"})
+        self.assertEqual(hot(), 1)
+        # The thermometer is in the sun: Hestia Weather takes the excess off.
+        weather.station_trust = lambda entry_id: {"temperature": {"now": "corrected", "value": 27.5}}
+        self.assertEqual(hot(), 0)
+        weather.station_trust = lambda entry_id: {"temperature": {"now": "station"}}
+        self.assertEqual(hot(), 1)
+        self.hass.states.async_set("sensor.dehors", "14", {"unit_of_measurement": "°F"})
+        weather.station_trust = lambda entry_id: None
+        self.assertEqual((hot(), sky.read(self.hass, {})["air"]["gel"]), (0, 1))
+        self.hass.states.async_set("sensor.dehors", "unavailable")
+        self.assertEqual(hot(), 0)
+        weather.said["hourly"] = [{"time": (dt_util.utcnow() - timedelta(minutes=5)).isoformat(), "temperature": 33}]
+        self.assertEqual(hot(), 1)
+
     async def test_a_storm_near_and_an_orange_vigilance(self):
         self.weather(lightning={"near": True})
         entity = er.async_get(self.hass).async_get_or_create("sensor", "hestia_weather", "a_vigilance").entity_id
@@ -110,7 +135,9 @@ class Sky(unittest.IsolatedAsyncioTestCase):
         self.hass.states.async_set("weather.a", "sunny")
         self.assertEqual(sky.read(self.hass, {})["source"]["condition"], "sunny")
         found = sky.read(self.hass, {"weather_entity": "weather.b"})["air"]
-        self.assertEqual((found["pluie"], found["vent"]), (.8, .5))
+        self.assertEqual((found["pluie"], found["vent"], found["chaleur"]), (.8, .5, 0))
+        self.hass.states.async_set("weather.a", "sunny", {"temperature": 95, "temperature_unit": "°F"})
+        self.assertEqual(sky.read(self.hass, {})["air"]["chaleur"], 1)
 
     async def test_an_older_hestia_weather_is_left_alone(self):
         self.hass.data[sky.API_KEY] = SimpleNamespace(version=1, places=lambda: [{"entry_id": "a", "title": "Maison"}])

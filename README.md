@@ -74,7 +74,9 @@ L'histoire se met en pause quand la carte n'est pas à l'écran.
 2. **De petites pannes** : une ampoule qui claque, un canard géant qui s'appuie. Il s'énerve, il répare, il reprend.
 3. **Une seule grosse catastrophe**, à la fin. Celle-là, il ne la répare pas.
 
-En vigilance orange ou rouge, le vent et la foudre ne servent plus de gag.
+Certaines scénettes attendent leur temps, celui qu'il fait chez vous : la neige, la pluie, l'orage, le gel, un arc-en-ciel après l'averse… D'autres attendent leur jour : de la Chandeleur au Nouvel An, l'île se décore pour chaque fête. Et elle change avec les saisons. Entre deux ennuis, il se fabrique aussi une radio, pour appeler à l'aide. Ça ne marche jamais comme prévu.
+
+En vigilance orange ou rouge, aucune ne plaisante avec le danger du moment.
 
 ## Développer
 
