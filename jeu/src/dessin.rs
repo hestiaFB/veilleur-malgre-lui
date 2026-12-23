@@ -148,7 +148,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     feu(m, l);
     hiver::roussi(m, l);
     for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) { visiteurs::objet(m, l, *o, a); } }
-    memoire::traces_devant(m, l);
+    crate::huissier::etiquettes(m, l);
     effets::silhouette(m, l);
     annee::effets(m, l);
     plantes(m, l);

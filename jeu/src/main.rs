@@ -9,6 +9,7 @@ mod ennuis;
 mod fins;
 mod heros;
 mod hiver;
+mod huissier;
 mod lumiere;
 mod memoire;
 mod monde;

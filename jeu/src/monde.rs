@@ -59,6 +59,7 @@ fn lieu(l: Lieu) -> (f32, bool) {
             Lieu::Quai => (125.0, false),
             Lieu::Etabli => (crate::vie::ETABLI_X + 17.0, false),
             Lieu::Tente => (TENTE_X, false),
+            Lieu::Toile => (TENTE_X + 16.0, false),
             Lieu::Feu => (FEU_X + 15.0, false),
             Lieu::Milieu => (244.0, false),
             Lieu::Ardoise => (254.0, false),
@@ -192,6 +193,8 @@ pub struct Monde {
     pub effets: Vec<(Effet, f32, f32)>,
     /// Les traces visibles dans cette scénette, et où en est le nid (0 : pas de nid). Rien ne change sous nos yeux.
     pub traces: Vec<Trace>, pub couvee: u8,
+    /// Les étiquettes de l'huissier encore collées, celle qu'il arrache dans cette scénette, et si la mouette en porte une.
+    pub etiquettes: u8, pub arrache: u8, pub affublee: bool,
     /// Ce qu'on vient de toucher du doigt : quoi, depuis quand, et où.
     pub touche: Option<(Touche, f32, f32, f32)>,
     pub sauvegarde: Sauvegarde,
@@ -220,7 +223,7 @@ impl Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
             objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
-            traces: vec![], couvee: 0, touche: None,
+            traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -364,7 +367,7 @@ impl Monde {
 
     /// Pioche sans remise : une carte ne revient que lorsque toutes celles possibles sont sorties.
     fn piocher(&mut self, garder: impl Fn(&Scene) -> bool) -> Option<usize> {
-        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && s.histoire.is_none() && garder(s) && self.possible(s) }).collect();
+        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && s.histoire.is_none() && s.etiquettes.is_none() && garder(s) && self.possible(s) }).collect();
         if tous.is_empty() { return None; }
         let mut choix: Vec<usize> = tous.iter().copied().filter(|&i| !self.sauvegarde.vus.contains(&self.scenes[i].nom)).collect();
         if choix.is_empty() {
@@ -447,7 +450,7 @@ impl Monde {
             None => {
                 let premier = if self.sauvegarde.sketchs == 0 { self.scenes.iter().position(|s| s.nom == "l_arrivee") } else { None };
                 let arrivee = premier.is_some();
-                let debut = premier.or_else(|| self.episode()).or_else(|| if self.rng.n(33) == 0 { self.piocher(|s| s.rare) } else { None }).or_else(|| self.occupation());
+                let debut = premier.or_else(|| self.etiquette()).or_else(|| self.episode()).or_else(|| if self.rng.n(33) == 0 { self.piocher(|s| s.rare) } else { None }).or_else(|| self.occupation());
                 self.sauvegarde.sketchs += 1;
                 self.enregistrer();
                 let mut v: Vec<Morceau> = debut.map(Scene).into_iter().collect();
@@ -557,6 +560,7 @@ impl Monde {
     fn autour(&mut self, i: usize) {
         self.lever_de_rideau(Some(i));
         if let Some(h) = self.scenes[i].humeur { self.sauvegarde.humeur = 4 * h; }
+        if let Some(n) = self.scenes[i].etiquettes { self.etiquettes = n; }
         if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
         if let Some(c) = self.scenes[i].seulement {
             let a = Air::pour(c);
@@ -640,10 +644,14 @@ impl Monde {
         for t in &mut s.traces { t.1 = t.1.saturating_sub(1); }
         s.traces.retain(|t| t.1 > 0);
         self.traces = s.traces.iter().map(|t| t.0).collect();
+        self.etiquettes = s.traces.iter().find(|t| t.0 == Trace::Etiquettes).map_or(0, |t| t.1.min(4));
+        (self.arrache, self.affublee) = (0, false);
         self.couvee = if s.histoire.0 == 1 { s.histoire.1 } else { 0 };
         if self.rng.n(6) == 0 { self.sauvegarde.humeur -= self.sauvegarde.humeur.signum(); }
         self.touche = None;
     }
+    /// Une étiquette à arracher, tant qu'il en reste.
+    fn etiquette(&self) -> Option<usize> { if self.etiquettes == 0 { None } else { self.scenes.iter().position(|s| s.etiquettes == Some(self.etiquettes) && self.possible(s)) } }
     /// L'épisode du jour, s'il y en a un qui attend.
     fn episode(&mut self) -> Option<usize> {
         // Une date lointaine vient d'une horloge mal réglée : on ne l'attend pas.
@@ -732,6 +740,8 @@ impl Monde {
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
+        // La dernière étiquette s'allonge : il recule.
+        if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         // Il vient vers nous à grands pas.
         if self.effet(Effet::Vitre).is_some() { self.heros.chemin += VITESSE * dt; }
         for a in self.objets.values_mut() {
@@ -822,6 +832,7 @@ impl Monde {
             Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
             Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
             Etape::Raser => self.rase = true,
+            Etape::Coller => self.affublee = true,
             Etape::Laisser(t) => { let v = &mut self.sauvegarde.traces; v.retain(|x| x.0 != t); v.push((t, 5)); if v.len() > 3 { v.remove(0); } self.enregistrer(); }
             Etape::Humeur(n) => { self.vexer(-n); }
             Etape::Piece | Etape::Demonter => { self.radio = if e == Etape::Piece { (self.radio + 1).min(4) } else { 0 }; }
@@ -850,7 +861,7 @@ impl Monde {
                 return vers(&mut h.x, &mut h.y, x, y, v * dt) || c > 60.0;
             }
             Etape::Plouf(x, y) => if debut { self.ploufs.push((x, y, 0.0)); },
-            Etape::Effet(f, s) => { if f == Effet::Tonnerre { self.eclair = (0.0, self.rng.n(400) as i32 * 20); self.prochain_eclair = self.prochain_eclair.max(9.0); } self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
+            Etape::Effet(f, s) => { if f == Effet::Arrache { (self.arrache, self.etiquettes) = (self.etiquettes, self.etiquettes.saturating_sub(1)); } if f == Effet::Tonnerre { self.eclair = (0.0, self.rng.n(400) as i32 * 20); self.prochain_eclair = self.prochain_eclair.max(9.0); } self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
             Etape::Casser(p) => self.casser(p),
             Etape::Salir(k) => { self.phare.salete = k; self.casser(Panne::Vitres); }
             Etape::Reparer(n) => self.reparer(n),
@@ -948,6 +959,32 @@ mod tests {
         assert!(ordre * 2 < suite.len(), "elle avance encore dans l'ordre : {suite:?}");
         m.forcer("la_radio_repond").unwrap();
         assert_eq!(m.radio, 4);
+    }
+
+    /// Après l'huissier, il arrache une étiquette par scénette, dans l'ordre, dès le lever du rideau. Puis il n'en reste plus.
+    #[test]
+    fn les_etiquettes() {
+        for graine in 1..12 {
+            let mut m = monde(14.0, Meteo::Clair, graine);
+            m.sauvegarde.traces = vec![(Trace::Etiquettes, 5)];
+            for n in (0..=4).rev() {
+                m.lever_de_rideau(None);
+                assert_eq!(m.etiquettes, n);
+                let suite = |m: &Monde| m.programme.iter().filter(|p| matches!(p, Morceau::Scene(i) if m.scenes[*i].etiquettes.is_some())).count();
+                assert_eq!(suite(&m), (n > 0) as usize);
+                if n == 0 { break; }
+                while m.arrache == 0 { m.avancer(0.05); assert!(m.t < 20.0); }
+                assert_eq!((m.arrache, m.etiquettes), (n, n - 1));
+                // Rien ne le coupe avant qu'elle soit venue.
+                while m.effet(Effet::Arrache).is_some_and(|q| q < 4.0) { m.avancer(0.05); assert!(m.phare.panne.is_none()); }
+                assert_eq!(crate::huissier::au_front(&m), n == 1);
+                while m.rideau == Rideau::Ouvert && m.scene().is_some_and(|s| s.etiquettes.is_some()) { m.avancer(0.05); }
+                assert_eq!(m.affublee, n == 3);
+            }
+        }
+        // Ailleurs, elles ne sortent jamais.
+        let mut m = monde(14.0, Meteo::Clair, 7);
+        for _ in 0..200 { let i = m.piocher(|_| true).unwrap(); assert!(m.scenes[i].etiquettes.is_none()); }
     }
 
     /// Les histoires avancent d'un épisode par jour, dans l'ordre. Les traces s'usent, et la mouette boude ou aide selon son humeur.

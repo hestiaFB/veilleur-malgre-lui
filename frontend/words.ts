@@ -188,6 +188,10 @@ export const EN:Record<string,string>={
  "Le cadeau de la mouette":"The seagull's gift",
  "Il ronfle":"He snores",
  "Le crabe dans la tente":"The crab in the tent",
+ "L'étiquette de la tente":"The label on the tent",
+ "L'étiquette de la maison":"The label on the house",
+ "L'étiquette du pin":"The label on the pine",
+ "La dernière étiquette":"The last label",
 };
 export const DE:Record<string,string>={
  "ciel dégagé":"klarer Himmel",
@@ -378,4 +382,8 @@ export const DE:Record<string,string>={
  "Le cadeau de la mouette":"Das Geschenk der Möwe",
  "Il ronfle":"Er schnarcht",
  "Le crabe dans la tente":"Die Krabbe im Zelt",
+ "L'étiquette de la tente":"Der Aufkleber am Zelt",
+ "L'étiquette de la maison":"Der Aufkleber am Haus",
+ "L'étiquette du pin":"Der Aufkleber an der Kiefer",
+ "La dernière étiquette":"Der letzte Aufkleber",
 };

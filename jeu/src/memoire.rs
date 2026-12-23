@@ -73,12 +73,6 @@ pub fn traces(m: &Monde, l: &Lumiere) {
     }
     couvee(m, l);
 }
-/// Les étiquettes oubliées par l'huissier, par-dessus le reste.
-pub fn traces_devant(m: &Monde, l: &Lumiere) {
-    if !a(m, Trace::Etiquettes) { return; }
-    for (x, y, r) in [(334.0, 189.0, 0.1), (271.0, 184.0, -0.14), (142.0, 184.0, 0.08), (163.0, 183.0, -0.06)] { if x == 163.0 && m.enleves.contains(&Decor::Tente) || x == 271.0 && m.phare.panne == Some(Panne::TombeG) || x == 334.0 && m.enleves.contains(&Decor::Maison) { continue; } crate::fins::etiquette(l, x, y, r + (m.t * 2.0 + x).sin() * 0.03 * (1.0 + m.air.vent * 3.0), 1.0); }
-}
-
 // ---------------------------------------------------------------- L'œuf, et ce qui en sort.
 /// Le nid au sol. 0 : l'œuf ; 1 : l'œuf et son bonnet ; 2 : fêlé, il bouge ; 3 : vide.
 fn nid_au_sol(m: &Monde, l: &Lumiere, x: f32, y: f32, n: u8) {

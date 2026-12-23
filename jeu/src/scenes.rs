@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 pub enum Moment { Matin, Jour, Soir, Nuit }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Lieu { Quai, Etabli, Tente, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
+pub enum Lieu { Quai, Etabli, Tente, Toile, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Pose {
@@ -14,6 +14,8 @@ pub enum Pose {
     Cuisine, Pompes, Halteres, Corde, Yoga, Lit, Tricote, Arrose, Balaye, Harmonica, Peigne,
     /// Son travail de tous les jours : le registre, la manivelle, regarder la mer.
     Ecrit, Manivelle, Morose, Hache, Etend,
+    /// Il décolle une étiquette.
+    Decolle,
     /// Accroupi, les mains vers le sol : il caresse, il puise, il arrange le feu.
     Accroupi,
     /// Les réparations.
@@ -195,6 +197,8 @@ pub enum Effet {
     Vitre,
     /// Pendant qu'il dort, la mouette lui picote le nez, puis lui tire la moustache (5,2 s). Ou bien elle se soulage sur lui (2,2 s).
     Picote, Cadeau,
+    /// Il arrache une étiquette de l'huissier (1,9 s), ou la dernière, qui est élastique (3,6 s).
+    Arrache,
 }
 
 /// Ce que l'île garde quelques histoires, après coup.
@@ -354,6 +358,8 @@ pub enum Etape {
     Piece, Demonter,
     /// L'île gardera cette trace pendant quelques scénettes.
     Laisser(Trace),
+    /// L'étiquette qu'il tenait est maintenant sur la mouette. Elle la garde jusqu'au fondu.
+    Coller,
     /// La mouette est plus contente de lui, ou moins.
     Humeur(i8),
     /// Il montre son agacement, d'une façon tirée au sort.
@@ -407,6 +413,9 @@ pub struct Scene {
     /// Seulement quand la mouette est contente (1) ou vexée (-1).
     #[serde(default)]
     pub humeur: Option<i8>,
+    /// Seulement quand il reste tant d'étiquettes de l'huissier. Elle ouvre alors la scénette.
+    #[serde(default)]
+    pub etiquettes: Option<u8>,
     pub role: Role,
     /// Pour une réparation : la panne qu'elle répare.
     #[serde(default)]
