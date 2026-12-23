@@ -660,7 +660,7 @@ impl Monde {
         }
         if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
         // Si elle est sur le toit quand il s'en va, elle part avec lui.
-        if let Some((dx, dy, ..)) = self.promenade() { if let Some(g) = self.objets.get_mut(&Objet::Goeland) { if g.y < 110.0 { (g.x, g.y) = (PHARE_X + dx, 52.0 + dy); (g.tx, g.ty) = (g.x, g.y); g.gauche = true; } } }
+        if let Some((dx, dy, ..)) = self.promenade() { if let Some(g) = self.objets.get_mut(&Objet::Goeland) { if g.y < 110.0 || dx < -150.0 { (g.x, g.y) = (PHARE_X + dx, 52.0 + dy); (g.tx, g.ty) = (g.x, g.y); g.gauche = true; } } }
         if let Some((o, dx, dy)) = self.heros.suit {
             if let Some(a) = self.objets.get(&o) { self.heros.x = a.x + dx; self.heros.y = a.y + dy; }
         }
