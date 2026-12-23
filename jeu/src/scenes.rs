@@ -5,13 +5,15 @@ use serde::{Deserialize, Serialize};
 pub enum Moment { Matin, Jour, Soir, Nuit }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Lieu { Quai, Etabli, Tente, Toile, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie }
+pub enum Lieu { Quai, Etabli, Tente, Toile, Feu, Milieu, Ardoise, Pied, Porte, Cable, Maison, Pointe, Galerie,
+    /// Là où il a laissé son seau.
+    Seau }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Pose {
     Debout, Marche, Trot, Assis, Peche, Dort, Coucou, Rame, Lance, Boit, Nage, Longuevue, Parapluie, Cache,
     /// Sa petite vie.
-    Cuisine, Pompes, Halteres, Corde, Yoga, Lit, Tricote, Arrose, Balaye, Harmonica, Peigne,
+    Cuisine, Pompes, Halteres, Corde, Yoga, Lit, Tricote, Balaye, Harmonica, Peigne,
     /// Son travail de tous les jours : le registre, la manivelle, regarder la mer.
     Ecrit, Manivelle, Morose, Hache, Etend,
     /// Il décolle une étiquette.
@@ -51,6 +53,8 @@ pub enum Pose {
     Ciseaux, Pointe, BainPieds, Souffle, Danse, Somnambule,
     /// À l'établi : il soude, puis il appelle au micro.
     Soude, Appelle,
+    /// Le seau : il le lance dans la mer au bout d'une corde, il le vide, il le dispute à quelqu'un.
+    Puise, Verse, Tiraille,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -67,7 +71,7 @@ pub enum Objet {
     ParapluieVole, Oeuf, Pierre, Bonhomme,
     /// Un grêlon gros comme lui, une pièce d'or, un tas de terre à côté de son trou, un nuage qui a une moustache.
     Grelon, Piece, Tas, NuageLui,
-    /// Pâques : un œuf caché (le numéro choisit son dessin), et le seau où le crabe les range tous.
+    /// Pâques : un œuf caché (le numéro choisit son dessin), et le petit seau de plage où le crabe les range tous.
     OeufPaques(u8), Seau,
     /// La Saint-Valentin, Noël, l'automne, l'été, le changement d'heure.
     TableDeux, Traineau, Renne, Feuilles, Chaise, Boule, Pendule,
@@ -79,8 +83,8 @@ pub enum Objet {
     Luge, RougeGorge,
     /// Les nouveaux ennuis : l'avion de la poste, la girafe livrée par erreur, le drone, le pivert, la montgolfière, l'autre phare, le nid.
     Avion, GirafeColis, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
-    /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 2 la casserole, 3 la casquette), et ce qu'il convoite.
-    Bernard(u8), Affaires,
+    /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 3 la casquette).
+    Bernard(u8),
     /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
     Bouchon, CaisseFusees, TeteTortue, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, ChatGeant, Medaille,
     /// Les histoires : la gardienne de l'autre phare, le nid au sol (0 l'œuf, 1 avec son bonnet, 2 fêlé, 3 vide), le petit, le chiffon de la mouette.
@@ -150,6 +154,10 @@ pub enum Effet {
     Canon,
     /// La casserole sur sa tête : les grêlons y rebondissent.
     Casque,
+    /// Son seau sur la tête, à la place du chapeau.
+    SeauEnTete,
+    /// La lavande arrosée refleurit, puis quelque chose tombe dessus. Cela reste jusqu'au fondu.
+    Fleurit, Aplatit,
     /// L'arc-en-ciel, posé au pied du phare.
     ArcEnCiel,
     /// L'île gelée brille.
@@ -321,6 +329,9 @@ pub enum Etape {
     /// Le héros suit un objet, avec un décalage (dx, dy), jusqu'à Lacher, Placer ou Glisser.
     Suivre(Objet, f32, f32),
     Lacher,
+    /// Il rapporte son seau à sa place, s'il n'y est pas. Quelqu'un le renverse.
+    RangerSeau,
+    RenverserSeau,
     Enlever(Decor),
     Remettre(Decor),
     /// Joue une seule des suites proposées, tirée au sort.

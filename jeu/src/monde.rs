@@ -69,6 +69,7 @@ fn lieu(l: Lieu) -> (f32, bool) {
             Lieu::Cable => (PHARE_X + 11.0, false),
             Lieu::Pointe => (347.0, false),
             Lieu::Galerie => (PHARE_X - 12.0, true),
+            Lieu::Seau => (crate::seau::CHEZ_LUI, false),
     }
 }
 
@@ -164,6 +165,9 @@ pub struct Monde {
     coupee: Option<(usize, Vec<Etape>)>,
     /// Ce qu'il porte dans les bras.
     pub charge: Option<Charge>,
+    pub seau: crate::seau::Seau,
+    /// Depuis quand la lavande est arrosée, et écrasée.
+    pub fleurie: Option<f32>, pub aplatie: Option<f32>,
     /// La mouette est sur sa tête.
     perchee: bool,
     /// La mouette porte l'écharpe qu'il lui a tricotée.
@@ -222,7 +226,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
@@ -341,6 +345,7 @@ impl Monde {
         self.bulle = None;
         // L'horloge se remet à l'heure juste.
         self.temps.heure = (self.temps.heure - self.decalage.0).rem_euclid(24.0); self.decalage = (0.0, 0.0);
+        if self.charge == Some(Charge::Seau) { self.poser_le_seau(); }
         (self.charge, self.perchee) = (None, false);
         self.effets.clear();
         self.enleves.clear();
@@ -419,6 +424,7 @@ impl Monde {
         (self.radio, self.bricole, self.rase) = (self.rng.n(5) as u8, false, false);
         self.objets.clear();
         self.ranger();
+        (self.seau, self.fleurie, self.aplatie) = (crate::seau::Seau::neuf(), None, None);
         self.ploufs.clear();
         self.phare = Phare::neuf();
         self.casses.clear();
@@ -471,7 +477,7 @@ impl Monde {
             match e.first() {
                 Some(Etape::Placer(x, y, p)) => (self.heros.x, self.heros.y, self.heros.pose) = (*x, *y, *p),
                 Some(Etape::Marcher(l)) => {
-                    let (x, haut) = lieu(*l);
+                    let (x, haut) = self.ou(*l);
                     (self.heros.x, self.heros.haut) = (x, haut);
                     self.heros.y = if haut { GALERIE_Y } else { sol(x) };
                     for e in e { match e { Etape::Regarder(c) => self.heros.gauche = *c == Cote::Gauche, Etape::Pose(p, _) => { self.heros.pose = *p; break; } _ => {} } }
@@ -740,6 +746,7 @@ impl Monde {
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
+        self.suivre_le_seau(dt);
         // La dernière étiquette s'allonge : il recule.
         if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         // Il vient vers nous à grands pas.
@@ -861,12 +868,16 @@ impl Monde {
                 return vers(&mut h.x, &mut h.y, x, y, v * dt) || c > 60.0;
             }
             Etape::Plouf(x, y) => if debut { self.ploufs.push((x, y, 0.0)); },
+            Etape::Effet(Effet::Fleurit, _) => self.fleurie = Some(0.0),
+            Etape::Effet(Effet::Aplatit, _) => self.aplatie = Some(0.0),
             Etape::Effet(f, s) => { if f == Effet::Arrache { (self.arrache, self.etiquettes) = (self.etiquettes, self.etiquettes.saturating_sub(1)); } if f == Effet::Tonnerre { self.eclair = (0.0, self.rng.n(400) as i32 * 20); self.prochain_eclair = self.prochain_eclair.max(9.0); } self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
             Etape::Casser(p) => self.casser(p),
             Etape::Salir(k) => { self.phare.salete = k; self.casser(Panne::Vitres); }
             Etape::Reparer(n) => self.reparer(n),
-            Etape::Porter(c) => self.charge = Some(c),
-            Etape::Poser => self.charge = None,
+            Etape::Porter(c) => { self.charge = Some(c); if c == Charge::Seau { self.seau.renverse = None; self.effets.retain(|e| e.0 != Effet::SeauEnTete); } }
+            Etape::Poser => if self.charge.take() == Some(Charge::Seau) { self.poser_le_seau(); },
+            Etape::RangerSeau => { let v = self.a_ranger(); let i = self.etape + 1; self.etapes.splice(i..i, v); }
+            Etape::RenverserSeau => self.seau.renverse = Some(0.0),
             Etape::Percher => self.perchee = true,
             Etape::Envoler => { self.perchee = false; if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.tx, g.ty) = PERCHOIR; g.v = 90.0; } }
             Etape::Echarpe => self.echarpe = true,
@@ -879,8 +890,9 @@ impl Monde {
         true
     }
 
+    fn ou(&self, l: Lieu) -> (f32, bool) { if l == Lieu::Seau { (self.seau.x - crate::seau::BRAS_TENDU, false) } else { lieu(l) } }
     fn marcher(&mut self, l: Lieu, dt: f32, fuite: bool) -> bool {
-        let (lx, haut) = lieu(l);
+        let (lx, haut) = self.ou(l);
         // Énervé, il marche plus vite.
         let vif = if self.phare.panne.is_some() { 1.3 + 0.4 * self.enerve() } else { 1.0 };
         let h = &mut self.heros;
@@ -985,6 +997,31 @@ mod tests {
         // Ailleurs, elles ne sortent jamais.
         let mut m = monde(14.0, Meteo::Clair, 7);
         for _ in 0..200 { let i = m.piocher(|_| true).unwrap(); assert!(m.scenes[i].etiquettes.is_none()); }
+    }
+
+    /// Un seul seau : il est toujours quelque part, il le retrouve où il l'a laissé, et il est à sa place au lever du rideau.
+    #[test]
+    fn le_seau() {
+        for nom in ["arroser", "pecher", "l_oeuf_sur_la_pierre", "le_chateau_de_sable", "le_bernard_l_ermite"] {
+            for graine in 1..6 {
+                let mut m = monde(14.0, Meteo::Clair, graine);
+                let i = m.scenes.iter().position(|s| s.nom == nom).unwrap();
+                m.lever_de_rideau(None);
+                assert_eq!((m.seau.x, m.seau.plein), (crate::seau::CHEZ_LUI, false));
+                // Il l'avait laissé au bord de l'eau : il va le chercher là-bas.
+                m.seau.x = 135.0; m.rideau = Rideau::Ouvert; m.commencer(i); m.reste = 99.0;
+                let (mut pris, mut plein) = (false, false);
+                while m.courante == Some(i) {
+                    let avant = m.charge;
+                    m.avancer(0.05);
+                    if avant.is_none() && m.charge == Some(Charge::Seau) && !pris { pris = true; assert!((m.heros.x - 125.0).abs() < 2.0, "{nom} : {}", m.heros.x); }
+                    plein |= m.seau.plein; assert!(m.t < 90.0, "{nom}");
+                }
+                assert!(pris && m.charge.is_none(), "{nom}");
+                assert_eq!(plein, ["arroser", "l_oeuf_sur_la_pierre"].contains(&nom), "{nom}");
+                if ["arroser", "l_oeuf_sur_la_pierre", "le_bernard_l_ermite"].contains(&nom) { assert_eq!(m.seau.x, crate::seau::CHEZ_LUI, "{nom}"); }
+            }
+        }
     }
 
     /// Les histoires avancent d'un épisode par jour, dans l'ordre. Les traces s'usent, et la mouette boude ou aide selon son humeur.

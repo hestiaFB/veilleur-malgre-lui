@@ -169,9 +169,11 @@ fn nid(m: &Monde, l: &Lumiere, a: &Acteur) {
     for i in 0..26 { let x = a.x - 7.5 + hasard(i) * 15.0; let y = a.y - 3.4 - hasard(i + 40) * 3.6; let r = (hasard(i + 80) - 0.5) * 1.1; avec(en(x, y) * rot(r), || ligne(-3.6, 0.0, 3.6, 0.0, 0.6, l.c([0xb8885c, 0x9c6c48, 0xd8b078][i as usize % 3]))); }
 }
 
-/// Le bernard-l'ermite, et la maison du moment : rien, le seau, la casserole, la coiffure du gardien.
+/// Le bernard-l'ermite, et la maison du moment : rien, le seau, la coiffure du gardien.
 fn bernard(m: &Monde, l: &Lumiere, a: &Acteur, n: u8) {
-    bernard_en(m, l, a.x, a.y, a.gauche, !a.arrive(), n);
+    // Il tient bon, et le gardien aussi.
+    let lutte = n == 1 && m.heros.pose == Pose::Tiraille;
+    bernard_en(m, l, a.x - if lutte { (m.t * 7.0).sin() * 1.6 } else { 0.0 }, a.y, a.gauche && !lutte, lutte || !a.arrive(), n);
 }
 pub fn bernard_en(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: bool, n: u8) {
     let t = m.t; let f = if gauche { -1.0 } else { 1.0 }; let v = if marche { (t * 15.0).sin() } else { 0.0 };
@@ -180,8 +182,7 @@ pub fn bernard_en(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: 
         if n == 0 { ruban(&[(vec2(0.0, -3.0), 4.6), (vec2(-3.6, -3.4), 4.0), (vec2(-6.4, -5.0), 3.0), (vec2(-7.0, -7.6), 2.0), (vec2(-5.4, -8.6), 1.0)], l.c(0xf8c4b4)); }
         let tangue = rot(v * 0.05 - 0.12);
         match n {
-            1 => avec(en(-2.0, 0.0) * tangue, || seau(l)),
-            2 => avec(en(-2.0, -5.0) * tangue * ech(1.0, -1.0), || crate::visiteurs::casserole(l)),
+            1 => avec(en(-2.0, 0.0) * tangue * ech(1.0 / 1.2, 1.0 / 1.2), || crate::seau::retourne(l)),
             3 => avec(en(-2.0, -1.0) * tangue, || crate::heros::coiffe_du_jour(m, l)),
             _ => {}
         }
@@ -190,19 +191,11 @@ pub fn bernard_en(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: 
         avec(en(6.6, -2.6) * rot((t * 2.4).sin() * 0.2), || trace("M-1 0.600C0.500 -2.600 3.600 -2.800 4.600 -1.600L2.400 -0.900L4.600 0.600C3 1.800 0 1.800 -1 0.600Z", l.c(0xf0805c)));
     });
 }
-/// Un seau retourné.
-fn seau(l: &Lumiere) { trace("M-5.600 0L-4.200 -10.400L4.200 -10.400L5.600 0Z", l.c(0x6cb0c8)); trace("M1.800 0L1.400 -10.400L4.200 -10.400L5.600 0Z", l.o(0x5494ac)); arrondi(-6.2, -1.6, 12.4, 1.8, 0.8, l.c(0x90ccdc)); courbe(vec2(-4.8, -2.0), vec2(-9.0, -6.0), vec2(-4.4, -8.6), 0.5, 0.5, l.o(0x59606e)); }
 
 pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     match o {
         Objet::Avion => avion(m, l, a), Objet::GirafeColis => girafe(m, l, a), Objet::Drone => drone(m, l, a), Objet::Pivert => pivert(m, l, a), Objet::Montgolfiere => montgolfiere(m, l, a),
         Objet::PhareLoin => phare_loin(m, l, a), Objet::Nid => nid(m, l, a), Objet::Bernard(n) => bernard(m, l, a, n),
-        // Ses affaires, posées devant le feu. Celle que le crabe porte n'y est plus.
-        Objet::Affaires => {
-            let porte = |n| m.objets.contains_key(&Objet::Bernard(n));
-            if !porte(1) { avec(en(a.x, sol(a.x) + 1.4), || seau(l)); }
-            if !porte(2) && m.effet(Effet::Casque).is_none() { avec(en(a.x - 30.0, sol(a.x - 30.0) - 4.6), || crate::visiteurs::casserole(l)); }
-        }
         _ => {}
     }
 }

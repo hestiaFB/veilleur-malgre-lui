@@ -51,9 +51,10 @@
   (nom: "le_bois", titre: "Couper du bois", role: Travail, poids: 2, pluie: false, etapes: [
     Marcher(Quai), Regarder(Droite), Montrer(Buche, 141, 205), Pose(Hache, 5.2), Pose(Soupire, 1.4), Pose(Hache, 3.1), Cacher(Buche), Porter(Bois), Pose(Debout, 0.4), Marcher(Feu), Regarder(Gauche), Poser, Pose(Accroupi, 1.8), Pose(Morose, 2.4),
   ]),
-  // L'eau est à un bout de l'île, la lavande à l'autre.
+  // L'eau est à un bout de l'île, la lavande à l'autre. Et dans l'eau, il y a du monde.
   (nom: "arroser", titre: "Arroser la lavande", role: Travail, pluie: false, etapes: [
-    Marcher(Quai), Regarder(Gauche), Pose(Accroupi, 1.6), Plouf(108, 223), Porter(Seau), Pose(Debout, 0.5), Marcher(Pointe), Regarder(Gauche), Poser, Pose(Arrose, 5), Pose(Morose, 1.8), Pose(Soupire, 1.2),
+    Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Pose(Debout, 0.3), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.4), Marcher(Maison), Regarder(Gauche), Pose(Debout, 0.5), Effet(Fleurit, 1), Pose(Verse, 2.7),
+    Montrer(Poisson, 325, 187), Aller(Poisson, 326, 204, 90), Rejoindre(Poisson), Effet(Aplatit, 1), Pose(Surprise, 0.7), Pose(Doute, 1), Aller(Goeland, 326, 192, 150), Rejoindre(Goeland), Accrocher(Poisson, Goeland), Attendre(0.3), Aller(Goeland, 271, 167, 90), Rejoindre(Goeland), Cacher(Poisson), Parler(Goeland, Coeur, 1.3), Pose(Soupire, 1.2), RangerSeau, Pose(Blase, 1.2),
   ]),
   // Elle relit ses comptes par-dessus son épaule.
   (nom: "les_comptes", titre: "Compter les pannes", role: Travail, etapes: [
@@ -77,10 +78,10 @@
   (nom: "le_cadeau_de_la_mouette", titre: "Le cadeau de la mouette", role: Vie, poids: 2, prefere: [Nuit], etapes: [
     Marcher(Tente), Pose(Dort, 1.8), Penser(Zzz, 2.6), Aller(Goeland, 163, 178, 60), Rejoindre(Goeland), Pose(Dort, 1.4), Effet(Cadeau, 10.2), Pose(Dort, 3), Parler(Goeland, Note, 1.2), Pose(Dort, 1), Aller(Goeland, 271, 167, 130), Pose(Surprise, 0.8), Penser(Juron, 1), Pose(Poing, 1.1), Trotter(Quai), Regarder(Gauche), Plouf(102, 226), Pose(Trempe, 1.6), Marcher(Tente), Pose(Dort, 1.2),
   ]),
-  // Du poisson, une botte, ou du poisson pour la mouette.
-  (nom: "pecher", titre: "Pêcher", role: Vie, poids: 3, pluie: false, etapes: [Marcher(Quai), Regarder(Gauche), Pose(Peche, 6), Hasard([
+  // Du poisson, une botte, ou du poisson pour la mouette, qui se sert dans le seau.
+  (nom: "pecher", titre: "Pêcher", role: Vie, poids: 3, pluie: false, etapes: [Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Quai), Regarder(Droite), Poser, Regarder(Gauche), Pose(Peche, 6), Hasard([
     [Plouf(103, 224), Montrer(Poisson, 104, 220), Aller(Poisson, 120, 190, 70), Rejoindre(Poisson), Cacher(Poisson), Porter(Poisson), Pose(Mouais, 1), Marcher(Feu), Regarder(Gauche), Poser, Pose(Cuisine, 5), Pose(Mouais, 1)],
-    [Plouf(103, 224), Montrer(Poisson, 104, 220), Aller(Poisson, 120, 190, 70), Rejoindre(Poisson), Cacher(Poisson), Porter(Poisson), Pose(Mouais, 1), Marcher(Feu), Regarder(Droite), Pose(Debout, 0.4), Aller(Goeland, 218, 176, 130), Rejoindre(Goeland), Poser, Montrer(Poisson, 218, 188), Accrocher(Poisson, Goeland), Aller(Goeland, 271, 167, 80), Pose(Surprise, 0.5), Pose(Debout, 0.6), Rejoindre(Goeland), Humeur(1), Cacher(Poisson), Parler(Goeland, Coeur, 1.4), Pose(Poing, 1.2), Pose(Soupire, 1.4)],
+    [Plouf(103, 224), Montrer(Poisson, 104, 220), Aller(Poisson, 120, 176, 90), Rejoindre(Poisson), Aller(Poisson, 135, 198, 90), Rejoindre(Poisson), Pose(Mouais, 1.2), Pose(Peche, 1.6), Aller(Goeland, 135, 184, 120), Rejoindre(Goeland), Accrocher(Poisson, Goeland), Attendre(0.2), Aller(Goeland, 271, 167, 90), Pose(Peche, 1.4), Regarder(Droite), Pose(Accroupi, 0.9), Pose(Surprise, 0.6), Rejoindre(Goeland), Humeur(1), Cacher(Poisson), Parler(Goeland, Coeur, 1.4), Pose(Poing, 1.2), Pose(Soupire, 1.4)],
     [Plouf(103, 224), Laisser(Botte), Montrer(Botte, 104, 218), Aller(Botte, 118, 188, 60), Rejoindre(Botte), Pose(Doute, 1.8), Pose(Lance, 0.2), Aller(Botte, 30, 226, 150), Pose(Lance, 0.2), Rejoindre(Botte), Plouf(30, 226), Cacher(Botte), Pose(Soupire, 1.3), Pose(Peche, 4)],
   ])]),
   // Une crêpe pour lui, une pour elle.
@@ -157,7 +158,7 @@
   ]),
   // Le crabe aussi avait faim.
   (nom: "l_oeuf_sur_la_pierre", titre: "Trop chaud", role: Vie, poids: 3, seulement: Chaud, pluie: false, prudente: true, moments: [Jour, Soir], etapes: [
-    Marcher(Quai), Regarder(Gauche), Pose(Accroupi, 1.1), Plouf(108, 223), Porter(Seau), Pose(Debout, 0.3), Marcher(Milieu), Regarder(Gauche), Poser, Pose(Evente, 3.4), Pose(Accroupi, 0.8), Montrer(Pierre, 217, 204), Montrer(Oeuf, 217, 204), Pose(Evente, 4.4), Montrer(Crabe, 116, 212), Aller(Crabe, 217, 204, 60), Rejoindre(Crabe), Attendre(0.4), Accrocher(Oeuf, Crabe), Aller(Crabe, 108, 222, 74), Pose(Surprise, 0.6), Pose(Poing, 1.1), Pose(Evente, 0.2), Rejoindre(Crabe), Plouf(106, 226), Cacher(Oeuf), Cacher(Crabe), Pose(Evente, 3), Pose(Soupire, 1.3),
+    Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.3), Marcher(Milieu), Regarder(Gauche), Poser, Pose(Evente, 2.4), Pose(Accroupi, 0.8), Montrer(Pierre, 217, 204), Montrer(Oeuf, 217, 204), Pose(Evente, 4.4), Montrer(Crabe, 116, 212), Aller(Crabe, 217, 204, 60), Rejoindre(Crabe), Attendre(0.4), Accrocher(Oeuf, Crabe), Aller(Crabe, 108, 222, 74), Pose(Surprise, 0.6), Pose(Poing, 1.1), Pose(Evente, 0.2), Rejoindre(Crabe), Plouf(106, 226), Cacher(Oeuf), Cacher(Crabe), Pose(Evente, 2), Pose(Soupire, 1.3), RangerSeau,
   ]),
   // Un homme bien élevé salue. L'autre aurait pu répondre.
   (nom: "perdu_dans_la_brume", titre: "Perdu dans la brume", role: Travail, poids: 3, seulement: Brume, etapes: [
@@ -327,7 +328,7 @@
   ]),
   // Lui, il tient debout.
   (nom: "le_chateau_de_sable", titre: "Le phare de sable", role: Vie, poids: 2, pluie: false, moments: [Jour, Matin, Soir], etapes: [
-    Marcher(Maison), Regarder(Droite), Montrer(Chateau, 357, 206), Pose(Accroupi, 6), Pose(Mouais, 1.6), Regarder(Gauche), Effet(PhareClignote, 1.6), Pose(TeteEnLair, 1.8), Regarder(Droite), Pose(Doute, 1.6), Regarder(Gauche), Pose(Blase, 1.2), Regarder(Droite), Parler(Goeland, Note, 1.2), Pose(Croise, 1.8), Pose(Mouais, 1),
+    Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Maison), Regarder(Gauche), Poser, Regarder(Droite), Montrer(Chateau, 357, 206), Pose(Accroupi, 6), Pose(Mouais, 1.6), Regarder(Gauche), Effet(PhareClignote, 1.6), Pose(TeteEnLair, 1.8), Regarder(Droite), Pose(Doute, 1.6), Regarder(Gauche), Pose(Blase, 1.2), Regarder(Droite), Parler(Goeland, Note, 1.2), Pose(Croise, 1.8), Pose(Mouais, 1),
   ]),
   // Celle-là n'est sur aucune carte.
   (nom: "la_constellation", titre: "Montrer les étoiles", role: Vie, poids: 3, seulement: Some(Beau), pluie: false, moments: [Nuit], etapes: [
@@ -389,11 +390,12 @@
     Marcher(Milieu), Regarder(Droite), Pose(Morose, 1.4), Aller(Goeland, 246, 160, 70), Rejoindre(Goeland), Montrer(Casquette, 246, 172), Accrocher(Casquette, Goeland), Aller(Goeland, 304, 84, 90), Pose(Surprise, 0.6), Pose(Poing, 0.8), Rejoindre(Goeland), Cacher(Casquette), Montrer(Nid, 304, 92), Pose(Doute, 0.8),
     Marcher(Galerie), Regarder(Droite), Pose(Debout, 0.4), Parler(Goeland, Colere, 1.2), Pose(Surprise, 0.6), Pose(Croise, 1), Parler(Goeland, Zzz, 1.6), Humeur(-2), Pose(Pousse, 3), Pose(Soupire, 1), Pose(Pousse, 2.4), Parler(Goeland, Coeur, 1.3), Aller(Goeland, 271, 167, 80), Pose(Doute, 1), Cacher(Nid), Pose(Mouais, 1.4), Marcher(Porte),
   ]),
-  // Une maison, c'est bien. Une plus belle, c'est mieux.
+  // Un seau, c'est bien. Un chapeau, c'est mieux.
   (nom: "le_bernard_l_ermite", titre: "Le bernard-l'ermite", role: Vie, poids: 2, pluie: false, etapes: [
-    Marcher(Feu), Regarder(Droite), Montrer(Affaires, 262, 204), Pose(Dort, 0.1), Placer(211, 204, Assis), Montrer(Bernard(0), 372, 222), Aller(Bernard(0), 266, 204, 44), Pose(Assis, 1.2), Rejoindre(Bernard(0)), Attendre(0.5), Cacher(Bernard(0)), Montrer(Bernard(1), 262, 204), Attendre(0.7), Aller(Bernard(1), 236, 204, 26), Penser(Question, 1.2), Rejoindre(Bernard(1)), Attendre(0.4),
-    Cacher(Bernard(1)), Montrer(Bernard(2), 232, 204), Pose(Assis, 0.8), Penser(Points, 1.2), Pose(Assis, 0.6), Montrer(Casquette, 214, 170), Aller(Casquette, 224, 202, 60), Pose(Eternue, 0.8), Rejoindre(Casquette), Laisser(Bernard), Cacher(Bernard(2)), Cacher(Casquette), Montrer(Bernard(3), 224, 204), Pose(Surprise, 0.8), Aller(Bernard(3), 356, 208, 62), Pose(Poing, 1), Trotter(Ardoise), Aller(Bernard(3), 384, 232, 60), Rejoindre(Bernard(3)), Plouf(384, 230), Cacher(Bernard(3)), Montrer(Casquette, 400, -60), Pose(Croise, 1.2), Marcher(Milieu), Cacher(Casquette),
-    Effet(Casque, 6), Pose(Mouais, 1.6), Parler(Goeland, Note, 1.2), Pose(Blase, 1),
+    RangerSeau, Marcher(Feu), Regarder(Droite), Placer(211, 204, Assis), Montrer(Bernard(0), 372, 222), Aller(Bernard(0), 276, 204, 46), Pose(Assis, 1.2), Rejoindre(Bernard(0)), Attendre(0.5), RenverserSeau, Attendre(0.6), Cacher(Bernard(0)), Montrer(Bernard(1), 266, 204), Attendre(0.7), Aller(Bernard(1), 240, 204, 24), Penser(Question, 1.2), Rejoindre(Bernard(1)),
+    Placer(224, 204, Surprise), Regarder(Droite), Pose(Surprise, 0.6), Pose(Tiraille, 2.9),
+    Cacher(Bernard(1)), Montrer(Bernard(0), 246, 204), Porter(Seau), Montrer(Casquette, 226, 166), Aller(Casquette, 244, 201, 62), Glisser(212, 204, 70, Surprise), Rejoindre(Casquette), Laisser(Bernard), Cacher(Bernard(0)), Cacher(Casquette), Montrer(Bernard(3), 244, 204), Pose(Mouais, 0.9), Parler(Bernard(3), Coeur, 1.4), Pose(Surprise, 0.6),
+    Aller(Bernard(3), 356, 208, 62), Penser(Exclamation, 0.7), Attendre(0.6), Rejoindre(Bernard(3)), Aller(Bernard(3), 384, 232, 60), Rejoindre(Bernard(3)), Plouf(384, 230), Cacher(Bernard(3)), Montrer(Casquette, 400, -60), Pose(Doute, 1), Penser(Idee, 0.9), Poser, Effet(SeauEnTete, 60), Pose(Mouais, 1.8), Parler(Goeland, Note, 1.3), Pose(Blase, 1.4), Marcher(Ardoise), Regarder(Droite), Pose(Soupire, 1), Porter(Seau), Pose(Accroupi, 0.4), Poser, Pose(Soupire, 1),
   ]),
 
   // ---------------------------------------------------------------- Des histoires à suivre : un épisode par jour, dans l'ordre.

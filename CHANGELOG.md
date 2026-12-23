@@ -1,10 +1,14 @@
 # Nouveautés
 
-## 1.0.0b6 — La météo au-dessus de la scène
+## 1.0.0b6 — La météo au-dessus de la scène, et un vrai seau
 
 - **Une option de plus dans les réglages de la carte : « Météo au-dessus de la scène ».** Le lieu et la date, l'heure, le bulletin du jour et le temps du moment s'écrivent en haut de l'image, comme sur la carte complète de Hestia Weather. L'option est éteinte au départ.
 - **L'affichage suit la taille de l'image**, en plein écran aussi. Dans une petite carte, seuls le lieu, l'heure et le temps du moment restent : le bulletin revient en plein écran.
 - **Avec Hestia Weather 4.6 ou plus récent**, la mini et la maxi du jour et l'arrivée d'une saison s'ajoutent. Avec une simple entité météo, il n'y a pas de bulletin.
+- **Un seau est posé sur l'île, au pied du tableau.** C'est le même dans toutes les scènes : il va le chercher, s'en sert, puis le range. Il ne sort plus de nulle part.
+- **« Le bernard-l'ermite » est refait** : il s'installe dans le seau, le gardien tire dessus pour le reprendre et en perd son chapeau. Le bernard-l'ermite préfère le chapeau, et part avec.
+- **« Arroser la lavande » se comprend enfin** : il puise l'eau dans la mer avec une corde, arrose la lavande, elle fleurit, et un poisson tombe du seau en plein dessus.
+- **Le seau sert aussi à la pêche** (la mouette y vole le poisson dans son dos), **au phare de sable** et, par grosse chaleur, **au bain de pieds**.
 
 ## 1.0.0b5 — Le ménage après l'huissier
 
