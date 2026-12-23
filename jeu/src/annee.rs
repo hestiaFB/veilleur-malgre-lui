@@ -201,12 +201,13 @@ pub fn saison(m: &Monde, l: &Lumiere) {
     }
 }
 fn fleur(l: &Lumiere, x: f32, y: f32, i: i32) { for a in 0..5 { let u = Vec2::from_angle(a as f32 * 1.257 + i as f32) * 0.95; rond(x + u.x, y + u.y, 0.72, l.c([0xffffff, 0xf49ab0, 0xf07c68, 0xffe07a][i as usize % 4])); } rond(x, y, 0.6, l.c(if i % 4 == 3 { 0xd88a3c } else { 0xffd45c })); }
-/// Il gèle : des stalactites au bord de la tente et de la galerie.
+/// Il gèle : des stalactites au bord de la tente et de la galerie. Bien plus longues quand la pluie gèle, et jusque sous l'ardoise.
 pub fn stalactites(m: &Monde, l: &Lumiere) {
     if m.air.gel < 0.05 { return; }
-    let c = alpha(l.c(0xdcf2fc), 0.9 * m.air.gel);
-    if !m.enleves.contains(&Decor::Tente) { for i in 0..13 { let k = (i as f32 + 0.5) / 13.0; let y = sol(TENTE_X) + 1.0 - 28.0 + k * 7.0 + (k * 3.14).sin() * 3.4 + 5.6; courbe(vec2(138.0 + k * 52.0, y), vec2(138.0 + k * 52.0, y + 2.0), vec2(138.0 + k * 52.0, y + 3.0 + hasard(i) * 3.6), 1.4, 0.2, c); } }
-    if debout(m) { for i in 0..9 { let x = PHARE_X - 13.0 + i as f32 * 3.25; courbe(vec2(x, GALERIE_Y + 2.0), vec2(x, GALERIE_Y + 3.6), vec2(x, GALERIE_Y + 4.6 + hasard(i + 40) * 4.0), 1.3, 0.2, c); } }
+    let c = alpha(l.c(0xdcf2fc), 0.9 * m.air.gel); let g = m.air.verglas; let long = 1.0 + 1.5 * g;
+    if g > 0.02 { for i in 0..9 { let d = -12.0 + i as f32 * 3.0; let (x, y) = (271.0 + d, sol(271.0) - 25.4 - 6.0 * (1.0 - d.abs() / 13.0)); courbe(vec2(x, y), vec2(x, y + 1.6), vec2(x, y + (2.4 + hasard(i + 70) * 4.6) * g), 1.2, 0.2, alpha(c, g)); } }
+    if !m.enleves.contains(&Decor::Tente) { for i in 0..13 { let k = (i as f32 + 0.5) / 13.0; let y = sol(TENTE_X) + 1.0 - 28.0 + k * 7.0 + (k * 3.14).sin() * 3.4 + 5.6; courbe(vec2(138.0 + k * 52.0, y), vec2(138.0 + k * 52.0, y + 2.0), vec2(138.0 + k * 52.0, y + (3.0 + hasard(i) * 3.6) * long), 1.4, 0.2, c); } }
+    if debout(m) { for i in 0..9 { let x = PHARE_X - 13.0 + i as f32 * 3.25; courbe(vec2(x, GALERIE_Y + 2.0), vec2(x, GALERIE_Y + 3.6), vec2(x, GALERIE_Y + 2.0 + (2.6 + hasard(i + 40) * 4.0) * long), 1.3, 0.2, c); } }
 }
 fn tas_de_feuilles(l: &Lumiere, x: f32, y: f32, r: f32) {
     avec(en(x, y) * ech(r, r), || { trace("M-15 0C-12 -4 -8 -10 -1 -11.600C7 -10.600 11 -4 15 0Z", l.o(0xb0643c)); for i in 0..44 { let k = hasard(i * 3) * 2.0 - 1.0; let h = (1.0 - k * k).max(0.0) * 11.4; feuille(l, k * 13.5, -hasard(i * 3 + 1) * h - 0.6, hasard(i) * 6.0, i); } });

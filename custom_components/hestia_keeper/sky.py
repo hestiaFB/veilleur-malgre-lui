@@ -30,28 +30,41 @@ CONDITIONS = {
     "snowy": {"nuages": .9, "neige": 1}, "snowy-rainy": {"nuages": 1, "neige": .5, "pluie": .5},
     "windy": {"nuages": .2, "vent": .8}, "windy-variant": {"nuages": .75, "vent": .8},
 }
+# Hestia Weather's nuance of the condition (`detail`, from its 4.7.0): what it changes on the island. An older one says none,
+# and an unknown one changes nothing. « A risk of storms » is no storm: dark clouds, never a bolt.
+NUANCES = {
+    "few": {"nuages": .2}, "veil": {"nuages": .12, "voile": 1}, "overcast": {"nuages": 1},
+    "mist": {"brume": .55}, "patches": {"nuages": .3, "brume": .22, "bancs": 1}, "dense": {"brume": 1.5}, "freezing-fog": {"brume": .85, "gel": 1},
+    "drizzle": {"nuages": .9, "pluie": .3, "bruine": 1}, "showers-light": {"nuages": .6, "pluie": .4}, "showers": {"nuages": .75, "pluie": .9},
+    "sleet-showers": {"nuages": .75}, "freezing-rain": {"neige": 0, "pluie": .6, "verglas": 1, "gel": 1},
+    "flurries": {"nuages": .8, "neige": .15}, "snow-showers": {"nuages": .7, "neige": .8}, "heavy-snow": {"nuages": 1, "neige": 2},
+    "storm-risk": {"nuages": .85, "orage": 0}, "storm-hail": {"grele": .9}, "storm-showers": {"nuages": .85},
+}
 # The clouds measured only refine these: under rain or snow the sky stays covered.
 DRY = ("sunny", "clear-night", "partlycloudy", "cloudy")
-CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0, "chaleur": 0, "gel": 0}
+CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0, "chaleur": 0, "gel": 0,
+        "voile": 0, "bancs": 0, "bruine": 0, "verglas": 0}
 # From here on, in °C, he suffers; from there down, the island freezes. Steps, not scales: the card hears nothing of
 # each tenth of a degree.
 HOT = 30
 FREEZING = 0
 
 
-def air(condition, *, cover=None, wind=None, gust=None, rain=None, temperature=None, storm=False, alert=False) -> dict:
+def air(condition, *, detail=None, cover=None, wind=None, gust=None, rain=None, temperature=None, storm=False, alert=False) -> dict:
     """The island's air. `cover` in %, `wind` and `gust` in km/h, `rain` in mm/h, `temperature` in °C; None when unknown."""
-    a = {**CALM, **CONDITIONS.get(condition, {})}
-    if condition in DRY and cover is not None:
+    nuance = NUANCES.get(detail, {})
+    a = {**CALM, **CONDITIONS.get(condition, {}), **nuance}
+    # A thin veil counts as clouds for the weather service: it must not hide the sky it only blurs.
+    if condition in DRY and cover is not None and detail != "veil":
         a["nuages"] = cover / 100
     # A breeze already ruffles the sea; from 70 km/h it blows a gale.
     a["vent"] = max(a["vent"], min(1, max(0, (max(wind or 0, (gust or 0) * .7) - 10) / 60)))
-    if a["pluie"] and rain:
+    if a["pluie"] and rain and not a["bruine"]:
         a["pluie"] = max(a["pluie"], min(1.8, .4 + rain / 6))
     if storm:
         a["orage"], a["nuages"] = 1, max(a["nuages"], .9)
     a["chaleur"] = int(temperature is not None and temperature >= HOT)
-    a["gel"] = int(temperature is not None and temperature <= FREEZING)
+    a["gel"] = int(bool(nuance.get("gel")) or temperature is not None and temperature <= FREEZING)
     # Orange or red vigilance: no joke about the danger.
     a["prudence"] = int(alert)
     return {k: round(v, 2) for k, v in a.items()}
@@ -131,7 +144,7 @@ def _from_hestia(hass, link, entry_id):
         rate *= 25.4
     vigilance = _said(hass, entry_id, "vigilance")
     return sky.get("condition"), air(
-        sky.get("condition"), cover=sky.get("cloud_coverage"), wind=wind, gust=gust, rain=rate, temperature=temperature,
+        sky.get("condition"), detail=sky.get("detail") or "", cover=sky.get("cloud_coverage"), wind=wind, gust=gust, rain=rate, temperature=temperature,
         storm=bool((link.lightning(entry_id) or {}).get("near")),
         alert=vigilance is not None and vigilance.state in ("orange", "rouge")), temperature
 

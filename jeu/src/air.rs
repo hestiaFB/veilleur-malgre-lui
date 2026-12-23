@@ -2,15 +2,23 @@
 use crate::scenes::Ciel;
 use crate::temps::Meteo;
 
-/// Chaque valeur va de 0 (rien) à 1 (beaucoup). La pluie va jusqu'à 2 : un vrai déluge.
+/// Chaque valeur va de 0 (rien) à 1 (beaucoup). La pluie et la neige vont jusqu'à 2 : un vrai déluge. La brume va jusqu'à 1,5 : on n'y voit plus rien.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Air { pub nuages: f32, pub pluie: f32, pub neige: f32, pub grele: f32, pub brume: f32, pub vent: f32, pub orage: f32,
     /// 1 dès 30 °C. Il ne change pas le ciel, seulement ce que fait le gardien.
     pub chaleur: f32,
     /// 1 dès 0 °C : le givre sur l'île, et son souffle qui fume.
-    pub gel: f32 }
+    pub gel: f32,
+    /// Un voile d'altitude sur tout le ciel, et son anneau autour du soleil ou de la lune.
+    pub voile: f32,
+    /// La brume ne couvre pas tout : elle passe par gros bancs, avec des trous.
+    pub bancs: f32,
+    /// La pluie est toute fine : des gouttelettes qui flottent plus qu'elles ne tombent.
+    pub bruine: f32,
+    /// La pluie gèle en touchant l'île : tout brille, et tout glisse.
+    pub verglas: f32 }
 
-pub const TEMPETE: Air = Air { nuages: 1.2, pluie: 2.0, neige: 0.0, grele: 0.0, brume: 0.0, vent: 1.0, orage: 0.0, chaleur: 0.0, gel: 0.0 };
+pub const TEMPETE: Air = Air { nuages: 1.2, pluie: 2.0, neige: 0.0, grele: 0.0, brume: 0.0, vent: 1.0, orage: 0.0, chaleur: 0.0, gel: 0.0, voile: 0.0, bancs: 0.0, bruine: 0.0, verglas: 0.0 };
 
 impl Air {
     /// Sans vraie météo : les trois temps tirés au sort.
@@ -41,7 +49,7 @@ impl Air {
     /// Rejoint `but` en `duree` secondes au plus.
     pub fn vers(&mut self, but: &Air, dt: f32, duree: f32) {
         let k = dt / duree;
-        for (a, b) in [(&mut self.nuages, but.nuages), (&mut self.pluie, but.pluie), (&mut self.neige, but.neige), (&mut self.grele, but.grele), (&mut self.brume, but.brume), (&mut self.vent, but.vent), (&mut self.orage, but.orage), (&mut self.chaleur, but.chaleur), (&mut self.gel, but.gel)] {
+        for (a, b) in [(&mut self.nuages, but.nuages), (&mut self.pluie, but.pluie), (&mut self.neige, but.neige), (&mut self.grele, but.grele), (&mut self.brume, but.brume), (&mut self.vent, but.vent), (&mut self.orage, but.orage), (&mut self.chaleur, but.chaleur), (&mut self.gel, but.gel), (&mut self.voile, but.voile), (&mut self.bancs, but.bancs), (&mut self.bruine, but.bruine), (&mut self.verglas, but.verglas)] {
             *a += (b - *a).clamp(-k, k);
         }
     }
@@ -50,13 +58,14 @@ impl Air {
     /// Grisaille du ciel, de 0 à 1.
     pub fn gris(&self) -> f32 {
         let pluie = if self.pluie < 1.0 { 0.86 * self.pluie.max(0.0).sqrt() } else { 0.86 + 0.14 * (self.pluie - 1.0) };
-        [pluie, 0.78 * (self.neige * 2.0).min(1.0), 0.9 * self.grele, 0.7 * self.brume, 0.95 * self.orage, (self.nuages - 0.7).clamp(0.0, 0.3) * 1.7]
+        [pluie, 0.76 * self.bruine, 0.76 * self.verglas, 0.78 * (self.neige * 4.5).min(1.0), 0.9 * self.grele, 0.7 * self.brume.min(1.0), 0.95 * self.orage, (self.nuages - 0.7).clamp(0.0, 0.3) * 1.7]
             .into_iter().fold(0.0, f32::max).min(1.0)
     }
     /// Ce qu'on voit encore du soleil ou de la lune, de 0 à 1.
     pub fn astre(&self) -> f32 {
         let voile = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
-        voile((0.88 - self.gris()) / 0.4) * (1.0 - 0.9 * voile((self.nuages - 0.7) / 0.25))
+        // Dans le brouillard dense, on ne sait même plus où il est.
+        (1.0 - voile((self.brume - 1.0) / 0.4)) * voile((0.88 - self.gris()) / 0.4) * (1.0 - 0.9 * voile((self.nuages - 0.7) / 0.25))
     }
     /// Ce que le gardien en comprend, pour choisir ses occupations.
     pub fn meteo(&self) -> Meteo {
@@ -91,13 +100,17 @@ impl Ambiance {
             match cle {
                 "nuages" => a.air.nuages = u,
                 "pluie" => a.air.pluie = v.clamp(0.0, 2.0),
-                "neige" => a.air.neige = u,
+                "neige" => a.air.neige = v.clamp(0.0, 2.0),
                 "grele" => a.air.grele = u,
-                "brume" => a.air.brume = u,
+                "brume" => a.air.brume = v.clamp(0.0, 1.5),
                 "vent" => a.air.vent = u,
                 "orage" => a.air.orage = u,
                 "chaleur" => a.air.chaleur = u,
                 "gel" => a.air.gel = u,
+                "voile" => a.air.voile = u,
+                "bancs" => a.air.bancs = u,
+                "bruine" => a.air.bruine = u,
+                "verglas" => a.air.verglas = u,
                 "prudence" => a.prudence = v > 0.0,
                 "latitude" => lat = Some(v.clamp(-90.0, 90.0)),
                 "longitude" => lon = Some(v.clamp(-180.0, 180.0)),

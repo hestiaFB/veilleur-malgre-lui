@@ -66,6 +66,26 @@ class Air(unittest.TestCase):
         self.assertEqual([sky.air("sunny", temperature=t)["gel"] for t in (None, -5, 0, .1, 41)], [0, 1, 1, 0, 0])
 
 
+    def test_the_nuances(self):
+        self.assertEqual(sky.air("rainy", detail="drizzle", rain=.3), {**sky.air("rainy"), "nuages": .9, "pluie": .3, "bruine": 1})
+        # A veil hides nothing, even when the weather service counts it as clouds.
+        self.assertEqual((sky.air("partlycloudy", detail="veil", cover=95)["nuages"], sky.air("partlycloudy", detail="veil")["voile"]), (.12, 1))
+        ice = sky.air("snowy-rainy", detail="freezing-rain", temperature=1)
+        self.assertEqual((ice["neige"], ice["verglas"], ice["gel"]), (0, 1, 1))
+        self.assertEqual(sky.air("snowy", detail="something new"), sky.air("snowy"))
+        self.assertEqual(sky.air("snowy", detail=""), sky.air("snowy"))
+
+    def test_a_risk_of_storms_is_no_storm(self):
+        self.assertEqual(sky.air("lightning")["orage"], 1)
+        self.assertEqual(sky.air("lightning", detail="storm-risk")["orage"], 0)
+        self.assertEqual(sky.air("lightning", detail="storm-risk", storm=True)["orage"], 1)
+
+    def test_the_game_reads_every_value(self):
+        game = (Path(__file__).resolve().parents[1] / "jeu" / "src" / "air.rs").read_text(encoding="utf-8")
+        said = {*sky.CALM, *(k for values in (*sky.CONDITIONS.values(), *sky.NUANCES.values()) for k in values)}
+        self.assertEqual([k for k in said if f'"{k}" =>' not in game], [])
+
+
 class Sky(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -89,6 +109,13 @@ class Sky(unittest.IsolatedAsyncioTestCase):
         view = sky.read(self.hass, {})
         self.assertEqual(view["source"], {"kind": "hestia", "name": "Maison", "condition": "sunny"})
         self.assertEqual((view["air"]["pluie"], view["air"]["vent"]), (0, .5))
+
+    async def test_the_nuance_hestia_weather_says(self):
+        weather = self.weather(sky_now={"condition": "fog", "cloud_coverage": None, "detail": "patches"})
+        self.assertEqual(sky.read(self.hass, {})["air"]["bancs"], 1)
+        # An older Hestia Weather says none.
+        weather.said["sky_now"].pop("detail")
+        self.assertEqual((sky.read(self.hass, {})["air"]["bancs"], sky.read(self.hass, {})["air"]["brume"]), (0, 1))
 
     async def test_without_an_anemometer_the_wind_of_the_hour(self):
         now = dt_util.utcnow()

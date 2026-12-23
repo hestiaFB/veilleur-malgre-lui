@@ -49,7 +49,7 @@ Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, n
 
 | Vous avez | Le Veilleur lit |
 |---|---|
-| [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) (4.2 ou plus récent) | le temps observé chez vous, votre pluviomètre, votre anémomètre, les éclairs proches et la vigilance |
+| [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) (4.2 ou plus récent) | le temps observé chez vous, votre pluviomètre, votre anémomètre, les éclairs proches et la vigilance. Depuis sa version 4.7, aussi les nuances : bruine, verglas, quelques flocons ou forte neige, brume, bancs de brouillard, ciel voilé |
 | une autre météo | une entité météo de Home Assistant, au choix sur la page du Veilleur |
 | rien | un ciel calme |
 

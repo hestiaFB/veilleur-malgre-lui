@@ -356,9 +356,21 @@ pub fn intemperies(m: &Monde, l: &Lumiere, v: &Vue) {
     let (w, h, t) = (v.x1 - v.x0, v.y1 - v.y0, m.t);
     let tempete = m.effet(Effet::Tempete);
     let vent = 0.16 + 0.39 * m.air.vent;
+    // La bruine : des centaines de gouttelettes, si légères que le moindre souffle les emporte.
+    let fine = if m.gouttes() > 0.0 { m.air.bruine } else { 0.0 };
+    if fine > 0.0 {
+        let c = mix(l.ciel[4], l.nuage[0], 0.4);
+        rect(v.x0, 90.0, w, HORIZON - 90.0, P::V(90.0, alpha(c, 0.0), HORIZON, alpha(c, 0.4 * fine))); rect(v.x0, HORIZON, w, 60.0, P::V(HORIZON, alpha(c, 0.4 * fine), HORIZON + 60.0, alpha(c, 0.0)));
+        for i in 0..(330.0 * fine) as i32 {
+            let p = hasard(i + 700); let vit = 26.0 + p * 30.0;
+            let y = v.y0 + (hasard(i * 2 + 9) * h + t * vit).rem_euclid(h + 6.0) - 3.0;
+            let x = v.x0 + (hasard(i * 3 + 4) * w + (t * 0.8 + i as f32).sin() * 3.0 - (m.souffle * 1.4 + t * 0.1) * vit).rem_euclid(w);
+            ligne(x, y, x - 0.7 - 1.2 * vent, y + 1.5 + p * 1.4, 0.28 + p * 0.22, alpha(mix(l.ciel[4], WHITE, 0.65), 0.4 + p * 0.35));
+        }
+    }
     if m.gouttes() > 0.0 {
-        let fort = m.gouttes().min(1.0);
-        for i in 0..(150.0 * m.gouttes()) as i32 {
+        let fort = m.gouttes().min(1.0) * (1.0 - 0.8 * fine);
+        for i in 0..(150.0 * m.gouttes() * (1.0 - fine)) as i32 {
             let pres = hasard(i + 500);
             let vit = 170.0 + pres * 170.0;
             let y = v.y0 + (hasard(i * 2 + 1) * h + t * vit).rem_euclid(h + 12.0) - 6.0;
@@ -403,8 +415,11 @@ pub fn intemperies(m: &Monde, l: &Lumiere, v: &Vue) {
     }
     if m.flocons() > 0.0 {
         let pousse = m.souffle - 0.16 * t;
-        for i in 0..(150.0 * m.flocons().sqrt()) as i32 {
-            let p = hasard(i + 40);
+        // Au-delà de 1, de gros flocons serrés, et le fond qui disparaît dans le blanc.
+        let dru = (m.flocons() - 1.0).clamp(0.0, 1.0);
+        if dru > 0.0 { rect(v.x0, v.y0, w, h, alpha(mix(l.ciel[4], WHITE, 0.4 * (1.0 - l.nuit)), 0.2 * dru)); }
+        for i in 0..(150.0 * if m.flocons() < 0.25 { m.flocons() * 1.2 } else { m.flocons().min(1.0).sqrt() } + 190.0 * dru) as i32 {
+            let p = hasard(i + 40) * (1.0 + 0.55 * dru);
             let y = v.y0 + (hasard(i * 2 + 1) * h + t * (8.0 + p * 14.0)).rem_euclid(h + 6.0) - 3.0;
             let x = v.x0 + (hasard(i * 3) * w + (t * 0.6 + i as f32).sin() * 7.0 - pousse * (90.0 + p * 60.0)).rem_euclid(w);
             rond(x, y, 0.5 + p * 1.1, alpha(mix(l.ciel[4], WHITE, 0.7), 0.55 + p * 0.4));

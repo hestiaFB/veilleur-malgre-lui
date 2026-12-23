@@ -22,7 +22,7 @@ html #glcanvas{cursor:default!important}
 <script>
 {
   // Les mêmes valeurs que la carte envoie pour chaque temps de Home Assistant.
-  const TEMPS = { "Soleil": "nuages 0.08", "Éclaircies": "nuages 0.4", "Couvert": "nuages 0.95", "Pluie": "nuages 1,pluie 0.8", "Pluie forte": "nuages 1,pluie 1.8", "Orage": "nuages 1,pluie 1.2,orage 1", "Vent": "nuages 0.2,vent 0.8", "Brouillard": "nuages 0.4,brume 1", "Neige": "nuages 0.9,neige 1", "Canicule": "nuages 0.08,chaleur 1", "Gel": "nuages 0.12,gel 1", "Pluie et vent": "nuages 1,pluie 1.2,vent 0.9", "Grêle": "nuages 1,grele 1,pluie 0.3" };
+  const TEMPS = { "Soleil": "nuages 0.08", "Éclaircies": "nuages 0.4", "Couvert": "nuages 0.95", "Pluie": "nuages 1,pluie 0.8", "Pluie forte": "nuages 1,pluie 1.8", "Orage": "nuages 1,pluie 1.2,orage 1", "Vent": "nuages 0.2,vent 0.8", "Brouillard": "nuages 0.4,brume 1", "Neige": "nuages 0.9,neige 1", "Canicule": "nuages 0.08,chaleur 1", "Gel": "nuages 0.12,gel 1", "Pluie et vent": "nuages 1,pluie 1.2,vent 0.9", "Grêle": "nuages 1,grele 1,pluie 0.3", "Ciel voilé": "nuages 0.12,voile 1", "Bruine": "nuages 0.9,pluie 0.3,bruine 1", "Pluie verglaçante": "nuages 1,pluie 0.6,verglas 1,gel 1", "Quelques flocons": "nuages 0.8,neige 0.15", "Forte neige": "nuages 1,neige 2", "Brume légère": "nuages 0.4,brume 0.55", "Bancs de brouillard": "nuages 0.3,brume 0.22,bancs 1", "Brouillard dense": "nuages 0.4,brume 1.5", "Brouillard givrant": "nuages 0.4,brume 0.85,gel 1" };
   const f = document.getElementById("essai"), n = new Date();
   let choisi = "Soleil";
   f.heure.value = n.getHours() + Math.floor(n.getMinutes() / 15) / 4;
