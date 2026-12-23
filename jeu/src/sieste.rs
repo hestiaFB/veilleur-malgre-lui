@@ -43,6 +43,7 @@ pub fn mouette(m: &Monde) -> Option<Bete> {
 pub struct Dormeur { pub rouge: f32, pub serre: bool, pub reveil: bool, pub leve: f32, pub secoue: f32, pub bras: f32, pub main: f32 }
 pub fn dormeur(m: &Monde) -> Dormeur {
     let mut d = Dormeur::default();
+    if let Some((serre, reveil, rouge)) = crate::crabe::dormeur(m) { (d.serre, d.reveil, d.rouge) = (serre, reveil, rouge); if reveil { d.leve = 1.6; } }
     if let Some(q) = m.effet(Effet::Picote) {
         let c: f32 = COUPS.iter().map(|&a| coup(q, a + 0.05)).sum();
         d.rouge = 0.2 * COUPS.iter().filter(|&&a| q > a + 0.06).count() as f32;

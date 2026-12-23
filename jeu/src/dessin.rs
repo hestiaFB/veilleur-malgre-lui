@@ -127,6 +127,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     garde_corps(m, l);
     vie::etabli(m, l);
     camp(m, l);
+    crate::canne::seches(m, l);
     verglas(m, l);
     annee::saison(m, l);
     annee::stalactites(m, l);
@@ -137,6 +138,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     memoire::traces(m, l);
     crate::huissier::collees(m, l);
     crate::seau::pose(m, l);
+    crate::canne::posee(m, l);
     fins::saisie(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
@@ -155,6 +157,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     effets::silhouette(m, l);
     annee::effets(m, l);
     plantes(m, l);
+    if let Some(a) = m.objets.get(&Objet::Crabe).filter(|_| crate::crabe::vedette(m)) { crate::crabe::crabe(m, l, a); }
     // Ses dominos sont si petits que la lavande les cacherait.
     if let Some(a) = m.objets.get(&Objet::Dominos) { visiteurs::objet(m, l, Objet::Dominos, a); }
     fins::sur_l_ile(m, l);

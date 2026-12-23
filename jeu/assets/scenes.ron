@@ -70,20 +70,37 @@
   (nom: "il_ronfle", titre: "Il ronfle", role: Vie, poids: 2, prefere: [Nuit], etapes: [
     Marcher(Tente), Pose(Dort, 2), Repeter(2, [Penser(Zzz, 1), Effet(Secousse, 0.4), Pose(Dort, 1.1)]), Parler(Goeland, Points, 1), Penser(Zzz, 1), Effet(Secousse, 0.4), Aller(Goeland, 304, 44, 120), Pose(Dort, 1.4), Penser(Zzz, 1.2), Effet(Secousse, 0.6), Pose(Dort, 0.3), Pose(Surprise, 0.9), Penser(Question, 1.1), Regarder(Gauche), Pose(Debout, 0.7), Regarder(Droite), Pose(Mouais, 0.9), Pose(Dort, 3), Aller(Goeland, 271, 167, 80), Rejoindre(Goeland), Pose(Dort, 1.6),
   ]),
-  // Il y a de la place pour deux. Pas d'accord.
+  // Son gros orteil dépasse. Le crabe le trouve très à son goût, et ne lâche pas facilement.
   (nom: "le_crabe_dans_la_tente", titre: "Le crabe dans la tente", role: Vie, poids: 2, prefere: [Nuit], etapes: [
-    Marcher(Tente), Pose(Dort, 2), Penser(Zzz, 1.6), Montrer(Crabe, 262, 206), Aller(Crabe, 183, 204, 26), Rejoindre(Crabe), Pose(Dort, 1), Parler(Crabe, Zzz, 2.2), Penser(Zzz, 1.8), Parler(Crabe, Zzz, 1.6), Pose(Dort, 0.6), Regarder(Droite), Pose(Surprise, 0.8), Parler(Crabe, Exclamation, 0.8), Aller(Crabe, 372, 214, 150), Pose(Poing, 1.2), Pose(Soupire, 0.8), Cacher(Crabe), Pose(Dort, 3),
+    Marcher(Tente), Pose(Dort, 0.6), Effet(Orteil, 60), Pose(Dort, 0.6), Penser(Zzz, 1.4), Montrer(Crabe, 246, 206), Aller(Crabe, 191, 205, 32), Rejoindre(Crabe), Parler(Crabe, Coeur, 1.3), Effet(Pince, 2.8), Pose(Dort, 2.7), Cacher(Crabe),
+    Pose(Pince(true), 0.75), Penser(Aie, 1.2), Glisser(130, 204, 40, Pince(true)), Pose(Pince(true), 0.6), Pose(CoupDePied, 0.16), Montrer(Crabe, 108, 188), Aller(Crabe, 62, 146, 190), Pose(CoupDePied, 0.3), Pose(Pince(false), 0.1), Rejoindre(Crabe), Aller(Crabe, 20, 232, 230), Rejoindre(Crabe), Plouf(20, 230), Cacher(Crabe), Penser(Juron, 1.2), Parler(Goeland, Note, 1.2),
+    Effet(Pansement, 60), Marcher(Tente), Pose(Dort, 1.4), Montrer(Crabe, 246, 206), Aller(Crabe, 192, 205, 46), Rejoindre(Crabe), Pose(Dort, 0.3), Effet(Rentre, 60), Pose(Dort, 0.7), Parler(Crabe, Points, 1.3), Pose(Dort, 1),
   ]),
   // Elle vise très bien.
   (nom: "le_cadeau_de_la_mouette", titre: "Le cadeau de la mouette", role: Vie, poids: 2, prefere: [Nuit], etapes: [
     Marcher(Tente), Pose(Dort, 1.8), Penser(Zzz, 2.6), Aller(Goeland, 163, 178, 60), Rejoindre(Goeland), Pose(Dort, 1.4), Effet(Cadeau, 10.2), Pose(Dort, 3), Parler(Goeland, Note, 1.2), Pose(Dort, 1), Aller(Goeland, 271, 167, 130), Pose(Surprise, 0.8), Penser(Juron, 1), Pose(Poing, 1.1), Trotter(Quai), Regarder(Gauche), Plouf(102, 226), Pose(Trempe, 1.6), Marcher(Tente), Pose(Dort, 1.2),
   ]),
-  // Du poisson, une botte, ou du poisson pour la mouette, qui se sert dans le seau.
-  (nom: "pecher", titre: "Pêcher", role: Vie, poids: 3, pluie: false, etapes: [Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Quai), Regarder(Droite), Poser, Regarder(Gauche), Pose(Peche, 6), Hasard([
-    [Plouf(103, 224), Montrer(Poisson, 104, 220), Aller(Poisson, 120, 190, 70), Rejoindre(Poisson), Cacher(Poisson), Porter(Poisson), Pose(Mouais, 1), Marcher(Feu), Regarder(Gauche), Poser, Pose(Cuisine(Poisson), 3), Parler(Goeland, Poisson, 1.2), Pose(Cuisine(Poisson), 0.8), Placer(211, 204, Assis), Pose(Mange(Poisson), 4.4), Placer(211, 204, Debout), Regarder(Droite), Pose(Lance, 0.2), Montrer(Arete, 220, 176), Aller(Arete, 262, 168, 120), Pose(Lance, 0.2), Pose(Debout, 0.1), Rejoindre(Arete), Aller(Arete, 262, 205, 90), Parler(Goeland, Juron, 1.2), Pose(Mouais, 1)],
-    [Plouf(103, 224), Montrer(Poisson, 104, 220), Aller(Poisson, 120, 176, 90), Rejoindre(Poisson), Aller(Poisson, 135, 198, 90), Rejoindre(Poisson), Pose(Mouais, 1.2), Pose(Peche, 1.6), Aller(Goeland, 135, 184, 120), Rejoindre(Goeland), Accrocher(Poisson, Goeland), Attendre(0.2), Aller(Goeland, 271, 167, 90), Pose(Peche, 1.4), Regarder(Droite), Pose(Accroupi, 0.9), Pose(Surprise, 0.6), Rejoindre(Goeland), Humeur(1), Cacher(Poisson), Parler(Goeland, Coeur, 1.4), Pose(Poing, 1.2), Pose(Soupire, 1.4)],
-    [Plouf(103, 224), Laisser(Botte), Montrer(Botte, 104, 218), Aller(Botte, 118, 188, 60), Rejoindre(Botte), Pose(Doute, 1.8), Pose(Lance, 0.2), Aller(Botte, 30, 226, 150), Pose(Lance, 0.2), Rejoindre(Botte), Plouf(30, 226), Cacher(Botte), Pose(Soupire, 1.3), Pose(Peche, 4)],
-  ])]),
+  // Une partie de pêche : du poisson pour le seau, et tout ce que la mer lui rend. À la fin, il le garde, il le mange, ou la mouette s'est servie.
+  (nom: "pecher", titre: "Pêcher", role: Vie, poids: 3, pluie: false, etapes: [Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Quai), Regarder(Droite), Poser, Peche(
+    autres: [
+      (Botte, 2.2, [Laisser(Botte), Pose(Doute, 1.2), Pose(Colere, 0.2), Penser(Juron, 1.2)]),
+      (Conserve, 1.2, [Pose(Doute, 0.9), Pose(Trepigne, 1.4)]),
+      (Pneu, 3, [Pose(Facepalm, 1), Pose(Trepigne, 0.2), Penser(Juron, 1.2)]),
+      (Reveil, 1.5, [Pose(Surprise, 1), Pose(Colere, 0.2), Penser(Colere, 1.1)]),
+      (Calecon, 1.3, [Pose(Doute, 1), Parler(Goeland, Note, 1.3), Pose(Colere, 0.2), Penser(Juron, 1.1)]),
+      (PecheInterdite, 2, [Pose(Doute, 1.5), Pose(Blase, 0.9), Pose(Trepigne, 0.2), Penser(Juron, 1.2)]),
+    ],
+    encore: [Pose(Facepalm, 1.1), Parler(Goeland, Note, 1.2), Pose(JetteCap, 1.6), Pose(Trepigne, 0.2), Penser(Juron, 1.2)],
+    fins: [
+      // À la poêle, et il mange. L'arête est pour elle.
+      (5, [Regarder(Droite), Pose(Accroupi, 0.5), Porter(Seau), Marcher(Feu), Regarder(Droite), Pose(Accroupi, 0.4), Poser, Pose(Accroupi, 0.5), Frire, Regarder(Gauche), Pose(Cuisine(Poisson), 3.4), Parler(Goeland, Poisson, 1.2), Pose(Cuisine(Poisson), 0.8), Placer(211, 204, Assis), ParPoisson(2, [Pose(Assis, 0.2), Pose(Mange(Poisson), 4.4)]), Placer(211, 204, Debout), Regarder(Droite), Pose(Lance, 0.2), Montrer(Arete, 220, 176), Aller(Arete, 262, 168, 120), Pose(Lance, 0.2), Pose(Debout, 0.1), Rejoindre(Arete), Aller(Arete, 262, 205, 90), Parler(Goeland, Juron, 1.2), Pose(Mouais, 1)]),
+      // Il les met à sécher sous la toile, pour plus tard. Pas touche.
+      (5, [Regarder(Droite), Pose(Accroupi, 0.5), Porter(Seau), Marcher(Tente), Regarder(Gauche), Pose(Accroupi, 0.4), Poser, ParPoisson(4, [Regarder(Gauche), Pose(Accroupi, 0.6), Regarder(Droite), Pose(Etend, 0.6), Suspendre, Pose(Etend, 0.6)]), Pose(Mouais, 1.3), Parler(Goeland, Poisson, 1.3), Pose(Poing, 1.2), RangerSeau]),
+      // Il pêche encore, et elle se sert dans son dos.
+      (2, [Regarder(Gauche), Pose(Peche, 1), Aller(Goeland, 141, 191.6, 120), Rejoindre(Goeland), Attendre(0.5), ParPoisson(4, [Avaler, Attendre(0.35)]), Parler(Goeland, Coeur, 1.2), Aller(Goeland, 271, 167, 90), Pose(Peche, 1), Regarder(Droite), Pose(Accroupi, 0.9), Pose(Surprise, 0.6), Rejoindre(Goeland), Humeur(1), Pose(JetteCap, 1.6), Pose(Poing, 0.2), Penser(Juron, 1.2), Pose(Soupire, 1)]),
+    ],
+    bredouille: [Regarder(Droite), Pose(Morose, 1), Pose(CoupDePied, 0.4), RenverserSeau, Pose(CoupDePied, 0.3), Pose(Surprise, 0.4), Parler(Goeland, Note, 1.3), Pose(JetteCap, 1.6), Penser(Juron, 1.2), Pose(Soupire, 1.2), RangerSeau],
+  )]),
   // Une crêpe pour lui, une pour elle.
   (nom: "cuisiner", titre: "Faire des crêpes", role: Vie, poids: 2, pluie: false, etapes: [
     Marcher(Feu), Regarder(Gauche), Pose(Cuisine(Crepe), 4.4), Regarder(Droite), Humeur(1), Parler(Goeland, Coeur, 1.4), Pose(Blase, 1), Pose(Lance, 0.2), Montrer(Crepe, 220, 176), Aller(Crepe, 270, 160, 110), Pose(Lance, 0.2), Pose(Debout, 0.1), Rejoindre(Crepe), Cacher(Crepe), Parler(Goeland, Note, 1.2), Regarder(Gauche), Pose(Cuisine(Crepe), 3), Placer(211, 204, Assis), Pose(Mange(Crepe), 5.2), Parler(Goeland, Coeur, 1.3), Pose(Assis, 0.4), Placer(211, 204, Debout), Pose(Mouais, 1),

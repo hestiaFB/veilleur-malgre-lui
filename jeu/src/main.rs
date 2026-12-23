@@ -2,6 +2,8 @@
 mod air;
 mod annee;
 mod bulles;
+mod canne;
+mod crabe;
 mod decor;
 mod dessin;
 mod dominos;
