@@ -62,7 +62,7 @@ fn crabe(l: &Lumiere, t: f32, marche: bool) {
 }
 pub fn bouteille(l: &Lumiere) { avec(rot(0.35), || { arrondi(-1.6, -3.0, 3.2, 6.4, 1.1, l.c(0x9ccfa8)); arrondi(-0.8, -5.6, 1.6, 3.2, 0.4, l.c(0x8cc09a)); arrondi(-0.7, -6.6, 1.4, 1.5, 0.3, l.c(0xc89660)); rect(-0.8, -1.9, 1.6, 4.0, l.c(0xfff6e4)); ligne(-1.0, -2.2, -1.0, 2.2, 0.35, alpha(WHITE, 0.6)); }); }
 pub fn botte(l: &Lumiere) { trace("M-3.500 -6L1.200 -6L1.200 -0.500C2 0.800 5.500 0.500 5.500 3L5.500 4L-3.500 4Z", l.c(0xb07c54)); trace("M-3.500 2.600L5.500 2.600L5.500 4.200L-3.500 4.200Z", l.o(0x5c4040)); arrondi(-3.9, -6.6, 5.6, 1.9, 0.6, l.c(0xd8a878)); for y in [-2.6, -0.8] { ligne(-0.6, y, 1.4, y + 0.3, 0.4, l.c(0xffe6c4)); } }
-fn poisson(l: &Lumiere) { trace("M-6 0C-3 -4 2.500 -3.600 4.500 -0.500L8 -3.200L7.500 0.300L8 3.400L4.500 1C2.500 3.800 -3 4 -6 0Z", l.c(0x7fb0d4)); trace("M-5.800 0.300C-3 4 2.500 3.800 4.500 1C1 1.800 -3 1.600 -5.800 0.300Z", l.c(0xe8f2f4)); trace("M-1 -2.900C0.500 -5 2.500 -4.500 3 -2.200Z", l.o(0x6a98c0)); rond(-3.4, -0.8, 0.9, l.c(0xffffff)); rond(-3.5, -0.8, 0.45, l.o(0x2a2436)); courbe(vec2(-1.6, -1.8), vec2(-0.6, 0.0), vec2(-1.6, 1.6), 0.4, 0.4, l.o(0x5a88b0)); }
+pub fn poisson(l: &Lumiere) { trace("M-6 0C-3 -4 2.500 -3.600 4.500 -0.500L8 -3.200L7.500 0.300L8 3.400L4.500 1C2.500 3.800 -3 4 -6 0Z", l.c(0x7fb0d4)); trace("M-5.800 0.300C-3 4 2.500 3.800 4.500 1C1 1.800 -3 1.600 -5.800 0.300Z", l.c(0xe8f2f4)); trace("M-1 -2.900C0.500 -5 2.500 -4.500 3 -2.200Z", l.o(0x6a98c0)); rond(-3.4, -0.8, 0.9, l.c(0xffffff)); rond(-3.5, -0.8, 0.45, l.o(0x2a2436)); courbe(vec2(-1.6, -1.8), vec2(-0.6, 0.0), vec2(-1.6, 1.6), 0.4, 0.4, l.o(0x5a88b0)); }
 
 /// La mouette de l'île : posée, elle observe le gardien, et se moque de lui.
 fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
@@ -78,7 +78,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let rire = rire && !boude;
     crate::memoire::humeur(m, l, a.x, a.y);
     let s = if rire { (t * 22.0).sin() } else { (t * 1.6).sin() * 0.3 };
-    let sur_lui = crate::sieste::mouette(m).or_else(|| crate::dominos::mouette(m));
+    let sur_lui = crate::sieste::mouette(m).or_else(|| crate::dominos::mouette(m)).or_else(|| crate::canne::mouette(m));
     let (f, corps, bec, tasse) = sur_lui.map_or((f, 0.0, None, 0.0), |g| (g.sens, g.corps, Some(g.tete), g.tasse));
     let place = en(a.x, a.y + 3.4) * ech(f, (1.0 + s * if rire { 0.06 } else { 0.02 }) * (1.0 - tasse)) * rot(corps);
     if m.heros.pose == Pose::Dort && bec.is_some() { crate::sieste::dessous(m, l, place); }
@@ -93,7 +93,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
             if m.temps.est(Fete::NouvelAn) { trace("M-1.800 -4.600L1 -11L3 -4.800Z", l.c(0xff8a78)); rond(0.5, -6.0, 0.5, l.c(0xffe48a)); rond(1.4, -8.0, 0.5, l.c(0xffe48a)); rond(1.0, -11.0, 1.0, l.c(0xffdc70)); }
             rond(0.6, -2.4, 3.1, l.c(0xffffff)); trait_(vec2(0.0, 0.4), vec2(0.5, -1.6), 4.0, l.c(0xffffff));
             if rire { let o = 0.35 + 0.2 * s; avec(en(3.2, -2.2) * rot(-o), || trace("M-0.400 -0.900L5.400 -0.200L-0.400 0.700Z", l.c(0xf7a03c))); avec(en(3.2, -1.8) * rot(o), || trace("M-0.400 -0.500L4.800 0.300L-0.400 0.900Z", l.o(0xe88830))); ruban(&[(vec2(0.6, -3.8), 0.5), (vec2(1.7, -3.0), 0.5), (vec2(0.6, -2.4), 0.5)], l.o(0x2a2436)); }
-            else { trace("M3.200 -3L8.600 -1.700L8.200 -0.800L3.200 -0.900Z", l.c(0xf7a03c)); rond(7.0, -1.2, 0.4, l.c(0xe8604c)); if (t * 0.37).fract() > 0.04 { rond(1.7, -3.0, 0.65, l.o(0x2a2436)); rond(1.9, -3.2, 0.2, WHITE); ligne(0.8, -4.0, 2.6, -3.6, 0.4, l.o(0x6a7080)); } else { ligne(1.1, -3.0, 2.3, -3.0, 0.4, l.o(0x2a2436)); } }
+            else { trace("M3.200 -3L8.600 -1.700L8.200 -0.800L3.200 -0.900Z", l.c(0xf7a03c)); rond(7.0, -1.2, 0.4, l.c(0xe8604c)); crate::canne::au_bec(m, l); if (t * 0.37).fract() > 0.04 { rond(1.7, -3.0, 0.65, l.o(0x2a2436)); rond(1.9, -3.2, 0.2, WHITE); ligne(0.8, -4.0, 2.6, -3.6, 0.4, l.o(0x6a7080)); } else { ligne(1.1, -3.0, 2.3, -3.0, 0.4, l.o(0x2a2436)); } }
         });
         if m.temps.est(Fete::SaintValentin) { avec(en(4.4, -7.2), || { trace("M0 0L-2.800 -1.900L-2.800 1.900Z", l.c(0xe85a68)); trace("M0 0L2.800 -1.900L2.800 1.900Z", l.c(0xe85a68)); rond(0.0, 0.0, 0.9, l.o(0xc8485c)); }); }
         if m.temps.est(Fete::PremierAvril) { avec(en(-3.4, -5.4) * rot(0.5), || crate::annee::poisson_papier(l, 3.0, 2)); }
@@ -107,6 +107,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
         }
         if rire { for i in 0..3 { let q = (t * 1.5 + i as f32 / 3.0).fract(); let x = 9.0 + q * 7.0; let y = -14.0 - i as f32 * 2.4 - q * 4.0; for d in [0.0, 1.8] { ligne(x + d, y, x + d + 0.5, y + 2.2, 0.6, alpha(hex(0xfffdf6), 1.0 - q)); } } }
     });
+    if m.vol_au_seau().is_some_and(|q| q < 0.75) { crate::seau::devant(m, l); }
 }
 /// L'inspecteur des phares : long, raide, chapeau melon et porte-document.
 fn inspecteur(m: &Monde, l: &Lumiere, a: &Acteur) {
@@ -493,9 +494,8 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Caisse => { avec(ici, || caisse(l, m.temps.noel())); if eau { ecume(m, l, a.x, y + 6.0, 18.0); } }
         Objet::Bouteille => { avec(ici * rot(if eau { (t * 2.0).sin() * 0.3 } else { t * 9.0 }), || bouteille(l)); if eau { ecume(m, l, a.x, y + 2.6, 12.0); } }
         Objet::Poisson if crate::seau::dans_le_seau(m, o) => {}
-        // Au bout de sa ligne : un remous, puis la prise pendue au fil. Le poisson se débat, la botte non.
-        Objet::Poisson | Objet::Botte if crate::canne::au_bout(m, o) => if crate::canne::sous_l_eau(a) { ecume(m, l, crate::canne::remous(m, a), 231.0, 13.0); }
-            else if o == Objet::Botte { avec(ici * rot((t * 3.0).sin() * 0.16), || botte(l)); } else { avec(ici * rot(1.5708 + (t * 17.0).sin() * 0.3), || poisson(l)); },
+        Objet::Poisson | Objet::Botte | Objet::Conserve | Objet::Pneu | Objet::Reveil | Objet::Calecon | Objet::PecheInterdite if crate::canne::au_bout(m, o) => crate::canne::pendue(m, l, o, a),
+        Objet::Conserve | Objet::Pneu | Objet::Reveil | Objet::Calecon | Objet::PecheInterdite => crate::canne::lachee(m, l, o, a),
         // Il est dessiné la tête à gauche : quand il part à droite, on le retourne.
         Objet::Poisson => avec(ici * ech(if a.v > 0.0 && !a.gauche { -1.0 } else { 1.0 }, 1.0) * rot(if marche && !eau { (t * 16.0).sin() * 0.4 } else { 0.0 }), || poisson(l)),
         Objet::Botte => avec(ici * rot(if marche && a.v > 50.0 { t * 10.0 } else { 0.0 }), || botte(l)),
@@ -510,6 +510,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             let mut v = vec![vec2(-6.5, 8.0)]; v.extend((0..=12).map(|i| { let a = 3.1416 + i as f32 / 12.0 * 3.1416; vec2(a.cos() * 6.5, -2.0 + a.sin() * 8.0) })); v.extend((0..=12).map(|i| { let k = i as f32 / 12.0; vec2(6.5 - 13.0 * k, 8.0 + (k * 12.6 + s).sin() * 1.8) }));
             forme(&v, P::V(-10.0, hex(0xffffff), 10.0, alpha(hex(0xd4dcf8), 0.75))); for x in [-0.6, 3.4] { ovale(x, -3.4, 1.1, 1.7, hex(0x2a2c48)); } ovale(1.4, 1.0, 1.4, 1.8, hex(0x2a2c48)); for x in [-2.8, 5.2] { ovale(x, -0.8, 1.2, 0.7, alpha(hex(0xf0a0b0), 0.7)); }
         }),
+        Objet::Crabe if crate::crabe::vedette(m) => {}
         Objet::Crabe => avec(en(a.x, a.y + 0.5), || crabe(l, t, marche)),
         Objet::Goelands => for i in 0..5 {
             let (dx, dy) = [(0.0, 0.0), (-14.0, 6.0), (14.0, 6.0), (-26.0, -3.0), (26.0, -3.0)][i];

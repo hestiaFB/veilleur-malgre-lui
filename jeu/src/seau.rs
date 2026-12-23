@@ -11,9 +11,11 @@ pub const CHEZ_LUI: f32 = 264.0;
 pub const BRAS_TENDU: f32 = 10.0;
 
 pub struct Seau { pub x: f32, pub plein: bool,
+    /// Ce qu'il a pêché.
+    pub poissons: u8,
     /// Depuis combien de temps quelqu'un l'a renversé.
     pub renverse: Option<f32> }
-impl Seau { pub fn neuf() -> Self { Seau { x: CHEZ_LUI, plein: false, renverse: None } } }
+impl Seau { pub fn neuf() -> Self { Seau { x: CHEZ_LUI, plein: false, poissons: 0, renverse: None } } }
 
 /// Le seau, posé en (0, 0), l'anse en l'air (`haut`) ou rabattue. Partout le même.
 pub fn trace_seau(l: &Lumiere, plein: bool, haut: bool, t: f32) {
@@ -26,6 +28,15 @@ pub fn trace_seau(l: &Lumiere, plein: bool, haut: bool, t: f32) {
 }
 /// La queue du poisson qu'il a ramené sans le savoir.
 fn queue(l: &Lumiere, t: f32) { avec(en(1.6, -10.6) * rot(0.2 + (t * 13.0).sin() * 0.25), || { trait_(vec2(0.0, 0.4), vec2(0.0, -3.2), 2.2, l.c(0x5c94cc)); trace("M0 -2.400L-3.200 -7L0 -5.800L3.200 -7Z", l.c(0x4a7cb0)); }); }
+/// Les queues qui dépassent, une par poisson. La dernière bouge encore.
+fn peches(m: &Monde, l: &Lumiere) { let n = m.seau.poissons.saturating_sub(m.vol_au_seau().is_some_and(|q| q > crate::canne::PRIS) as u8).min(4) as i32; for i in 0..n { let k = i as f32 - (n - 1) as f32 * 0.5; avec(en(k * 2.7 - 1.6, 1.0 - (i % 2) as f32) * en(1.6, -10.6) * rot(k * 0.3) * en(-1.6, 10.6), || queue(l, if i == n - 1 { m.t } else { i as f32 * 0.1 + (m.t * 1.3 + i as f32).sin() * 0.02 })); } }
+/// Le devant du seau, par-dessus la tête de la mouette qui fouille dedans.
+pub fn devant(m: &Monde, l: &Lumiere) {
+    let x = m.seau.x; avec(en(x, sol(x) + 1.4), || {
+        trace("M-5.900 -10.400C-4 -8.700 4 -8.700 5.900 -10.400L4.200 0L-4.200 0Z", l.c(0x6cb0c8)); trace("M1.800 -9.100C3.600 -9.300 5 -9.700 5.700 -10.300L4.200 0L1.400 0Z", l.o(0x5494ac));
+        ligne(-4.9, -5.2, 4.9, -5.2, 0.7, l.o(0x5494ac)); arrondi(-4.4, -0.9, 8.8, 1.1, 0.5, l.o(0x4a849c)); courbe(vec2(-5.8, -10.3), vec2(0.0, -7.6), vec2(5.8, -10.3), 0.7, 0.7, l.c(0x90ccdc));
+    });
+}
 /// Renversé, le fond en l'air : la maison du bernard-l'ermite.
 pub fn retourne(l: &Lumiere) { avec(en(0.0, -10.6) * ech(1.0, -1.0), || trace_seau(l, false, false, 0.0)); }
 
@@ -43,12 +54,12 @@ pub fn pose(m: &Monde, l: &Lumiere) {
     let x = m.seau.x; let y = sol(x) + 1.4;
     ovale(x + 0.8, y, 6.4, 1.1, alpha(l.o(0x4c5040), 0.4));
     let k = m.seau.renverse.map_or(0.0, |q| lisse(q / 0.36));
-    avec(en(x, y - 5.3 - (k * 3.1416).sin() * 5.0) * rot(-3.1416 * k) * en(0.0, 5.3), || { if dans_le_seau(m, Objet::Poisson) { queue(l, m.t); } trace_seau(l, m.seau.plein, false, m.t); });
+    avec(en(x, y - 5.3 - (k * 3.1416).sin() * 5.0) * rot(-3.1416 * k) * en(0.0, 5.3), || { if dans_le_seau(m, Objet::Poisson) { queue(l, m.t); } peches(m, l); trace_seau(l, m.seau.plein, false, m.t); });
 }
 /// Au bout de ses bras quand il marche. L'origine est entre ses mains.
 pub fn porte(m: &Monde, l: &Lumiere, ech_: f32) {
     let s = 1.0 / ech_; let b = (m.heros.chemin * 0.12).sin() * 0.1;
-    avec(ech(s, s) * rot(b) * en(0.0, 16.4), || { if passager(m) { queue(l, m.t); } trace_seau(l, m.seau.plein, true, m.t); });
+    avec(ech(s, s) * rot(b) * en(0.0, 16.4), || { if passager(m) { queue(l, m.t); } peches(m, l); trace_seau(l, m.seau.plein, true, m.t); });
 }
 
 /// Il lance le seau au bout d'une corde : il tombe, il se remplit, il remonte par à-coups.

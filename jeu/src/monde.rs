@@ -170,6 +170,10 @@ pub struct Monde {
     /// Ce qu'il porte dans les bras.
     pub charge: Option<Charge>,
     pub seau: crate::seau::Seau,
+    /// Les poissons qui sèchent sous la toile, avec le temps passé depuis le dernier. Ceux de la poêle.
+    pub seches: (u8, f32), pub friture: u8,
+    /// Ses prises, pendant qu'on déroule une partie de pêche.
+    prises: u32,
     /// Depuis quand la lavande est arrosée, et écrasée.
     pub fleurie: Option<f32>, pub aplatie: Option<f32>,
     /// La mouette est sur sa tête.
@@ -235,7 +239,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
@@ -312,6 +316,8 @@ impl Monde {
     }
     fn poids(&self, i: usize) -> u32 { let s = &self.scenes[i]; s.poids * if s.aime.is_some_and(|c| self.fait(c)) { 4 } else { 1 } }
     /// Depuis combien de temps la bulle est affichée.
+    /// La mouette se sert dans le seau : depuis combien de temps.
+    pub fn vol_au_seau(&self) -> Option<f32> { matches!(self.etapes.get(self.etape), Some(Etape::Avaler)).then_some(self.chrono) }
     pub fn age_bulle(&self) -> f32 { self.chrono }
     /// Et pour combien de temps encore.
     pub fn reste_bulle(&self) -> f32 { match self.etapes.get(self.etape) { Some(Etape::Penser(_, s) | Etape::Parler(_, _, s)) => duree_bulle(*s) - self.chrono, _ => 1.0 } }
@@ -439,6 +445,7 @@ impl Monde {
         self.objets.clear();
         self.ranger();
         (self.seau, self.fleurie, self.aplatie) = (crate::seau::Seau::neuf(), None, None);
+        (self.seches, self.friture) = ((0, 9.0), 1);
         self.ploufs.clear();
         self.phare = Phare::neuf();
         self.casses.clear();
@@ -531,6 +538,26 @@ impl Monde {
         if self.recentes.len() > 60 { self.recentes.remove(0); }
     }
 
+    /// Une partie de pêche : ce qui mord, dans l'ordre. Une fois sur huit, pas un seul poisson.
+    fn partie(&mut self, autres: &[(Objet, f32, Vec<Etape>)], encore: &[Etape]) -> Vec<Etape> {
+        // Une histoire qui finit bientôt n'a pas le temps d'une longue partie.
+        let n = if self.ambiance.and_then(|a| a.duree).is_some_and(|d| d < 90.0) { 2 } else if self.reste < 40.0 { 3 } else { 3 + self.rng.n(3) };
+        self.prises = if self.rng.n(8) == 0 { 0 } else { 1 + self.rng.n(n - 1) };
+        let mut sac: Vec<usize> = (0..autres.len()).collect(); let mut avant: Option<usize> = None;
+        let (mut l, mut poissons) = (vec![], self.prises);
+        for k in 0..n {
+            l.extend([Etape::Regarder(Cote::Gauche), Etape::Pose(Pose::Peche, 1.6 + self.rng.n(20) as f32 / 10.0)]);
+            // Autant de chances pour chaque ordre.
+            if self.rng.n(n - k) < poissons { poissons -= 1; l.extend(crate::canne::poisson()); continue; }
+            // Ce qu'il vient de rejeter remord volontiers.
+            let i = match avant { Some(i) if self.rng.n(5) < 2 => i, _ => { let j = self.rng.n(sac.len().max(1) as u32) as usize; if sac.is_empty() { continue; } sac.remove(j) } };
+            let (o, force, colere) = &autres[i];
+            l.extend(crate::canne::autre(*o, *force, if avant == Some(i) { encore } else { colere }));
+            avant = Some(i);
+        }
+        l
+    }
+
     /// Tire au sort les variantes et déplie les répétitions.
     fn derouler(&mut self, brut: &[Etape], l: &mut Vec<Etape>) {
         for e in brut {
@@ -551,6 +578,13 @@ impl Monde {
                     l.extend(l_[k].clone());
                 }
                 Etape::Repeter(n, v) => for _ in 0..*n { self.derouler(v, l); },
+                Etape::ParPoisson(n, v) => for _ in 0..self.prises.min(*n) { self.derouler(v, l); },
+                Etape::Peche { autres, encore, fins, bredouille } => {
+                    let suite = self.partie(autres, encore); self.derouler(&suite, l);
+                    if self.prises == 0 { self.derouler(bredouille, l); continue; }
+                    let mut n = self.rng.n(fins.iter().map(|f| f.0).sum::<u32>().max(1));
+                    if let Some((_, v)) = fins.iter().find(|(p, _)| if n < *p { true } else { n -= p; false }) { self.derouler(v, l); }
+                }
                 e => l.push(e.clone()),
             }
         }
@@ -770,7 +804,7 @@ impl Monde {
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
-        self.suivre_le_seau(dt);
+        self.suivre_le_seau(dt); self.seches.1 += dt;
         // La dernière étiquette s'allonge : il recule.
         if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         if let Some((x, _)) = crate::dominos::recule(self) { self.heros.x = x; self.heros.y = sol(x); }
@@ -808,7 +842,7 @@ impl Monde {
         if self.calme() {
             self.reste -= dt;
             // L'ennui n'attend pas la fin de ce qu'il fait. Seulement qu'il soit redescendu du phare.
-            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && !self.effets.iter().any(|e| e.2 > 8.0) && self.charge.is_none() && !self.perchee && self.heros.pose != Pose::Cache;
+            let libre = !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && !self.effets.iter().any(|e| e.2 > 8.0) && self.charge.is_none() && self.seau.poissons == 0 && !self.perchee && self.heros.pose != Pose::Cache;
             if self.reste <= 0.0 && libre && !self.patient && !self.programme.is_empty() {
                 let avant = &self.etapes[..self.etape.min(self.etapes.len())];
                 let mut suite: Vec<Etape> = avant.iter().rev().find(|e| matches!(e, Etape::Marcher(_))).cloned().into_iter().collect();
@@ -874,7 +908,11 @@ impl Monde {
             Etape::Lacher => self.heros.suit = None,
             Etape::Enlever(d) => self.enleves.push(d),
             Etape::Remettre(d) => self.enleves.retain(|e| *e != d),
-            Etape::Hasard(_) | Etape::Repeter(..) | Etape::Raler => {}
+            Etape::Hasard(_) | Etape::Repeter(..) | Etape::Raler | Etape::Peche { .. } | Etape::ParPoisson(..) => {}
+            Etape::AuSeau => { self.objets.remove(&Objet::Poisson); self.seau.poissons += 1; }
+            Etape::Avaler => { if c < crate::canne::AVALE { return false; } self.seau.poissons = self.seau.poissons.saturating_sub(1); }
+            Etape::Suspendre => { self.seau.poissons = self.seau.poissons.saturating_sub(1); self.seches = ((self.seches.0 + 1).min(5), 0.0); }
+            Etape::Frire => self.friture = std::mem::take(&mut self.seau.poissons).max(1),
             Etape::Attendre(s) => return c >= s,
             Etape::Regarder(k) => self.heros.gauche = k == Cote::Gauche,
             Etape::Montrer(o, x, y) => { self.phare.decoiffe |= o == Objet::Toit && self.phare.panne.is_some_and(|p| p.tombe()); self.objets.insert(o, Acteur::en(x, y)); }
@@ -969,14 +1007,14 @@ mod tests {
                 while m.rideau == Rideau::Ouvert && m.courante.is_some() {
                     m.avancer(1.0 / 30.0);
                     t += 1.0 / 30.0;
-                    assert!(t < 45.0, "{} bloquée à l'étape {} : {:?}", s.nom, m.etape, m.etapes.get(m.etape));
+                    assert!(t < if s.nom == "pecher" { 90.0 } else { 45.0 }, "{} bloquée à l'étape {} : {:?}", s.nom, m.etape, m.etapes.get(m.etape));
                 }
                 long = long.max(t);
                 match s.role { Role::Panne => assert!(m.phare.panne.is_some() && !m.eclaire(), "{} ne casse rien", s.nom), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
             }
             println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
-            // Les dominos, il faut le temps de les poser.
-            let max = if s.nom == "les_dominos" { 25.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 30.0, Role::Panne => 10.0, Role::Reparation => 9.0, _ => 17.0 } };
+            // Les dominos, il faut le temps de les poser. Et une partie de pêche, c'est plusieurs prises.
+            let max = if s.nom == "les_dominos" { 25.0 } else if s.nom == "pecher" { 80.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 30.0, Role::Panne => 10.0, Role::Reparation => 9.0, _ => 17.0 } };
             assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
             assert!(s.role != Role::Panne || s.casse().is_some(), "{}", s.nom);
         }

@@ -24,6 +24,8 @@ pub enum Pose {
     Accroupi,
     /// Les réparations.
     Marteau, Peint, Frotte, Visse, Bricole, Pousse, Tire, Interrupteur, CoupDePied, Lanterne,
+    /// Il saute sur un pied, l'autre dans les mains. Le crabe y est encore accroché, ou plus.
+    Pince(bool),
     /// Son humeur, mauvaise en général : il croise les bras, soupire, ronchonne, brandit le poing.
     Croise, Soupire, Colere, Poing, Facepalm, Blase, Doute, Montre, Adosse,
     /// Quand ça va trop loin : il trépigne, il jette sa casquette par terre et saute dessus.
@@ -68,6 +70,8 @@ pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Objet {
     Croisiere, Tortue, BebeTortue, Canard, Iceberg, Poulpe, Navire, Baleine,
+    /// Ce qu'il pêche sans le vouloir : la boîte de conserve, le pneu, le réveil, le caleçon, le panneau « pêche interdite ».
+    Conserve, Pneu, Reveil, Calecon, PecheInterdite,
     Barque, Caisse, Valise, Inspecteur, Bouteille, Poisson, Botte, Citrouille, Fantome, Crabe, Casquette,
     Pingouin, Scooter, Pizza, Girafe, Tabouret, Parachute, Aileron, NuagePerso,
     Meteore, Casserole, PhareNeuf, Damier, Linge, Buche, Crepe,
@@ -108,6 +112,8 @@ pub enum Objet {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Icone {
+    /// « Aïe ! »
+    Aie,
     Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
     Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone, Radio,
     /// « Coupez ! »
@@ -215,6 +221,8 @@ pub enum Effet {
     Vitre,
     /// Pendant qu'il dort, la mouette lui picote le nez, puis lui tire la moustache (5,2 s). Ou bien elle se soulage sur lui (2,2 s).
     Picote, Cadeau,
+    /// Le crabe : le pied sort de la couverture, la pince serre, l'orteil est bandé, et le pied rentre très vite.
+    Orteil, Pince, Pansement, Rentre,
     /// Il arrache une étiquette de l'huissier (1,9 s), ou la dernière, qui est élastique (3,6 s).
     Arrache,
 }
@@ -385,6 +393,14 @@ pub enum Etape {
     Humeur(i8),
     /// Il montre son agacement, d'une façon tirée au sort.
     Raler,
+    /// Une partie de pêche, tirée au sort : deux à cinq prises, des poissons pour le seau, et le reste qu'il rejette.
+    /// `autres` : ce qui mord, combien de temps ça résiste, et sa réaction. `encore` : quand la même chose mord une deuxième fois.
+    /// `fins` : (chances, la suite) quand il a pris du poisson. `bredouille` : quand il n'en a pas pris.
+    Peche { autres: Vec<(Objet, f32, Vec<Etape>)>, encore: Vec<Etape>, fins: Vec<(u32, Vec<Etape>)>, bredouille: Vec<Etape> },
+    /// À la fin d'une partie de pêche : autant de fois qu'il a de poissons, N au plus.
+    ParPoisson(u32, Vec<Etape>),
+    /// Le poisson tombe dans le seau. La mouette en avale un. Il en suspend un à sécher, sous la toile de l'abri. Tout passe à la poêle.
+    AuSeau, Avaler, Suspendre, Frire,
 }
 
 fn un() -> u32 { 1 }

@@ -1,12 +1,15 @@
 # Nouveautés
 
-## 1.1.0 — Des bulles qui parlent, et des moments où il ne se passe rien
+## 1.1.0 — Une vraie partie de pêche, des bulles qui parlent, et du calme
 
 - **De nouvelles bulles, un peu plus petites.** La forme dit l'humeur d'un coup d'œil : ronde quand il parle, en éclats quand il crie, en nuage quand il pense, bleu nuit quand il rêve, rose quand il aime. Et certaines choses s'envolent sans bulle : les cœurs, les notes, les ronflements.
 - **Des bulles bien plus variées.** Une même idée se dit de plusieurs façons, jamais deux fois de suite la même : un volcan, un « GRRR! », un nuage noir, un sablier, un mouton qui saute la barrière. La mouette a son propre vocabulaire, surtout pour se moquer.
 - **De vrais moments de calme.** Entre deux événements, il ne se passe rien pendant une à dix secondes, au hasard. Il regarde la mer, il croise les bras, il attend. La durée choisie pour les histoires reste la même.
 - **Sa canne à pêche ne disparaît plus.** Elle a sa place sur l'île, contre le banc, et il la garde en main quand il tire : dans « Le bouchon », elle plie en deux.
-- **Il pêche pour de bon.** Quand ça mord, le flotteur plonge, il tire, la canne plie, et la prise sort de l'eau au bout du fil : un poisson qui se débat, ou une botte.
+- **Une vraie partie de pêche.** Quand ça mord, le flotteur plonge, il tire, la canne plie, et la prise sort de l'eau au bout du fil. Il recommence plusieurs fois, et les poissons s'entassent dans son seau.
+- **Il ne pêche pas que des poissons.** Une botte, un pneu, un réveil qui sonne encore, un caleçon, une boîte de conserve, et même un panneau « Pêche interdite ». Il est furieux, il rejette tout à la mer, et parfois la même chose remord aussitôt.
+- **La fin de la pêche change.** Il fait griller ses poissons et les mange, il les met à sécher sous la toile, la mouette les avale dans son dos, ou il rentre bredouille et s'en prend au seau.
+- **« Le crabe dans la tente » est refait.** On voit enfin ce qui se passe : un pied qui dépasse, un crabe amoureux du gros orteil, le pincement, et le réveil qui va avec.
 
 ## 1.0.2 — Le format respecté, et les poissons à l'endroit
 
