@@ -153,6 +153,8 @@ pub struct Monde {
     pub heros: Heros,
     pub objets: BTreeMap<Objet, Acteur>,
     pub bulle: Option<(Option<Objet>, Icone)>,
+    /// Combien de fois chaque idée a été dite : la bulle suivante la dira autrement.
+    dits: [u8; 32],
     pub enleves: Vec<Decor>,
     pub ploufs: Vec<(f32, f32, f32)>,
     /// Depuis combien de temps le héros a cette attitude.
@@ -221,12 +223,15 @@ pub struct Monde {
     rng: Rng,
 }
 
+/// Une bulle reste au moins le temps d'être lue.
+fn duree_bulle(s: f32) -> f32 { s.max(1.3) }
+
 impl Monde {
     pub fn new(scenes: Vec<Scene>, sauvegarde: Sauvegarde, temps: Temps, ambiance: Option<Ambiance>, graine: u32) -> Self {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
@@ -304,6 +309,11 @@ impl Monde {
     fn poids(&self, i: usize) -> u32 { let s = &self.scenes[i]; s.poids * if s.aime.is_some_and(|c| self.fait(c)) { 4 } else { 1 } }
     /// Depuis combien de temps la bulle est affichée.
     pub fn age_bulle(&self) -> f32 { self.chrono }
+    /// Et pour combien de temps encore.
+    pub fn reste_bulle(&self) -> f32 { match self.etapes.get(self.etape) { Some(Etape::Penser(_, s) | Etape::Parler(_, _, s)) => duree_bulle(*s) - self.chrono, _ => 1.0 } }
+    /// La combien-tième fois on dit cela. Le départ change à chaque lancement.
+    pub fn dits(&self, i: Icone) -> usize { self.dits[i as usize] as usize }
+    fn dire(&mut self, qui: Option<Objet>, i: Icone, debut: bool) { if debut { let k = &mut self.dits[i as usize]; *k = k.wrapping_add(1); } self.bulle = Some((qui, i)); }
     pub fn effet(&self, e: Effet) -> Option<f32> { self.effets.iter().find(|f| f.0 == e).map(|f| f.1) }
     /// L'inclinaison du phare, avec tout ce qui le pousse ou le tire.
     pub fn penchant(&self) -> f32 {
@@ -836,8 +846,8 @@ impl Monde {
             Etape::Reneiger => self.recouvre = true,
             Etape::Trotter(l) => return self.marcher(l, dt, true),
             Etape::Pose(p, s) => { self.heros.pose = p; self.suivre_attitude(0.0); return c >= s; }
-            Etape::Penser(i, s) => { self.bulle = Some((None, i)); return c >= s; }
-            Etape::Parler(o, i, s) => { self.bulle = Some((Some(o), i)); return c >= s; }
+            Etape::Penser(i, s) => { self.dire(None, i, debut); return c >= duree_bulle(s); }
+            Etape::Parler(o, i, s) => { self.dire(Some(o), i, debut); return c >= duree_bulle(s); }
             Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
             Etape::Raser => self.rase = true,
             Etape::Coller => self.affublee = true,
