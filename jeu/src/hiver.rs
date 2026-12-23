@@ -88,14 +88,15 @@ pub fn aurore(m: &Monde, v: &Vue) {
     let f = lisse(t / 2.4) * lisse((d - t) / 1.4);
     for (n, (y, h, c, c2)) in [(96.0, 78.0, 0x5cf0a8, 0x8c78f0), (74.0, 62.0, 0x58d8e0, 0xc070e8), (112.0, 60.0, 0x88f078, 0x58b8f0)].into_iter().enumerate() {
         let n = n as f32; let pied = |x: f32| y + (x * 0.017 + m.t * 0.22 + n * 2.0).sin() * 13.0 + (x * 0.043 - m.t * 0.31 + n).sin() * 6.0;
-        let mut x = v.x0;
-        while x < v.x1 {
+        // Du haut vers le bas : rien, la teinte du haut, le plein éclat, puis un bord qui s'efface.
+        const PLIS: [(f32, f32, f32); 7] = [(1.0, 0.0, 0.0), (0.8, 0.12, 0.2), (0.6, 0.38, 0.5), (0.42, 0.78, 0.85), (0.27, 1.0, 1.0), (0.1, 0.5, 1.0), (-0.06, 0.0, 1.0)];
+        let colonnes = ((v.x1 - v.x0) / 3.0).ceil() as usize;
+        nappe(colonnes, PLIS.len() - 1, |i, j| {
+            let x = v.x0 + i as f32 * 3.0; let (haut, force, teinte) = PLIS[j];
             let k = 0.35 + 0.65 * (0.5 + 0.5 * (x * 0.09 + m.t * 0.5 + n * 1.7).sin()) * (0.5 + 0.5 * (x * 0.023 - m.t * 0.17 + n).sin());
-            let (a, b) = (pied(x), pied(x + 4.0)); let g = h * (0.7 + 0.3 * (x * 0.05 + n).sin());
-            poly(&[vec2(x, a - g), vec2(x + 4.2, b - g), vec2(x + 4.2, b - g * 0.3), vec2(x, a - g * 0.3)], P::V(a - g, alpha(hex(c2), 0.0), a - g * 0.3, alpha(hex(c), 0.34 * f * k)));
-            poly(&[vec2(x, a - g * 0.3), vec2(x + 4.2, b - g * 0.3), vec2(x + 4.2, b), vec2(x, a)], P::V(a - g * 0.3, alpha(hex(c), 0.34 * f * k), a, alpha(hex(c), 0.06 * f)));
-            x += 4.0;
-        }
+            let g = h * (0.7 + 0.3 * (x * 0.05 + n).sin());
+            (vec2(x, pied(x) - g * haut), alpha(mix(hex(c2), hex(c), teinte), 0.5 * f * k * force))
+        });
     }
 }
 

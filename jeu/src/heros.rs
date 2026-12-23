@@ -173,11 +173,16 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
     avec(en(h.x, h.y) * ech(f * ECH, ECH), || match h.pose {
         Pose::Dort => {
             let r = (t * 1.3).sin();
-            avec(Affine2::from_cols(vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(9.4, -7.4)), || tete(l, 1.0, Mine { yeux: Yeux::Fermes, bouche: Bouche::Parle((r * 1.1).max(0.0)), ..BOUGON }, Coiffe::Bonnet, t));
+            // Ce que la mouette lui fait, il le sent dans son sommeil.
+            let g = crate::sieste::dormeur(m);
+            let mine = Mine { yeux: if g.reveil { Yeux::Ronds } else { Yeux::Fermes }, bouche: if g.reveil { Bouche::Moue } else if g.serre { Bouche::Dents } else { Bouche::Parle((r * 1.1).max(0.0)) }, rouge: g.rouge, sourcil: if g.serre { 1.1 } else { BOUGON.sourcil }, ..BOUGON };
+            avec(Affine2::from_cols(vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(9.4, -7.4 - g.leve)) * rot(g.secoue), || tete(l, 1.0, mine, Coiffe::Bonnet, t));
             let y = -5.5 - r * 0.7;
             forme(&[vec2(-13.0, -1.0), vec2(-14.0, -4.5), vec2(-12.0, -8.0), vec2(-9.0, -7.0), vec2(-3.0, y - 2.4), vec2(3.0, y - 3.0), vec2(5.6, y - 1.0), vec2(6.0, -1.0)], P::V(-9.0, l.c(0xe98a72), 0.0, l.o(0xd07868)));
             for k in 0..3 { let x = -9.0 + k as f32 * 4.6; ligne(x, y - 0.6 - k as f32 * 0.5, x, -1.4, 1.0, l.c(0xffe0b8)); }
             trait_(vec2(3.0, y - 2.7), vec2(5.8, -1.6), 1.6, l.c(0xfff3de));
+            // Un bras sort de la couverture et tâte son nez.
+            if g.bras > 0.01 { let k = lisse(g.bras); let (ep, main) = (vec2(2.0, y - 1.0), vec2(4.0, y - 2.0).lerp(vec2(9.4 + g.main, -13.6), k)); membre(ep, main, BRAS * 1.1, BRAS * 1.1, -1.0, 3.8, 2.9, l.o(0xcfd8e8)); membre(ep, main, BRAS * 1.1, BRAS * 1.1, -1.0, 3.0, 2.2, l.c(0xf4f8ff)); rond(main.x, main.y, 1.6, l.c(PEAU)); }
         }
         Pose::Pompes => {
             // Le corps d'une seule planche, les bras qui plient.
@@ -505,6 +510,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         if matches!(pose, Pose::Marche | Pose::Trot | Pose::Debout) { e.bouche = if (t * 0.9).fract() < 0.6 { Bouche::Crie(0.15 + 0.4 * ((t * 13.0).sin() * (t * 5.3).sin()).abs()) } else { Bouche::Dents }; }
     }
     if let Some(q) = m.effet(Effet::CoupDeSoleil) { e.rouge = 1.9 * lisse(q / 6.0); }
+    if m.effet(Effet::Picote).is_some() { e.rouge = e.rouge.max(1.2); }
     // Le dernier grêlon lui a enfoncé la casserole jusqu'au nez.
     let coiffe = if matches!(coiffe, Coiffe::Casserole) && m.objets.get(&Objet::Grelon).is_some_and(|a| a.y > 160.0) { Coiffe::Enfoncee } else { coiffe };
     let nu = pose == Pose::JetteCap && k > 0.24;
@@ -515,6 +521,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         if dresse { herisse(l, if choc { 0.8 } else { 1.0 }, t, choc); }
         tete(l, f, e, if nu || dresse { Coiffe::Rien } else { coiffe }, t);
     });
+    if crate::sieste::tache_sur_lui(m) { avec(en(ct.x, ct.y) * rot(c.cou), || { avec(en(5.4, 0.9) * ech(0.56, 0.6), || crate::sieste::tache(l, 1.0)); avec(en(-1.4, -7.4) * ech(0.7, 0.62), || crate::sieste::tache(l, 1.0)); }); }
     if dresse {
         let (y, a) = if choc { let q = (k - 0.75) / 0.35; if q < 0.0 { (26.0, 0.3) } else if q < 1.0 { (26.0 - 20.5 * q * q, 0.3 * (1.0 - q)) } else { (5.5 + ((q - 1.0) * 9.0).sin().abs() * 3.0 * (-(q - 1.0) * 2.4).exp(), 0.12) } }
             else { (5.0 + 21.0 * lisse(k / 0.3), (t * 9.0).sin() * 0.35) };

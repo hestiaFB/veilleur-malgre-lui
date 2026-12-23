@@ -78,12 +78,16 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let rire = rire && !boude;
     crate::memoire::humeur(m, l, a.x, a.y);
     let s = if rire { (t * 22.0).sin() } else { (t * 1.6).sin() * 0.3 };
-    avec(en(a.x, a.y + 3.4) * ech(f, 1.0 + s * if rire { 0.06 } else { 0.02 }), || {
+    let sur_lui = crate::sieste::mouette(m);
+    let (f, corps, bec, tasse) = sur_lui.map_or((f, 0.0, None, 0.0), |g| (g.sens, g.corps, Some(g.tete), g.tasse));
+    let place = en(a.x, a.y + 3.4) * ech(f, (1.0 + s * if rire { 0.06 } else { 0.02 }) * (1.0 - tasse)) * rot(corps);
+    if bec.is_some() { crate::sieste::dessous(m, l, place); }
+    avec(place, || {
         for x in [-0.8, 1.0] { ligne(x, -2.0, x, 0.0, 0.5, l.c(0xf7a03c)); ligne(x - 0.6, 0.0, x + 1.2, 0.0, 0.6, l.c(0xf7a03c)); }
         trace("M-7.600 -4C-5 -8.600 0 -10 3 -8.400C5.400 -6.600 4.400 -2.600 1 -1.600C-2 -0.900 -5 -2 -7.600 -4Z", l.c(0xffffff));
         trace("M-8.400 -4.200C-6 -7.600 -2 -8.200 1.600 -6.800C0.600 -4 -3 -2.800 -8.400 -4.200Z", l.o(0xc4ccd8)); trait_(vec2(-8.2, -4.2), vec2(-6.0, -4.6), 0.9, l.o(0x4c5468));
         // La tête bascule en arrière quand elle rit.
-        avec(en(3.0, -8.4) * rot(if rire { -0.5 + s * 0.08 } else { (t * 0.7).sin() * 0.12 }), || {
+        avec(en(3.0, -8.4) * rot(if let Some(b) = bec { b } else if rire { -0.5 + s * 0.08 } else { (t * 0.7).sin() * 0.12 }), || {
             if m.temps.est(Fete::Halloween) { ovale(0.6, -4.8, 4.6, 1.0, l.o(0x4a3a68)); trace("M-1.800 -4.800L-0.400 -11.500L3 -4.800Z", l.c(0x6a5490)); rect(-1.6, -6.0, 4.2, 1.0, l.c(0xf79a4c)); }
             if m.temps.est(Fete::Paques) && !m.temps.est(Fete::PremierAvril) { for x in [-0.8, 1.6] { ovale(x, -8.4, 1.0, 3.4, l.c(0xffffff)); ovale(x, -8.2, 0.5, 2.4, l.c(0xf7b0c0)); } }
             if m.temps.est(Fete::NouvelAn) { trace("M-1.800 -4.600L1 -11L3 -4.800Z", l.c(0xff8a78)); rond(0.5, -6.0, 0.5, l.c(0xffe48a)); rond(1.4, -8.0, 0.5, l.c(0xffe48a)); rond(1.0, -11.0, 1.0, l.c(0xffdc70)); }

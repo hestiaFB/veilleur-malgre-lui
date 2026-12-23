@@ -163,6 +163,14 @@ pub fn ovale(cx: f32, cy: f32, rx: f32, ry: f32, p: impl Into<P>) {
 }
 pub fn rond(x: f32, y: f32, r: f32, p: impl Into<P>) { ovale(x, y, r, r, p); }
 
+/// Une nappe de couleur d'un seul tenant, de `n` colonnes et `r` rangs : les points sont partagés, donc aucun raccord ne se voit, même transparent.
+pub fn nappe(n: usize, r: usize, f: impl Fn(usize, usize) -> (Vec2, Color)) {
+    let (v, c): (Vec<Vec2>, Vec<Color>) = (0..=n).flat_map(|i| (0..=r).map(move |j| (i, j))).map(|(i, j)| f(i, j)).unzip();
+    let mut t: Vec<u16> = Vec::with_capacity(n * r * 6);
+    for i in 0..n { for j in 0..r { let a = (i * (r + 1) + j) as u16; let b = a + r as u16 + 1; t.extend([a, b, b + 1, a, b + 1, a + 1]); } }
+    ajouter(&v, &t, |k, _| c[k]);
+}
+
 /// Lueur qui s'éteint en douceur vers le bord.
 pub fn lueur(x: f32, y: f32, rx: f32, ry: f32, c: Color, force: f32) {
     const N: usize = 40;

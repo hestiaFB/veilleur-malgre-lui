@@ -17,6 +17,7 @@ mod plateforme;
 mod rares;
 mod sauvegarde;
 mod scenes;
+mod sieste;
 mod temps;
 mod vie;
 mod visiteurs;
