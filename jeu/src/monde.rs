@@ -1250,6 +1250,13 @@ mod tests {
         assert!(m.t < 60.0);
     }
 
+    /// Pas un nuage là où Hestia Weather n'en montre pas : ciel clair, ciel voilé, brouillard. Il y en a sinon.
+    #[test]
+    fn les_nuages_de_weather() {
+        for (t, n) in [("nuages 0.08", 0.0), ("nuages 0.12\nvoile 1", 0.0), ("nuages 0\nbrume 1", 0.0)] { assert_eq!(Ambiance::lire(t).air.couvert(), n, "{t}"); }
+        assert!(Ambiance::lire("nuages 0.2").air.couvert() > 3.0 && Ambiance::lire("nuages 0.4").air.couvert() > 5.0);
+    }
+
     #[test]
     fn le_premier_sketch_est_l_arrivee() {
         let mut m = Monde::new(lire(INTEGREES).unwrap(), Sauvegarde::default(), temps(12.0, (6, 10), Meteo::Clair), None, 9);
