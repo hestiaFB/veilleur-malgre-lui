@@ -200,11 +200,13 @@ pub fn etiquette(l: &Lumiere, x: f32, y: f32, a: f32, k: f32) {
     if k <= 0.0 { return; } let e = 1.0 + 0.7 * (1.0 - lisse(k / 0.18));
     avec(en(x, y) * rot(a) * ech(e, e), || { arrondi(-5.6, -3.8, 11.2, 7.6, 0.8, l.pres(0.5).c(0xffe048)); arrondi(-4.8, -3.0, 9.6, 6.0, 0.4, l.pres(0.5).c(0xfff6b0)); rond(-2.2, 0.0, 2.0, l.pres(0.4).c(0xd83a34)); ligne(-3.4, 0.9, -1.0, -0.9, 0.7, l.c(0xfff6e4)); for (y, w) in [(-1.6, 3.4), (0.0, 3.4), (1.6, 2.2)] { ligne(0.8, y, 0.8 + w, y, 0.6, l.o(0x59606e)); } });
 }
-fn saisie(m: &Monde, l: &Lumiere) {
+/// Ce qu'il colle sur le décor : tout le monde passe devant.
+pub fn saisie(m: &Monde, l: &Lumiere) {
     let Some(t) = m.effet(Effet::Saisie) else { return }; let parti = m.phare.panne == Some(Panne::Saisi);
     for (x, y, a, d, reste) in [(124.0, 186.0, 0.1, 0.1, true), (164.0, 186.0, -0.08, 0.7, false), (271.0, 189.0, 0.06, 1.7, true), (302.0, 150.0, -0.1, 2.15, false), (334.0, 196.0, 0.12, 2.5, false)] { if reste || !parti { etiquette(l, x, y, a, t - d); } }
-    if let Some(g) = m.objets.get(&Objet::Goeland) { etiquette(l, g.x + 1.0, g.y - 1.0, 0.1, t - 3.1); }
 }
+/// Et sur la mouette.
+fn saisie_mouette(m: &Monde, l: &Lumiere) { if let (Some(t), Some(g)) = (m.effet(Effet::Saisie), m.objets.get(&Objet::Goeland)) { etiquette(l, g.x + 1.0, g.y - 1.0, 0.1, t - 3.1); } }
 fn huissier(m: &Monde, l: &Lumiere, a: &Acteur) {
     let marche = !a.arrive() && a.y < 216.0; let f = if a.gauche || m.phare.panne == Some(Panne::Saisi) { -1.0 } else { 1.0 }; let charge = m.phare.panne == Some(Panne::Saisi);
     let b = if charge { vec2(1.0, -46.0) } else if m.effet(Effet::Saisie).is_some_and(|t| t < 3.4) { vec2(9.0, -30.0 + (m.t * 9.0).sin() * 3.0) } else { vec2(5.0, -18.0) };
@@ -340,7 +342,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     }
 }
 /// Sur l'île, avant le premier plan.
-pub fn sur_l_ile(m: &Monde, l: &Lumiere) { nageoires(m, l); saisie(m, l); }
+pub fn sur_l_ile(m: &Monde, l: &Lumiere) { nageoires(m, l); saisie_mouette(m, l); }
 /// Devant tout le monde.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
     if let Some(t) = m.effet(Effet::Fusees) { fusees(m, t); }
