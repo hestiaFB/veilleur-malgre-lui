@@ -74,7 +74,7 @@
   (nom: "le_crabe_dans_la_tente", titre: "Le crabe dans la tente", role: Vie, poids: 2, prefere: [Nuit], etapes: [
     Marcher(Tente), Pose(Dort, 0.6), Effet(Orteil, 60), Pose(Dort, 0.6), Penser(Zzz, 1.4), Montrer(Crabe, 246, 206), Aller(Crabe, 191, 205, 32), Rejoindre(Crabe), Parler(Crabe, Coeur, 1.3), Effet(Pince, 2.8), Pose(Dort, 2.7), Cacher(Crabe),
     Pose(Pince(true), 0.75), Penser(Aie, 1.2), Glisser(130, 204, 40, Pince(true)), Pose(Pince(true), 0.6), Pose(CoupDePied, 0.16), Montrer(Crabe, 108, 188), Aller(Crabe, 62, 146, 190), Pose(CoupDePied, 0.3), Pose(Pince(false), 0.1), Rejoindre(Crabe), Aller(Crabe, 20, 232, 230), Rejoindre(Crabe), Plouf(20, 230), Cacher(Crabe), Penser(Juron, 1.2), Parler(Goeland, Note, 1.2),
-    Effet(Pansement, 60), Marcher(Tente), Pose(Dort, 1.4), Montrer(Crabe, 246, 206), Aller(Crabe, 192, 205, 46), Rejoindre(Crabe), Pose(Dort, 0.3), Effet(Rentre, 60), Pose(Dort, 0.7), Parler(Crabe, Points, 1.3), Pose(Dort, 1),
+    Effet(Pansement, 60), Marcher(Tente), Pose(Dort, 1.4), Penser(Zzz, 1.6), Pose(Dort, 1),
   ]),
   // Elle vise très bien.
   (nom: "le_cadeau_de_la_mouette", titre: "Le cadeau de la mouette", role: Vie, poids: 2, prefere: [Nuit], etapes: [

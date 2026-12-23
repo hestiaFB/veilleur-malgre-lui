@@ -25,7 +25,7 @@ fn orteil(l: &Lumiere, p: Vec2, k: f32, t: f32) {
 /// Le pied qui dépasse de la couverture. L'origine est celle du gardien couché, la tête vers les x positifs.
 pub fn dehors(m: &Monde, l: &Lumiere) {
     let Some(q) = m.effet(Effet::Orteil) else { return };
-    let sorti = lisse(q / 0.5) * (1.0 - m.effet(Effet::Rentre).map_or(0.0, |r| lisse(r / 0.14))); if sorti < 0.02 { return; }
+    let sorti = lisse(q / 0.5); if sorti < 0.02 { return; }
     let (t, bande) = (m.t, m.effet(Effet::Pansement).is_some());
     let mal = m.effet(Effet::Pince).map_or(0.0, |q| lisse((q - SERRE) / 0.5)); let pique = m.effet(Effet::Pince).map_or(0.0, |q| lisse((q - SERRE) / 0.08) * (1.0 - lisse((q - SERRE - 0.1) / 0.2)));
     avec(en(-12.6 - 2.6 * sorti, -2.0 - pique) * rot(-0.1 + (t * 1.1).sin() * 0.05 * (1.0 - mal) + mal * (t * 40.0).sin() * 0.04) * ech(sorti, sorti), || {

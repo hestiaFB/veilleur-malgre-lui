@@ -24,7 +24,7 @@ API_VERSION = 1
 # What each Home Assistant condition looks like on the island: 0 (none) to 1 (a lot), rain up to 2. The names are the game's.
 CONDITIONS = {
     "clear-night": {"nuages": .08}, "sunny": {"nuages": .08}, "partlycloudy": {"nuages": .4}, "cloudy": {"nuages": .95},
-    "exceptional": {"nuages": .6}, "fog": {"nuages": .4, "brume": 1}, "rainy": {"nuages": 1, "pluie": .8},
+    "exceptional": {"nuages": .6}, "fog": {"nuages": 0, "brume": 1}, "rainy": {"nuages": 1, "pluie": .8},
     "pouring": {"nuages": 1, "pluie": 1.8}, "lightning": {"nuages": 1, "orage": 1},
     "lightning-rainy": {"nuages": 1, "pluie": 1.2, "orage": 1}, "hail": {"nuages": 1, "grele": 1, "pluie": .3},
     "snowy": {"nuages": .9, "neige": 1}, "snowy-rainy": {"nuages": 1, "neige": .5, "pluie": .5},
@@ -34,14 +34,14 @@ CONDITIONS = {
 # and an unknown one changes nothing. « A risk of storms » is no storm: dark clouds, never a bolt.
 NUANCES = {
     "few": {"nuages": .2}, "veil": {"nuages": .12, "voile": 1}, "overcast": {"nuages": 1},
-    "mist": {"brume": .55}, "patches": {"nuages": .3, "brume": .22, "bancs": 1}, "dense": {"brume": 1.5}, "freezing-fog": {"brume": .85, "gel": 1},
+    "mist": {"brume": .55}, "patches": {"brume": .22, "bancs": 1}, "dense": {"brume": 1.5}, "freezing-fog": {"brume": .85, "gel": 1},
     "drizzle": {"nuages": .9, "pluie": .3, "bruine": 1}, "showers-light": {"nuages": .6, "pluie": .4}, "showers": {"nuages": .75, "pluie": .9},
     "sleet-showers": {"nuages": .75}, "freezing-rain": {"neige": 0, "pluie": .6, "verglas": 1, "gel": 1},
     "flurries": {"nuages": .8, "neige": .15}, "snow-showers": {"nuages": .7, "neige": .8}, "heavy-snow": {"nuages": 1, "neige": 2},
     "storm-risk": {"nuages": .85, "orage": 0}, "storm-hail": {"grele": .9}, "storm-showers": {"nuages": .85},
 }
 # The clouds measured only refine these: under rain or snow the sky stays covered.
-DRY = ("sunny", "clear-night", "partlycloudy", "cloudy")
+DRY = ("partlycloudy", "cloudy")
 CALM = {"nuages": .3, "pluie": 0, "neige": 0, "grele": 0, "brume": 0, "vent": 0, "orage": 0, "chaleur": 0, "gel": 0,
         "voile": 0, "bancs": 0, "bruine": 0, "verglas": 0}
 # From here on, in °C, he suffers; from there down, the island freezes. Steps, not scales: the card hears nothing of
@@ -54,9 +54,10 @@ def air(condition, *, detail=None, cover=None, wind=None, gust=None, rain=None, 
     """The island's air. `cover` in %, `wind` and `gust` in km/h, `rain` in mm/h, `temperature` in °C; None when unknown."""
     nuance = NUANCES.get(detail, {})
     a = {**CALM, **CONDITIONS.get(condition, {}), **nuance}
-    # A thin veil counts as clouds for the weather service: it must not hide the sky it only blurs.
+    # A thin veil counts as clouds for the weather service: it must not hide the sky it only blurs. Hestia Weather draws no
+    # cloud under a veil or in a clear sky, whatever the cover says, and always some otherwise: the island shows the same.
     if condition in DRY and cover is not None and detail != "veil":
-        a["nuages"] = cover / 100
+        a["nuages"] = max(.2, cover / 100)
     # A breeze already ruffles the sea; from 70 km/h it blows a gale.
     a["vent"] = max(a["vent"], min(1, max(0, (max(wind or 0, (gust or 0) * .7) - 10) / 60)))
     if a["pluie"] and rain and not a["bruine"]:

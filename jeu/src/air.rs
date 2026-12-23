@@ -35,7 +35,7 @@ impl Air {
             Ciel::Orage => Air { nuages: 1.0, pluie: 1.0, orage: 1.0, ..Air::default() },
             Ciel::Vent => Air { nuages: 0.3, vent: 0.8, ..Air::default() },
             Ciel::Neige | Ciel::NeigeAuSol => Air { nuages: 0.8, neige: 0.3, ..Air::default() },
-            Ciel::Brume => Air { nuages: 0.4, brume: 1.0, ..Air::default() },
+            Ciel::Brume => Air { nuages: 0.0, brume: 1.0, ..Air::default() },
             Ciel::PluieEtVent => Air { nuages: 1.0, pluie: 1.0, vent: 0.7, ..Air::default() },
             Ciel::Chaud => Air { nuages: 0.05, chaleur: 1.0, ..Air::default() },
             Ciel::Pluie => Air { nuages: 1.0, pluie: 1.0, ..Air::default() },
@@ -53,8 +53,11 @@ impl Air {
             *a += (b - *a).clamp(-k, k);
         }
     }
-    /// Nombre de nuages. Le dernier est à moitié transparent s'il y en a 3,5.
-    pub fn couvert(&self) -> f32 { 1.5 + 9.5 * self.nuages }
+    /// Nombre de nuages. Le dernier est à moitié transparent s'il y en a 3,5. Aucun par ciel clair, ni sous un voile : comme dans Hestia Weather.
+    pub fn couvert(&self) -> f32 {
+        let k = ((self.nuages - 0.1) / 0.1).clamp(0.0, 1.0);
+        (1.5 + 9.5 * self.nuages) * k * k * (3.0 - 2.0 * k) * (1.0 - self.voile.clamp(0.0, 1.0))
+    }
     /// Grisaille du ciel, de 0 à 1.
     pub fn gris(&self) -> f32 {
         let pluie = if self.pluie < 1.0 { 0.86 * self.pluie.max(0.0).sqrt() } else { 0.86 + 0.14 * (self.pluie - 1.0) };

@@ -105,10 +105,12 @@ const STYLE = `
      Everything follows the size of the picture, in the dashboard as in full screen; a tap goes through to the game. */
   .infos { position: absolute; inset: 0; container-type: size; pointer-events: none; color: #fff; font-family: "Manrope Veilleur", var(--ha-font-family-body, sans-serif); text-shadow: 0 1px 2px rgb(8 12 24 / .5), 0 0 6px rgb(8 12 24 / .6), 0 0 16px rgb(8 12 24 / .6) }
   .infos[hidden], .infos [hidden] { display: none !important }
-  .full .infos { inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) }
+  /* In full screen the letters keep clear of the camera and the rounded corners; the shade and the glass still reach the edge of the screen. */
+  .infos { --top: 0px; --right: 0px; --left: 0px }
+  .full .infos { --top: env(safe-area-inset-top, 0px); --right: env(safe-area-inset-right, 0px); --left: env(safe-area-inset-left, 0px); inset: var(--top) var(--right) env(safe-area-inset-bottom, 0px) var(--left) }
   .bar { --u: clamp(12px, 1.9cqmin, 36px); font-size: var(--u); display: grid; grid-template: "head season now" auto "time time now" auto "told told now" 1fr / minmax(0, 1fr) auto auto; gap: .4em 1.4em; padding: 1.25em 1.6em 3.5em; position: relative; isolation: isolate }
   /* The shade fades out well under the last line: never an edge across the sky. */
-  .bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -40%; background: radial-gradient(ellipse 72% 100% at 0 0, rgb(12 17 32 / .62), rgb(12 17 32 / .56) 25%, rgb(12 17 32 / .42) 50%, rgb(12 17 32 / .14) 80%, transparent) }
+  .bar::before { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--top)) calc(-1 * var(--right)) -40% calc(-1 * var(--left)); background: radial-gradient(ellipse 72% 100% at 0 0, rgb(12 17 32 / .62), rgb(12 17 32 / .56) 25%, rgb(12 17 32 / .42) 50%, rgb(12 17 32 / .14) 80%, transparent) }
   .bar p, .bar h2 { margin: 0 }
   .head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7em; min-width: 0; line-height: 1.4 }
   .head h2 { font-size: 1.3em; font-weight: 700; letter-spacing: -.02em }
@@ -117,7 +119,7 @@ const STYLE = `
   .told { grid-area: told; min-width: 0; margin-top: .5em }
   .text { max-width: 46ch; margin-top: .45em !important; font-weight: 500; line-height: 1.5; text-wrap: pretty }
   .season { grid-area: season; align-self: start; display: flex; align-items: center; gap: .4em; padding: .3em .8em; border-radius: 99px; background: rgb(12 17 32 / .45); font-size: .92em; font-weight: 500 }
-  .now { grid-area: now; align-self: start; display: grid; justify-items: end; margin-top: -1.25em; padding: 1em 1em .9em 1.2em; border: 1px solid rgb(255 255 255 / .16); border-top: 0; border-radius: 0 0 16px 16px; background: rgb(12 17 32 / .5) }
+  .now { grid-area: now; align-self: start; display: grid; justify-items: end; margin-top: calc(-1.25em - var(--top)); padding: calc(1em + var(--top)) 1em .9em 1.2em; border: 1px solid rgb(255 255 255 / .16); border-top: 0; border-radius: 0 0 16px 16px; background: rgb(12 17 32 / .5) }
   /* The charter's frosted glass, as in Hestia Weather. Off unless asked for: the scene moves behind it, so the blur is drawn again at every frame. */
   .glass .now { background: rgb(12 17 32 / .42); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6) }
   .words { display: flex; align-items: center; gap: .4em; margin-top: .35em !important; max-width: 11em; text-wrap: balance; font-weight: 600; line-height: 1.3; text-align: right }
@@ -130,7 +132,7 @@ const STYLE = `
     .bar::before { background: linear-gradient(rgb(12 17 32 / .6), rgb(12 17 32 / .45) 60%, transparent) }
     .head { display: block } .season { justify-self: start; margin-top: .6em } }
   /* In a small card the story comes first: the time and the figures only. */
-  @container (max-height: 300px) { .bar { --u: 12px; padding: .8em 1em 2em } .now { margin-top: -.8em; padding: .7em .8em .6em .9em } .time { font-size: 2.6em } .value { font-size: 2.5em } .value sup { font-size: .4em } .told, .season, .now .kicker { display: none } .words { margin-top: 0 !important } }
+  @container (max-height: 300px) { .bar { --u: 12px; padding: .8em 1em 2em } .now { margin-top: calc(-.8em - var(--top)); padding: calc(.7em + var(--top)) .8em .6em .9em } .time { font-size: 2.6em } .value { font-size: 2.5em } .value sup { font-size: .4em } .told, .season, .now .kicker { display: none } .words { margin-top: 0 !important } }
   .infos ha-icon { --mdc-icon-size: 1.25em; display: inline-flex }
   .size, .heart { position: absolute; bottom: 6px; display: grid; place-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; background: none; color: #fff; transition: opacity .3s }
   .size { right: 6px }

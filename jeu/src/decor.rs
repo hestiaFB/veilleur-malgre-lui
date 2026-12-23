@@ -37,9 +37,10 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
         }
     }
     // L'astre s'efface en douceur derrière la grisaille.
-    let k = m.air.astre() * (1.0 - 0.3 * m.air.voile);
-    if k <= 0.02 { return; }
     let (mut x, y, soleil) = astre(m);
+    // Un voile pâlit le soleil. La lune, elle, reste nette.
+    let k = m.air.astre() * if soleil { 1.0 - 0.3 * m.air.voile } else { 1.0 };
+    if k <= 0.02 { return; }
     if let Some(t) = m.effet(Effet::Extinction) {
         // Éteint. Puis quelque chose lâche, là-haut.
         x += effets::balancier(t);

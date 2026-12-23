@@ -221,8 +221,8 @@ pub enum Effet {
     Vitre,
     /// Pendant qu'il dort, la mouette lui picote le nez, puis lui tire la moustache (5,2 s). Ou bien elle se soulage sur lui (2,2 s).
     Picote, Cadeau,
-    /// Le crabe : le pied sort de la couverture, la pince serre, l'orteil est bandé, et le pied rentre très vite.
-    Orteil, Pince, Pansement, Rentre,
+    /// Le crabe : le pied sort de la couverture, la pince serre, et l'orteil est bandé.
+    Orteil, Pince, Pansement,
     /// Il arrache une étiquette de l'huissier (1,9 s), ou la dernière, qui est élastique (3,6 s).
     Arrache,
 }
