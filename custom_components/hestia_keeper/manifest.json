@@ -7,6 +7,7 @@
     "hestia_heating",
     "hestia_weather",
     "lovelace",
+    "recorder",
     "weather"
   ],
   "codeowners": [
