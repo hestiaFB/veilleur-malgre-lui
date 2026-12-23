@@ -110,9 +110,11 @@ pub struct Phare {
     pub croix: u8,
     /// Son toit a roulé plus loin.
     pub decoiffe: bool,
+    /// Un trou bien rond, fait par un professionnel.
+    pub rond: bool,
 }
 impl Phare {
-    fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0, depart: 0.0, croix: 0, decoiffe: false } }
+    fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0, depart: 0.0, croix: 0, decoiffe: false, rond: false } }
 }
 
 /// Un morceau de scénette, choisi au moment où il commence.
@@ -297,7 +299,8 @@ impl Monde {
         if p.panne.is_some_and(|c| c.tombe()) { return 0.0; }
         let vacille = self.effet(Effet::Vacille).map_or(0.0, |t| if t < 0.95 { 0.075 * (t / 0.95 * 3.1416).sin() } else { 0.24 * lisser((t - 0.95) / 1.3) });
         let corde = self.barque().map_or(0.0, |x| -0.3 * lisser((96.0 - x) / 17.0));
-        p.angle + vacille + corde + 0.04 * p.croix as f32
+        let chat = self.effet(Effet::Chat).map_or(0.0, |t| -crate::fins::poussee(t));
+        p.angle + vacille + corde + chat + 0.04 * p.croix as f32
     }
     /// La barque attachée au phare, avec ou sans lui dedans.
     pub fn barque(&self) -> Option<f32> {
@@ -348,7 +351,7 @@ impl Monde {
             && s.fete.map_or(true, |f| self.temps.est(f)) && s.saison.map_or(true, |x| x == self.temps.saison())
             && s.pluie.map_or(true, |p| p == self.pluie())
             && s.seulement.map_or(true, |c| self.fait(c))
-            && s.radio.map_or(true, |n| n == self.radio && !self.bricole)
+            && s.radio.map_or(true, |n| n == self.radio && (!self.bricole || s.role == Role::Chute))
             && ![Objet::Bonhomme, Objet::Renne, Objet::Chateau].iter().any(|o| self.objets.contains_key(o) && s.etapes.iter().any(|e| matches!(e, Etape::Montrer(p, ..) if p == o)))
             && !(s.prudente && self.ambiance.is_some_and(|a| a.prudence))
     }
@@ -625,6 +628,7 @@ impl Monde {
         // Cassé net : le bas se remet d'aplomb, et le haut tombe bien à plat.
         if p == Panne::Casse { (f.vise, f.angle) = (-0.01, -0.01); }
         if p.tombe() { (f.depart, f.angle, f.vise) = (penchant, 0.0, 0.0); }
+        if p == Panne::Trou { f.rond = self.objets.contains_key(&Objet::Pivert); }
         f.panne = Some(p);
         f.depuis = 0.0;
         f.eteint = false;
@@ -641,7 +645,7 @@ impl Monde {
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
             Panne::Penche => { self.phare.vise = -0.045; self.phare.etai = true; }
             Panne::Casse => self.phare.pansement = true,
-            Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose => {
+            Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose | Panne::Degonfle | Panne::Carton | Panne::Saisi => {
                 let f = self.phare;
                 self.phare = Phare { refait: true, compte: f.compte, teinte: f.teinte, scotch: f.scotch, ..Phare::neuf() };
             }
@@ -698,7 +702,7 @@ impl Monde {
         let dessus = [Objet::Oeuf, Objet::ParapluieVole];
         for (o, a) in self.objets.iter_mut() {
             if let Some(p) = a.sous.and_then(|s| porteurs.get(&s)) {
-                a.x = p.x; a.y = p.y + if dessus.contains(&o) { -6.0 } else if matches!(o, Objet::Seau | Objet::Talkie) { 0.0 } else { 12.0 }; a.tx = a.x; a.ty = a.y;
+                a.x = p.x; a.y = p.y + if dessus.contains(&o) { -6.0 } else if matches!(o, Objet::Seau | Objet::Talkie) { 0.0 } else if *o == Objet::Medaille { 7.0 } else { 12.0 }; a.tx = a.x; a.ty = a.y;
             }
         }
         if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
@@ -875,7 +879,7 @@ mod tests {
                 match s.role { Role::Panne => assert!(m.phare.panne.is_some() && !m.eclaire(), "{} ne casse rien", s.nom), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
             }
             println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
-            let max = match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 30.0, Role::Panne => 7.0, Role::Reparation => 9.0, _ => 17.0 };
+            let max = match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 30.0, Role::Panne => 10.0, Role::Reparation => 9.0, _ => 17.0 };
             assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
             assert!(s.role != Role::Panne || s.casse().is_some(), "{}", s.nom);
         }

@@ -11,6 +11,18 @@
   - « L'inspecteur » : il refuse le phare à grands coups de tampon ;
   - « Le phare, c'est lui » : quand il s'adosse, le phare vacille, penche et écrase la maison ;
   - « La démission » : il a oublié de détacher la barque du phare.
+- **Dix nouvelles catastrophes** :
+  - « Le bouchon » : il pêche la bonde de la mer, et tout se vide ;
+  - « Le mauvais bouton » : des fusées de feu d'artifice rangées dans le phare ;
+  - « L'île était une tortue » : elle se réveille, et elle a des projets ;
+  - « Les dominos » : une si belle rangée, et une mouette ;
+  - « Le phare gonflable » : un coup de bec, et il s'envole en se dégonflant ;
+  - « L'huissier » : il emporte la maison, la tente et le phare, sur l'épaule ;
+  - « Coupez ! » : depuis tout ce temps, c'était un décor de cinéma ;
+  - « Le dépanneur » : appelé par radio pour une ampoule, il vient avec une grue et une boule de démolition ;
+  - « Le chat » : un chat géant pousse le phare du bout de la patte, en le regardant dans les yeux ;
+  - « Le plus beau phare » : il gagne une médaille, et le clou pour l'accrocher est de trop.
+- **Onze nouvelles contrariétés** : une girafe livrée par erreur, le monde entier qui répond à sa bouteille, un paquebot qui prend la photo avec le flash, un deuxième tentacule pour redresser le phare, un drone qui se trompe de colis, un pivert, une montgolfière qui repart avec le toit, un nuage de papillons de nuit, un autre phare qui fait mieux que lui, un nid dans la lanterne et un bernard-l'ermite qui déménage.
 - **Quand il prend une décharge**, on lui voit les os, ses cheveux se dressent, sa casquette s'envole, et la lampe s'allume toute seule.
 - **Quinze saynètes qui attendent leur temps**, celui qu'il fait vraiment chez vous :
   - il neige : il déneige son chemin, fait un bonhomme de neige, ou goûte un flocon et reste collé au phare ;

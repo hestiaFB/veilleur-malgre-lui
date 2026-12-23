@@ -5,7 +5,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::{bulles, effets, heros, hiver, vie, visiteurs};
+use crate::{bulles, effets, fins, heros, hiver, vie, visiteurs};
 use macroquad::prelude::*;
 
 /// Grain de papier et textures, créés une fois.
@@ -64,6 +64,55 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     }
     brume(m, l, v);
     for o in visiteurs::DERRIERE { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
+    // L'île et tout ce qu'elle porte. Il arrive qu'elle bouge.
+    avec(fins::ile(m), || ile(m, l));
+    let zap = m.effet(Effet::Zap).is_some();
+    if let Some(a) = m.objets.get(&Objet::Grue) { visiteurs::objet(m, l, Objet::Grue, a); }
+    brume_devant(m, l, v);
+    eclats(m, l);
+    for (x, y, t) in &m.ploufs {
+        let k = 1.0 - t;
+        for i in 0..18 {
+            // Chaque goutte a son élan et sa taille.
+            let g = i + (*x as i32) * 19;
+            let d = (hasard(g) - 0.5) * 2.0;
+            let h = (1.0 - d.abs() * 0.7) * (12.0 + hasard(g + 3) * 14.0);
+            let q = (t * (1.0 + hasard(g + 5) * 0.4)).min(1.0);
+            let r = (0.7 + hasard(g + 7) * 1.5) * (1.0 - q * 0.5);
+            ovale(x + d * 17.0 * q, y - (q * 3.1416).sin() * h, r, r * 1.25, alpha(l.c(0xf0fbff), (1.0 - q).sqrt()));
+        }
+        forme(&(0..=12).map(|i| { let u = i as f32 / 6.0 - 1.0; vec2(x + u * 8.0, y - (1.0 - u * u) * 11.0 * (t * 3.1416).sin() * (0.7 + 0.3 * (i as f32 * 2.4).sin())) }).collect::<Vec<_>>(), alpha(l.c(0xe4f6fc), 0.8 * k));
+        for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
+    }
+    faisceau(m, l);
+    // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
+    if zap { effets::penombre(m, v); avec(if m.heros.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
+    effets::devant_scene(m, l, v);
+    effets::intemperies(m, l, v);
+    devant(m, l, v);
+    effets::extinction(m, l, v);
+    // Vignette douce, puis grain de papier.
+    let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
+    let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
+    rect(v.x0, v.y0, w, h * 0.24, P::V(v.y0, n, v.y0 + h * 0.24, z));
+    rect(v.x0, v.y0, w * 0.13, h, P::H(v.x0, n, v.x0 + w * 0.13, z)); rect(v.x1 - w * 0.13, v.y0, w * 0.13, h, P::H(v.x1 - w * 0.13, z, v.x1, n));
+    bulles::bulle(m, v);
+    vider();
+    // Le grain ne va qu'aux grandes images : sur un téléphone ou dans une petite carte, il salit le dessin.
+    let grain = grain(screen_width());
+    if grain > 0.0 {
+        // Un point de grain par point de l'écran, même très fin.
+        let t = 256.0 * w / (screen_width() * screen_dpi_scale().max(1.0));
+        let (nx, ny) = ((w / t).ceil() as i32, (h / t).ceil() as i32);
+        for i in 0..nx { for j in 0..ny { draw_texture_ex(&at.grain, v.x0 + i as f32 * t, v.y0 + j as f32 * t, alpha(WHITE, grain), DrawTextureParams { dest_size: Some(vec2(t, t)), ..Default::default() }); } }
+    }
+    effets::rideau(m, v);
+    vider();
+}
+
+/// L'île, du rocher aux fleurs du premier plan.
+fn ile(m: &Monde, l: &Lumiere) {
+    if let Some(a) = m.objets.get(&Objet::TeteTortue) { visiteurs::objet(m, l, Objet::TeteTortue, a); }
     rocher(m, l);
     pin(m, l);
     maison(m, l);
@@ -92,51 +141,14 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     hiver::buee(m, l);
     feu(m, l);
     hiver::roussi(m, l);
-    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) { visiteurs::objet(m, l, *o, a); } }
+    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) { visiteurs::objet(m, l, *o, a); } }
     effets::silhouette(m, l);
     annee::effets(m, l);
     plantes(m, l);
-    brume_devant(m, l, v);
-    eclats(m, l);
-    for (x, y, t) in &m.ploufs {
-        let k = 1.0 - t;
-        for i in 0..18 {
-            // Chaque goutte a son élan et sa taille.
-            let g = i + (*x as i32) * 19;
-            let d = (hasard(g) - 0.5) * 2.0;
-            let h = (1.0 - d.abs() * 0.7) * (12.0 + hasard(g + 3) * 14.0);
-            let q = (t * (1.0 + hasard(g + 5) * 0.4)).min(1.0);
-            let r = (0.7 + hasard(g + 7) * 1.5) * (1.0 - q * 0.5);
-            ovale(x + d * 17.0 * q, y - (q * 3.1416).sin() * h, r, r * 1.25, alpha(l.c(0xf0fbff), (1.0 - q).sqrt()));
-        }
-        forme(&(0..=12).map(|i| { let u = i as f32 / 6.0 - 1.0; vec2(x + u * 8.0, y - (1.0 - u * u) * 11.0 * (t * 3.1416).sin() * (0.7 + 0.3 * (i as f32 * 2.4).sin())) }).collect::<Vec<_>>(), alpha(l.c(0xe4f6fc), 0.8 * k));
-        for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
-    }
-    faisceau(m, l);
-    // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
-    if zap { effets::penombre(m, v); avec(if h.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
-    effets::devant_scene(m, l, v);
-    effets::intemperies(m, l, v);
-    devant(m, l, v);
-    effets::extinction(m, l, v);
-    // Vignette douce, puis grain de papier.
-    let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
-    let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
-    rect(v.x0, v.y0, w, h * 0.24, P::V(v.y0, n, v.y0 + h * 0.24, z));
-    rect(v.x0, v.y0, w * 0.13, h, P::H(v.x0, n, v.x0 + w * 0.13, z)); rect(v.x1 - w * 0.13, v.y0, w * 0.13, h, P::H(v.x1 - w * 0.13, z, v.x1, n));
-    bulles::bulle(m, v);
-    vider();
-    // Le grain ne va qu'aux grandes images : sur un téléphone ou dans une petite carte, il salit le dessin.
-    let grain = grain(screen_width());
-    if grain > 0.0 {
-        // Un point de grain par point de l'écran, même très fin.
-        let t = 256.0 * w / (screen_width() * screen_dpi_scale().max(1.0));
-        let (nx, ny) = ((w / t).ceil() as i32, (h / t).ceil() as i32);
-        for i in 0..nx { for j in 0..ny { draw_texture_ex(&at.grain, v.x0 + i as f32 * t, v.y0 + j as f32 * t, alpha(WHITE, grain), DrawTextureParams { dest_size: Some(vec2(t, t)), ..Default::default() }); } }
-    }
-    effets::rideau(m, v);
-    vider();
+    fins::sur_l_ile(m, l);
 }
+/// Ce qui flotte devant l'île, et ne la suit pas.
+const SUR_L_EAU: [Objet; 2] = [Objet::TeteTortue, Objet::Grue];
 
 /// Il est debout au milieu du phare couché.
 fn traverse(m: &Monde) -> bool { m.phare.panne == Some(Panne::TombeG) && m.phare.depuis > 0.94 && (186.0..288.0).contains(&m.heros.x) && m.heros.y > 200.0 }

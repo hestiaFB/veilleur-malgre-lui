@@ -372,6 +372,18 @@
     Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Parler(Poste, Bateau, 1.6), Pose(Surprise, 0.6), Montrer(Valise, 152, 204), Pose(Peigne, 1.4), Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 105), Pose(Coucou, 2.4), Effet(Photos, 3), Pose(Coucou, 1.4), Regarder(Droite), Pose(Coucou, 1.6), Pose(Morose, 1.6), Regarder(Gauche), Cacher(Poste), Demonter, Pose(Lance, 0.2), Montrer(PosteVole, 124, 186), Aller(PosteVole, 50, 228, 190), Rejoindre(PosteVole), Plouf(50, 228), Cacher(PosteVole), Pose(Croise, 1.2), Plouf(50, 228), Montrer(PosteVole, 50, 226), Aller(PosteVole, 138, 168, 230), Rejoindre(PosteVole), Cacher(PosteVole), Effet(Secousse, 0.3), Pose(Sonne, 1.8), Parler(Goeland, Note, 1),
   ]),
 
+  // Elle lui prend sa casquette, pour faire son nid. Dans la lampe. Défense d'approcher.
+  (nom: "le_nid", titre: "Le nid", role: Vie, poids: 2, etapes: [
+    Marcher(Milieu), Regarder(Droite), Pose(Morose, 1.4), Aller(Goeland, 246, 160, 70), Rejoindre(Goeland), Montrer(Casquette, 246, 172), Accrocher(Casquette, Goeland), Aller(Goeland, 304, 84, 90), Pose(Surprise, 0.6), Pose(Poing, 0.8), Rejoindre(Goeland), Cacher(Casquette), Montrer(Nid, 304, 92), Pose(Doute, 0.8),
+    Marcher(Galerie), Regarder(Droite), Pose(Debout, 0.4), Parler(Goeland, Colere, 1.2), Pose(Surprise, 0.6), Pose(Croise, 1), Parler(Goeland, Zzz, 1.6), Pose(Pousse, 3), Pose(Soupire, 1), Pose(Pousse, 2.4), Parler(Goeland, Coeur, 1.3), Aller(Goeland, 271, 167, 80), Pose(Doute, 1), Cacher(Nid), Pose(Mouais, 1.4), Marcher(Porte),
+  ]),
+  // Une maison, c'est bien. Une plus belle, c'est mieux.
+  (nom: "le_bernard_l_ermite", titre: "Le bernard-l'ermite", role: Vie, poids: 2, pluie: false, etapes: [
+    Marcher(Feu), Regarder(Droite), Montrer(Affaires, 262, 204), Pose(Dort, 0.1), Placer(211, 204, Assis), Montrer(Bernard(0), 372, 222), Aller(Bernard(0), 266, 204, 44), Pose(Assis, 1.2), Rejoindre(Bernard(0)), Attendre(0.5), Cacher(Bernard(0)), Montrer(Bernard(1), 262, 204), Attendre(0.7), Aller(Bernard(1), 236, 204, 26), Penser(Question, 1.2), Rejoindre(Bernard(1)), Attendre(0.4),
+    Cacher(Bernard(1)), Montrer(Bernard(2), 232, 204), Pose(Assis, 0.8), Penser(Points, 1.2), Pose(Assis, 0.6), Montrer(Casquette, 214, 170), Aller(Casquette, 224, 202, 60), Pose(Eternue, 0.8), Rejoindre(Casquette), Cacher(Bernard(2)), Cacher(Casquette), Montrer(Bernard(3), 224, 204), Pose(Surprise, 0.8), Aller(Bernard(3), 356, 208, 62), Pose(Poing, 1), Trotter(Ardoise), Aller(Bernard(3), 384, 232, 60), Rejoindre(Bernard(3)), Plouf(384, 230), Cacher(Bernard(3)), Montrer(Casquette, 400, -60), Pose(Croise, 1.2), Marcher(Milieu), Cacher(Casquette),
+    Effet(Casque, 6), Pose(Mouais, 1.6), Parler(Goeland, Note, 1.2), Pose(Blase, 1),
+  ]),
+
   // ================================================================ 2. Les petites pannes
   (nom: "l_ampoule", titre: "L'ampoule claque", role: Panne, poids: 2, etapes: [
     Effet(PhareClignote, 1), Attendre(0.4), Regarder(Droite), Attendre(0.6), Casser(Ampoule), Attendre(0.4), Raler,
@@ -436,6 +448,43 @@
   ]),
   (nom: "l_iceberg", titre: "L'iceberg accoste", role: Panne, aime: Neige, etapes: [
     Montrer(Iceberg, -60, 212), Montrer(Pingouin, -56, 190), Aller(Iceberg, 78, 212, 130), Aller(Pingouin, 82, 190, 130), Regarder(Gauche), Rejoindre(Iceberg), Plouf(104, 222), Casser(Penche), Pose(Surprise, 0.4), Parler(Pingouin, Points, 0.7), Aller(Iceberg, -80, 212, 90), Aller(Pingouin, -76, 190, 90), Regarder(Droite), Raler,
+  ]),
+
+  // Il avait commandé une ampoule. La poste a compris girafe.
+  (nom: "la_girafe", titre: "La girafe livrée par erreur", role: Panne, poids: 2, etapes: [
+    Montrer(Avion, -40, 34), Aller(Avion, 540, 28, 250), Pose(TeteEnLair, 1), Montrer(GirafeColis, 230, 40), Aller(GirafeColis, 266, 204, 118), Regarder(Droite), Pose(Surprise, 0.4), Rejoindre(GirafeColis), Effet(Cou, 60), Pose(Doute, 1.2), Casser(Ampoule), Pose(Surprise, 1.9), Aller(GirafeColis, -70, 204, 170), Raler,
+  ]),
+  // Une bouteille à la mer. Le monde entier a répondu, et par avion.
+  (nom: "la_pluie_de_bouteilles", titre: "Le monde entier répond", role: Panne, poids: 2, etapes: [
+    Regarder(Droite), Pose(Lance, 0.3), Montrer(Bouteille, 250, 180), Aller(Bouteille, 392, 228, 210), Rejoindre(Bouteille), Plouf(392, 228), Cacher(Bouteille), Pose(Mouais, 0.6), Montrer(Avion, 540, 34), Aller(Avion, -60, 26, 230), Pose(TeteEnLair, 0.8), Montrer(Bouteilles, 334, 0), Pose(TeteEnLair, 1), Pose(Surprise, 1.7), Casser(Penche), Effet(Secousse, 0.6), Attendre(0.7), Aller(Bouteilles, 334, 120, 80), Raler,
+  ]),
+  // Enfin, on le regarde.
+  (nom: "le_selfie", titre: "La photo de groupe", role: Panne, poids: 2, moments: [Soir, Nuit], etapes: [
+    Montrer(Croisiere, -130, 184), Aller(Croisiere, 96, 184, 150), Regarder(Gauche), Pose(Surprise, 0.5), Rejoindre(Croisiere), Effet(Photos, 1.6), Pose(Coucou, 1.2), Pose(Mouais, 0.9), Effet(Flash, 1.1), Pose(Carbonise, 0.3), Casser(Ampoule), Pose(Carbonise, 1.4), Aller(Croisiere, -150, 184, 150), Raler,
+  ]),
+  // Le premier s'appuie. Le deuxième aussi, de l'autre côté. Ils ont des choses à se dire.
+  (nom: "le_deuxieme_tentacule", titre: "Le deuxième tentacule", role: Panne, poids: 2, etapes: [
+    Montrer(TentaculeD, 398, 240), Montrer(TentaculeG, 84, 240), Aller(TentaculeD, 316, 108, 200), Regarder(Droite), Rejoindre(TentaculeD), Casser(Penche), Pose(Surprise, 0.5), Aller(TentaculeG, 277, 126, 230), Rejoindre(TentaculeG), Parler(TentaculeG, Coeur, 1.1), Parler(TentaculeD, Note, 1.1), Pose(Poing, 0.8), Aller(TentaculeD, 398, 246, 200), Aller(TentaculeG, 84, 246, 200), Raler,
+  ]),
+  // Pas de signature, pas de départ.
+  (nom: "le_drone", titre: "Le drone de livraison", role: Panne, poids: 2, etapes: [
+    Montrer(Drone, 520, 60), Aller(Drone, 268, 150, 190), Marcher(Milieu), Regarder(Droite), Rejoindre(Drone), Parler(Drone, Question, 0.9), Pose(Croise, 0.8), Parler(Drone, Exclamation, 0.7), Pose(Poing, 0.6), Aller(Drone, 304, 50, 200), Rejoindre(Drone), Attendre(0.7), Casser(Toit), Montrer(Toit, 304, 62), Accrocher(Toit, Drone), Aller(Drone, 540, 0, 180), Pose(Surprise, 0.6), Raler,
+  ]),
+  // Toc toc toc. Un trou parfait, du travail de professionnel.
+  (nom: "le_pivert", titre: "Le pivert", role: Panne, poids: 2, moments: [Matin, Jour, Soir], etapes: [
+    Montrer(Pivert, -20, 80), Aller(Pivert, 297, 142, 190), Rejoindre(Pivert), Regarder(Droite), Attendre(1), Pose(Doute, 1.8), Casser(Trou), Aller(Pivert, 303, 142, 200), Pose(Surprise, 1.6), Raler, Aller(Pivert, -30, 60, 260),
+  ]),
+  // « Pardon, monsieur, c'est par où ? »
+  (nom: "la_montgolfiere", titre: "La montgolfière", role: Panne, poids: 2, moments: [Matin, Jour, Soir], etapes: [
+    Montrer(Montgolfiere, 520, 40), Aller(Montgolfiere, 304, 52, 110), Regarder(Droite), Rejoindre(Montgolfiere), Pose(Surprise, 0.4), Parler(Montgolfiere, Question, 1.1), Pose(Pointe, 1), Casser(Toit), Montrer(Toit, 304, 60), Accrocher(Toit, Montgolfiere), Aller(Montgolfiere, -40, 10, 110), Pose(Surprise, 0.8), Regarder(Gauche), Raler,
+  ]),
+  // Trois papillons, puis mille, puis plus de lumière du tout.
+  (nom: "les_papillons_de_nuit", titre: "Les papillons de nuit", role: Panne, poids: 2, moments: [Soir, Nuit], etapes: [
+    Effet(Insectes, 60), Regarder(Droite), Pose(TeteEnLair, 1.6), Pose(Doute, 1.4), Pose(Surprise, 0.6), Salir(Insectes), Attendre(0.8), Raler,
+  ]),
+  // Un autre phare, au loin. Il clignote plus vite.
+  (nom: "l_autre_phare", titre: "L'autre phare", role: Panne, poids: 2, moments: [Soir, Nuit], etapes: [
+    Montrer(PhareLoin, 66, 160), Regarder(Gauche), Pose(Longuevue, 1.6), Pose(Colere, 0.6), Effet(Duel, 4.6), Pose(Poing, 1.4), Pose(Debout, 1.4), Pose(Poing, 1.6), Casser(Ampoule), Effet(Secousse, 0.4), Pose(Surprise, 0.6), Pose(Mouais, 0.8), Raler,
   ]),
 
   // ================================================================ 3. Les réparations
@@ -545,6 +594,56 @@
     Effet(Echouage, 60), Pose(Surprise, 0.3), Pose(Sonne, 0.85), Casser(Penche), Effet(Secousse, 0.6), Regarder(Droite), Pose(Surprise, 1.1), Casser(Casse), Attendre(0.7), Effet(Secousse, 0.7), Attendre(0.8),
     // « Il y avait un phare, ici ? »
     Regarder(Gauche), Parler(Cargo, Phare, 1.1), Parler(Cargo, Question, 0.9), Pose(JetteCap, 1.8),
+  ]),
+  // Il cherche partout ce qu'il tient dans la main.
+  (nom: "le_bouchon", titre: "Le bouchon", role: Chute, poids: 2, etapes: [
+    Trotter(Quai), Regarder(Gauche), Pose(Peche, 1.5), Pose(Surprise, 0.4), Montrer(Bouchon, 58, 244), Pose(Tire, 1.7), Effet(Secousse, 0.5), Plouf(58, 240), Aller(Bouchon, 112, 190, 170), Pose(Tire, 0.1), Rejoindre(Bouchon), Cacher(Bouchon), Porter(Bouchon), Effet(Bouchon, 60), Pose(Debout, 0.9), Pose(Surprise, 0.7), Pose(Debout, 1.4),
+    Regarder(Droite), Casser(TombeG), Pose(Surprise, 1), Enlever(Feu), Pose(Debout, 0.6), Regarder(Gauche), Penser(Question, 1.2), Regarder(Droite), Penser(Question, 1), Pose(Morose, 0.9), Pose(Surprise, 0.6), Poser, Montrer(Bouchon, 113, 211), Pose(Blase, 0.4), Penser(Note, 1.6),
+  ]),
+  // Le stock de fusées était au sec. C'est l'essentiel.
+  (nom: "le_mauvais_bouton", titre: "Le mauvais bouton", role: Chute, poids: 2, etapes: [
+    Porter(Fusees), Marcher(Pied), Regarder(Droite), Poser, Montrer(CaisseFusees, 294, 204), Pose(Pousse, 0.2), Aller(CaisseFusees, 303, 204, 14), Pose(Pousse, 0.6), Rejoindre(CaisseFusees), Cacher(CaisseFusees), Pose(Mouais, 0.8), Pose(Interrupteur, 0.5), Effet(Fusees, 60), Pose(Surprise, 0.7), Trotter(Feu), Aller(Goeland, 196, 104, 90), Regarder(Droite), Pose(Surprise, 0.8),
+    Casser(Explose), Pose(Carbonise, 3), Parler(Goeland, Coeur, 1.2), Pose(TeteEnLair, 1), Pose(Mouais, 1.2),
+  ]),
+  // Il campait dessus depuis des années.
+  (nom: "l_ile_etait_une_tortue", titre: "L'île était une tortue", role: Chute, poids: 2, etapes: [
+    Marcher(Feu), Regarder(Gauche), Effet(Secousse, 0.6), Pose(Surprise, 0.6), Montrer(TeteTortue, 88, 262), Aller(TeteTortue, 88, 190, 52), Pose(Doute, 0.6), Rejoindre(TeteTortue), Pose(Doute, 0.9), Pose(Surprise, 0.6), Parler(TeteTortue, Soleil, 1), Effet(Secousse, 0.8), Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Pose(Surprise, 0.6),
+    Effet(Nage, 60), Pose(Derape, 0.8), Pose(Poing, 1), Penser(Juron, 1), Pose(Soupire, 1), Pose(Assis, 0.6), Pose(Boit, 2.4),
+  ]),
+  // Des heures de travail. Une mouette.
+  (nom: "les_dominos", titre: "Les dominos", role: Chute, poids: 2, etapes: [
+    Montrer(Dominos, 292, 0), Placer(262, 204, Pousse), Aller(Dominos, 300, 0, 7), Glisser(270, 204, 7, Pousse), Pose(Debout, 0.2), Glisser(208, 204, 34, Marche), Regarder(Droite), Pose(Mouais, 1), Aller(Goeland, 221, 196, 60), Pose(Croise, 0.4), Rejoindre(Goeland), Pose(Doute, 0.7), Effet(Domino, 60), Pose(Surprise, 1.5),
+    Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Effet(PinTombe, 60), Attendre(0.4), Regarder(Gauche), Attendre(0.35), Enlever(Tente), Pose(Surprise, 0.9), Montrer(Casquette, 206, 172), Aller(Casquette, 200, 202, 36), Rejoindre(Casquette), Regarder(Droite), Parler(Goeland, Note, 0.9), Pose(Poing, 0.2), Penser(Juron, 1.3),
+  ]),
+  // Tout s'explique.
+  (nom: "le_phare_gonflable", titre: "Le phare gonflable", role: Chute, poids: 2, etapes: [
+    Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.6), Aller(Goeland, 285, 197, 70), Rejoindre(Goeland), Attendre(0.5), Aller(Goeland, 287, 194, 60), Rejoindre(Goeland), Effet(Secousse, 0.4), Pose(Surprise, 0.5), Casser(Degonfle), Aller(Goeland, 271, 167, 120), Pose(Surprise, 0.8), Pose(TeteEnLair, 0.9), Regarder(Gauche), Pose(TeteEnLair, 0.8), Regarder(Droite), Pose(TeteEnLair, 1.7),
+    Pose(Blase, 1.6), Penser(Points, 1.4), Parler(Goeland, Note, 1.1), Pose(Soupire, 1.2),
+  ]),
+  // Rien de personnel.
+  (nom: "l_huissier", titre: "L'huissier", role: Chute, poids: 2, etapes: [
+    Montrer(Barque, -34, 226), Montrer(Huissier, -34, 224), Aller(Barque, 98, 226, 170), Aller(Huissier, 98, 224, 170), Montrer(Tabouret, 225, 204), Placer(225, 195, Boit), Regarder(Gauche), Rejoindre(Barque), Aller(Huissier, 124, 206, 90), Rejoindre(Huissier), Effet(Saisie, 60), Aller(Huissier, 288, 204, 72), Pose(Surprise, 0.1), Pose(Boit, 1.2), Regarder(Droite), Rejoindre(Huissier), Pose(Boit, 1.1),
+    Casser(Saisi), Enlever(Tente), Enlever(Maison), Effet(Secousse, 0.4), Pose(Boit, 0.7), Aller(Huissier, 124, 206, 66), Pose(Boit, 0.8), Cacher(Tabouret), Placer(225, 204, Sonne), Regarder(Gauche), Pose(Sonne, 0.7), Rejoindre(Huissier), Aller(Huissier, 98, 226, 70), Rejoindre(Huissier), Aller(Huissier, -120, 230, 90), Aller(Barque, -120, 230, 90), Pose(Poing, 0.2), Penser(Juron, 1.2), Pose(Soupire, 1),
+  ]),
+  // Des années qu'il croyait être seul.
+  (nom: "le_tournage", titre: "Coupez !", role: Chute, poids: 2, etapes: [
+    Marcher(Pied), Regarder(Droite), Pose(Frotte, 1.4), Montrer(Realisateur, 146, 210), Effet(Tournage, 60), Attendre(0.5), Montrer(Machino, 500, 224), Aller(Machino, 322, 204, 62), Parler(Realisateur, Clap, 1.2), Pose(Surprise, 0.7), Regarder(Gauche), Pose(Doute, 0.5), Marcher(Milieu), Regarder(Droite), Rejoindre(Machino), Pose(Doute, 0.4),
+    Casser(Carton), Pose(Surprise, 1), Aller(Machino, 540, 226, 46), Pose(Debout, 1.6), Regarder(Gauche), Pose(Discours, 1), Parler(Realisateur, UneEtoile, 1.3), Pose(Trepigne, 0.2), Penser(Juron, 1.1), Parler(Realisateur, Clap, 0.9),
+  ]),
+  // Il avait juste demandé une ampoule. Pour une fois que la radio marchait.
+  (nom: "la_grue", titre: "Le dépanneur", role: Chute, poids: 4, radio: Some(4), etapes: [
+    Trotter(Etabli), Regarder(Gauche), Pose(Appelle, 0.8), Penser(Idee, 1.1), Montrer(Grue, 560, 226), Aller(Grue, 414, 226, 100), Pose(Mouais, 0.6), Regarder(Droite), Rejoindre(Grue), Parler(Grue, Exclamation, 0.7), Pose(Coucou, 0.6), Effet(Boulet, 60), Pose(Coucou, 0.9), Pose(Doute, 1), Pose(Surprise, 1),
+    Casser(TombeG), Attendre(1), Enlever(Feu), Pose(Surprise, 1), Parler(Grue, Idee, 1), Montrer(AmpouleNeuve, 400, 184), Aller(AmpouleNeuve, 154, 182, 250), Rejoindre(AmpouleNeuve), Cacher(AmpouleNeuve), Porter(Ampoule), Pose(Debout, 1.4), Penser(Points, 1.2),
+  ]),
+  // Le regard est important.
+  (nom: "le_chat_geant", titre: "Le chat", role: Chute, poids: 2, etapes: [
+    Marcher(Tente), Regarder(Droite), Montrer(ChatGeant, 374, 262), Aller(ChatGeant, 374, 122, 110), Pose(Surprise, 0.6), Rejoindre(ChatGeant), Effet(Chat, 60), Pose(Doute, 1.5), Pose(Poing, 1), Pose(Croise, 1.5), Pose(Poing, 1), Pose(Debout, 1.3), Casser(TombeG), Attendre(1), Enlever(Feu), Pose(Surprise, 1.2), Parler(ChatGeant, Coeur, 1.3), Pose(JetteCap, 1.7),
+  ]),
+  // Une si jolie médaille. Il fallait bien l'accrocher quelque part.
+  (nom: "le_concours", titre: "Le plus beau phare", role: Chute, poids: 2, etapes: [
+    Montrer(Barque, -34, 226), Montrer(Inspecteur, -34, 224), Aller(Barque, 98, 226, 190), Aller(Inspecteur, 98, 224, 190), Regarder(Gauche), Rejoindre(Barque), Aller(Inspecteur, 122, 208, 110), Rejoindre(Inspecteur), Aller(Inspecteur, 188, 204, 90), Parler(Inspecteur, Etoile, 0.9), Rejoindre(Inspecteur), Montrer(Medaille, 200, 184), Pose(Sourit, 0.9),
+    Cacher(Medaille), Trotter(Pied), Regarder(Droite), Effet(Clou, 60), Effet(Medaille, 60), Pose(Marteau, 1.2), Pose(Sourit, 0.9), Effet(Fissure, 60), Effet(Secousse, 0.35), Pose(Surprise, 0.6), Effet(Fissure, 60), Effet(Secousse, 0.4), Attendre(0.4), Effet(Fissure, 60), Effet(Secousse, 0.5), Trotter(Milieu), Regarder(Droite),
+    Casser(Casse), Pose(Surprise, 0.9), Parler(Inspecteur, UneEtoile, 1), Aller(Goeland, 293, 184, 90), Pose(Doute, 0.4), Rejoindre(Goeland), Effet(Medaille, 0.01), Montrer(Medaille, 293, 190), Accrocher(Medaille, Goeland), Aller(Goeland, 271, 167, 50), Rejoindre(Goeland), Parler(Inspecteur, Etoile, 0.9), Pose(Facepalm, 1.3),
   ]),
 
   // ================================================================ 5. Clics

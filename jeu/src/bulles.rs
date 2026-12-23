@@ -32,6 +32,7 @@ pub fn dessin(i: Icone, t: f32) {
             let (x, y) = q(2.0); avec(en(4.4 + x, y), || { ovale(0.0, -1.2, 4.0, 3.8, n); arrondi(-2.2, 1.0, 4.4, 4.0, 0.8, n); for d in [-1.5, 1.5] { rond(d, -1.0, 1.1, WHITE); } for d in [-0.9, 0.9] { ligne(d, 3.0, d, 5.0, 0.5, WHITE); } });
             let (x, y) = q(3.0); etoile5(12.6 + x, y, 4.4, r);
         }
+        Icone::Clap => { arrondi(-7.4, -2.6, 14.8, 10.0, 1.0, n); for y in [1.6, 4.4] { ligne(-5.4, y, 5.4, y, 0.7, WHITE); } avec(en(-7.0, -3.4) * rot(-0.3 * (0.5 + 0.5 * (t * 5.0).sin())), || { arrondi(-0.4, -2.8, 14.8, 3.2, 0.6, n); for i in 0..4 { let x = 1.0 + i as f32 * 3.6; poly(&[vec2(x, -2.4), vec2(x + 1.7, -2.4), vec2(x + 0.7, 0.0), vec2(x - 1.0, 0.0)], WHITE); } }); }
         Icone::Larme => { trace("M0 -7C3 -2 5 0 5 2.500C5 8 -5 8 -5 2.500C-5 0 -3 -2 0 -7Z", b); ovale(-2.0, 2.6, 1.0, 1.7, alpha(WHITE, 0.6)); }
         Icone::Colere => for k in 0..4 { avec(rot(k as f32 * 1.5708 + 0.1), || courbe(vec2(1.6, -6.4), vec2(1.8, -1.8), vec2(6.4, -1.6), 1.9, 1.9, r)); },
         Icone::Telephone => { arrondi(-4.0, -7.0, 8.0, 14.0, 1.6, n); arrondi(-3.0, -5.2, 6.0, 9.4, 0.5, hex(0xa8dcf0)); rond(0.0, 5.6, 0.7, WHITE); }
@@ -50,8 +51,10 @@ pub fn dessin(i: Icone, t: f32) {
 pub fn bulle(m: &Monde, v: &Vue) {
     let Some((qui, i)) = m.bulle else { return };
     let (bx, by) = match qui.and_then(|o| m.objets.get(&o).map(|a| (o, a))) {
-        Some((o, a)) => { let (dx, dy) = visiteurs::bouche(o); (a.x + dx, a.y + dy) }
-        None => (m.heros.x + 3.0, m.heros.y - match m.attitude() { Pose::Dort => 15.0, Pose::Trepigne | Pose::Poing | Pose::Colere => 46.0, Pose::Assis | Pose::Peche | Pose::Boit | Pose::Lit | Pose::Tricote => 36.0, Pose::Hamac | Pose::BainPieds => 30.0, _ => 38.0 }),
+        // Le réalisateur est au premier plan, en bas de l'image.
+        Some((Objet::Realisateur, _)) => (146.0, v.y1 - 62.0),
+        Some((o, a)) => { let (dx, dy) = visiteurs::bouche(o); let p = vec2(a.x + dx, a.y + dy); if visiteurs::DERRIERE.contains(&o) { (p.x, p.y) } else { crate::fins::ile(m).transform_point2(p).into() } }
+        None => (crate::fins::ile(m).transform_point2(vec2(m.heros.x, m.heros.y)).x + 3.0, m.heros.y - match m.attitude() { Pose::Dort => 15.0, Pose::Trepigne | Pose::Poing | Pose::Colere => 46.0, Pose::Assis | Pose::Peche | Pose::Boit | Pose::Lit | Pose::Tricote => 36.0, Pose::Hamac | Pose::BainPieds => 30.0, _ => 38.0 }),
     };
     let k = m.age_bulle();
     // Petit rebond à l'apparition.

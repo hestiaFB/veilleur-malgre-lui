@@ -7,13 +7,13 @@ use crate::scenes::*;
 use macroquad::prelude::*;
 
 /// Ce qui se dessine derrière le rocher.
-pub const DERRIERE: [Objet; 8] = [Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
+pub const DERRIERE: [Objet; 11] = [Objet::ChatGeant, Objet::PhareLoin, Objet::Avion, Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
 
 /// Où accrocher la bulle d'un objet.
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
         Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
-        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), Objet::Poste => (-2.0, -8.0), Objet::PetitTentacule => (0.0, -8.0), _ => (0.0, -10.0),
+        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), Objet::Poste => (-2.0, -8.0), Objet::PetitTentacule => (0.0, -8.0), Objet::GirafeColis => (30.0, -108.0), Objet::Drone => (8.0, -8.0), Objet::Huissier => (3.0, -52.0), Objet::Machino => (3.0, -46.0), Objet::Grue => (-10.0, -40.0), Objet::ChatGeant => (-22.0, -34.0), Objet::TeteTortue => (18.0, -22.0), Objet::Realisateur => (0.0, 0.0), Objet::PhareLoin => (2.0, 134.0), Objet::Montgolfiere => (2.0, -14.0), Objet::TentaculeG | Objet::TentaculeD => (0.0, -8.0), _ => (0.0, -10.0),
     }
 }
 
@@ -68,6 +68,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
     // Posée : sur l'ardoise, sur le toit du phare ou sur la tête du gardien.
     let posee = (a.x - PERCHOIR.0).abs() < 1.0 || (a.x - PHARE_X).abs() < 3.0 && a.y < 60.0 || m.objets.get(&Objet::Bonhomme).is_some_and(|b| (a.x - b.x).abs() < 2.0) || a.y > 182.0 || (a.x - m.heros.x).abs() < 14.0 && a.y > m.heros.y - 52.0;
+    let posee = posee || m.objets.contains_key(&Objet::Nid) && (a.x - PHARE_X).abs() < 2.0;
     let vol = a.x != a.tx || a.y != a.ty || !posee;
     if vol { avec(en(a.x, a.y) * ech(if a.gauche { -1.0 } else { 1.0 }, 1.0), || { goeland(l, t); if m.echarpe { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(4.0 - k * 11.0, -0.6 - k * 1.5 + (t * 9.0 - k * 5.0).sin() * k * 1.3), 2.0) }).collect(); ruban(&v, l.c(0xd8584c)); rond(4.2, -0.6, 1.5, l.c(0xfff3de)); } }); return; }
     let rire = m.moquerie();
@@ -155,6 +156,7 @@ pub fn charge(m: &Monde, l: &Lumiere, c: Charge) {
         // Tenue à bout de bras : elle est dessinée avec lui.
         Charge::Lanterne => { lueur(0.0, 3.4, 40.0, 34.0, hex(0xffd070), 0.75); courbe(vec2(-1.8, 1.0), vec2(0.0, -2.6), vec2(1.8, 1.0), 0.5, 0.5, l.o(0x59606e)); arrondi(-2.0, 0.6, 4.0, 6.0, 0.8, hex(0xfff0b0)); arrondi(-2.6, 0.0, 5.2, 1.3, 0.4, l.o(0x59606e)); arrondi(-2.6, 6.0, 5.2, 1.3, 0.4, l.o(0x59606e)); }
         Charge::Damier => avec(en(1.0, 8.0), || damier(l)),
+        Charge::Bouchon => avec(en(2.0, 1.0), || crate::fins::bouchon(l)), Charge::Fusees => avec(en(2.0, -1.0), || crate::fins::caisse_de_fusees(l)), Charge::Ampoule => avec(en(1.6, -4.0) * ech(0.9, 0.9), || crate::fins::ampoule(l)),
     }
 }
 /// Un nuage qui lui ressemble : la casquette, la moustache, et le caractère.
@@ -178,7 +180,7 @@ fn meteore(m: &Monde, l: &Lumiere, a: &Acteur) {
     for i in 0..22 { let q = i as f32 / 22.0; let j = (m.t * 31.0 + i as f32 * 2.0).sin() * 3.0 * q; rond(a.x - d.x * q * 62.0 + d.y * j, a.y - d.y * q * 62.0 - d.x * j, 8.0 * (1.0 - q), alpha(mix(hex(0xfff0a0), hex(0xf07040), q), 1.0 - q)); }
     avec(en(a.x, a.y) * rot(if a.x == a.tx { 0.4 } else { m.t * 6.0 }), || { trace("M-7 -2L-3 -7L3 -6.500L7 -1L5.500 5L0 7L-6 4.500Z", l.c(0x8a7078)); for (x, y, r) in [(-2.0, -2.0, 1.8), (2.6, 1.4, 1.4), (-1.0, 3.4, 1.1)] { rond(x, y, r, l.o(0x6a5460)); } });
 }
-fn casserole(l: &Lumiere) { avec(en(0.0, 21.0), || crate::decor::dome(l, 1)); }
+pub fn casserole(l: &Lumiere) { avec(en(0.0, 21.0), || crate::decor::dome(l, 1)); }
 /// Le remplaçant : lisse, automatique, impeccable.
 /// Une île toute neuve, au loin, avec son phare, son canon et pas de gardien.
 fn phare_neuf(m: &Monde, l: &Lumiere, a: &Acteur) {
@@ -391,7 +393,9 @@ fn poulpe(m: &Monde, l: &Lumiere, a: &Acteur) {
 fn tentacule(m: &Monde, l: &Lumiere, a: &Acteur, gauche: bool) {
     let bx = if gauche { 84.0 } else { 398.0 };
     if a.y > 232.0 { return; }
-    let (p0, p2) = (vec2(bx, 238.0), vec2(a.x, a.y + (m.t * 2.0).sin() * 1.4));
+    // Posé sur le phare, il le suit quand il penche.
+    let bout = if !gauche && a.arrive() && a.y < 200.0 { pivot(m).transform_point2(vec2(a.x, a.y)) } else { vec2(a.x, a.y) };
+    let (p0, p2) = (vec2(bx, 238.0), bout + vec2(0.0, (m.t * 2.0).sin() * 1.4));
     let p1 = vec2(bx + (bx - 240.0) * 0.12 + (m.t * 1.2).sin() * 3.0, a.y - 48.0);
     let q = |k: f32| p0 * (1.0 - k) * (1.0 - k) + p1 * 2.0 * k * (1.0 - k) + p2 * k * k;
     let v = |e: f32, d: Vec2| -> Vec<(Vec2, f32)> { (0..=36).map(|i| { let k = i as f32 / 36.0; (q(k) + d, (15.0 - k * 10.5) * e) }).collect() };
@@ -460,6 +464,8 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Piece => avec(en(a.x, a.y) * ech((t * 4.0).cos().abs().max(0.25), 1.0), || { rond(0.0, 0.0, 3.8, l.o(0xd89a2c)); rond(-0.3, -0.2, 3.2, l.c(0xffd23c)); rect(-0.6, -1.8, 1.2, 3.6, l.o(0xd89a2c)); eclat(1.6, -2.0, 2.6 + (t * 5.0).sin(), WHITE); }),
         Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }
         Objet::NuageLui => nuage_lui(m, l, a),
+        Objet::Avion | Objet::GirafeColis | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) | Objet::Affaires => crate::ennuis::objet(m, l, o, a),
+        Objet::Bouchon | Objet::CaisseFusees | Objet::TeteTortue | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::ChatGeant | Objet::Medaille => crate::fins::objet(m, l, o, a),
         Objet::Luge | Objet::RougeGorge => crate::hiver::objet(m, l, o, a),
         Objet::Hamac | Objet::Chevalet | Objet::Tableau | Objet::Miroir | Objet::Chateau | Objet::PetitTentacule | Objet::Gateau | Objet::Poste | Objet::PosteVole | Objet::Talkie | Objet::Fil | Objet::Vis => crate::vie::objet(m, l, o, a),
         Objet::OeufPaques(_) | Objet::Seau | Objet::TableDeux | Objet::Traineau | Objet::Renne | Objet::Feuilles | Objet::Chaise | Objet::Boule | Objet::Pendule => crate::annee::objet(m, l, o, a),
@@ -529,13 +535,16 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         }
         Objet::Bouteilles => for i in 0..120 {
             // Elles tombent une à une et s'entassent.
-            let k = a.age - (i as f32).sqrt() * 0.47;
+            let k = a.age - (i as f32).sqrt() * 0.27;
             if k < 0.0 { continue; }
             let rang = (i as f32 / 120.0 * 6.0).floor();
             let dx = (hasard(i * 3) - 0.5) * (66.0 - rang * 9.6);
-            let but = sol(a.x + dx) - 2.0 - rang * 4.4;
+            let but = sol(a.x + dx) - 3.0 - rang * 6.0;
             let y = -14.0 + k * k * 260.0;
-            avec(en(a.x + dx, y.min(but)) * rot(if y < but { k * 8.0 } else { hasard(i * 7) * 6.0 }), || bouteille(l));
+            // Puis le tas s'écroule du côté de la mer.
+            let fuit = a.y * (0.7 + hasard(i + 33) * 0.9 + rang * 0.12); let x = a.x + dx + fuit;
+            if fuit > 0.0 { let bas = if x < 372.0 { sol(x) - 2.0 } else { 204.0 + (x - 372.0) * 1.6 + 10.0 }; if bas > 236.0 { continue; } avec(en(x, but.max(bas.min(but + fuit * 0.8)).min(bas.max(but))) * rot(hasard(i * 7) * 6.0 + fuit * 0.12), || avec(ech(1.5, 1.5), || bouteille(l))); continue; }
+            avec(en(a.x + dx, y.min(but)) * rot(if y < but { k * 8.0 } else { hasard(i * 7) * 6.0 }), || avec(ech(1.5, 1.5), || bouteille(l)));
         },
         Objet::Baleine => {
             let s = 201.0;

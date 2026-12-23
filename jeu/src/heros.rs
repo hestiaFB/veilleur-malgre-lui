@@ -168,7 +168,7 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
     let l = &l;
     let sol_ici = h.haut || (112.0..368.0).contains(&h.x);
     if sol_ici && !matches!(h.pose, Pose::Suspendu | Pose::Vole | Pose::Nage | Pose::Rame | Pose::Dort | Pose::Pompes | Pose::Electrise | Pose::Drapeau | Pose::Bronze | Pose::Transat | Pose::Hamac | Pose::BainPieds) && (h.haut || (h.y - sol(h.x)).abs() < 4.0) { ovale(h.x + 1.5, h.y + 0.6, 8.4, 1.5, alpha(l0.o(0x4c5040), 0.42)); }
-    let coiffe = if m.objets.contains_key(&Objet::Casquette) { Coiffe::Rien } else if m.effet(Effet::Casque).is_some() { Coiffe::Casserole } else if m.effet(Effet::Mousse).is_some() { Coiffe::Bonnet } else { coiffe(m) };
+    let coiffe = if [Objet::Casquette, Objet::Nid, Objet::Bernard(3)].iter().any(|o| m.objets.contains_key(o)) { Coiffe::Rien } else if m.effet(Effet::Casque).is_some() { Coiffe::Casserole } else if m.effet(Effet::Mousse).is_some() { Coiffe::Bonnet } else { coiffe(m) };
     let f = if h.pose == Pose::Dort { -1.0 } else { f };
     avec(en(h.x, h.y) * ech(f * ECH, ECH), || match h.pose {
         Pose::Dort => {
@@ -730,7 +730,7 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
         (Pose::Visse, true) => avec(en(g.x + 1.4, g.y - 1.8), || { rond(0.0, 0.0, 2.1, hex(couleur(m))); rect(-1.0, 1.6, 2.0, 1.8, l.o(0x8a94a4)); }),
         (Pose::Bricole, true) => avec(en(g.x + 1.2, g.y - 0.4) * rot(0.5), || { arrondi(-0.8, -3.6, 1.6, 6.4, 0.5, l.c(0xe8604c)); trace("M-1.600 -3.400L-1.200 -6.400L0 -5L1.200 -6.400L1.600 -3.400Z", l.c(0xb4bcc8)); }),
         // La corde va de ses mains au sommet du phare.
-        (Pose::Tire, false) => { let h = crate::decor::pivot(m).transform_point2(vec2(PHARE_X, GALERIE_Y + 6.0)); let f = if m.heros.gauche { -1.0 } else { 1.0 }; let b = vec2((h.x - m.heros.x) / (f * ECH), (h.y - m.heros.y) / ECH); let o = mains[0]; courbe(o, (o + b) * 0.5 + vec2(0.0, 3.0), b, 0.8, 0.8, l.c(0xe8d0a0)); courbe(mains[1], mains[1] + vec2(-4.0, 6.0), mains[1] + vec2(-3.0, 12.0), 0.8, 0.8, l.c(0xe8d0a0)); }
+        (Pose::Tire, false) if !m.objets.contains_key(&Objet::Bouchon) => { let h = crate::decor::pivot(m).transform_point2(vec2(PHARE_X, GALERIE_Y + 6.0)); let f = if m.heros.gauche { -1.0 } else { 1.0 }; let b = vec2((h.x - m.heros.x) / (f * ECH), (h.y - m.heros.y) / ECH); let o = mains[0]; courbe(o, (o + b) * 0.5 + vec2(0.0, 3.0), b, 0.8, 0.8, l.c(0xe8d0a0)); courbe(mains[1], mains[1] + vec2(-4.0, 6.0), mains[1] + vec2(-3.0, 12.0), 0.8, 0.8, l.c(0xe8d0a0)); }
         (Pose::Montre, true) => { arrondi(g.x - 2.4, g.y - 1.2, 1.4, 2.6, 0.4, l.o(0x59606e)); rond(g.x - 1.8, g.y - 0.2, 1.1, l.c(0xfff6e0)); }
         (Pose::Boit, true) => avec(en(g.x + 0.8, g.y - 0.6), || { ovale(2.4, -1.2, 1.5, 1.5, l.o(0xd05c50)); ovale(2.4, -1.2, 0.7, 0.7, l.c(PEAU)); arrondi(-2.0, -3.4, 4.2, 4.4, 0.7, l.c(0xea6a5a)); ovale(0.1, -3.3, 2.0, 0.6, l.o(0x5c3830)); for i in 0..2 { let k = (t * 0.6 + i as f32 * 0.5).fract(); courbe(vec2(-0.5 + i as f32, -4.0 - k * 3.0), vec2(0.8, -5.6 - k * 3.0), vec2(0.0, -7.0 - k * 3.0), 0.5, 0.2, alpha(WHITE, 0.5 * (1.0 - k))); } }),
         (Pose::Parapluie, false) => {

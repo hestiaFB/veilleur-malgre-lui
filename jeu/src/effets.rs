@@ -52,6 +52,7 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
 pub fn tremblement(m: &Monde) -> (Vec2, f32) {
     let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2),
         Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Zap => 1.1 * (1.0 - lisse((t - d + 0.4) / 0.4)), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
+        Effet::Fusees => if m.phare.panne.is_none() { 0.8 * lisse(t / 1.5) } else { 0.0 }, Effet::Bouchon => coup(2.6, 3.2, *t, 0.7), Effet::Domino => coup(1.6, 1.5, *t, 0.3), Effet::PinTombe => coup(2.6, 0.75, *t, 0.5), Effet::Boulet => coup(4.0, crate::fins::CHOC, *t, 0.5),
         Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
     // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
     let p = m.phare.depuis;
@@ -201,11 +202,13 @@ pub fn silhouette(m: &Monde, l: &Lumiere) {
 // ------------------------------------------------------------------- Baignoire
 /// 0 = mer pleine, 1 = mer vide.
 pub fn vidange(m: &Monde) -> f32 {
+    if let Some(t) = m.effet(Effet::Bouchon) { return lisse(t / 5.0); }
     let Some(t) = m.effet(Effet::Vidange) else { return 0.0 };
     (if t < 9.0 { t / 9.0 } else if t < 14.0 { 1.0 } else { 1.0 - (t - 14.0) / 9.5 }).clamp(0.0, 1.0)
 }
 pub fn baignoire(m: &Monde, l: &Lumiere, v: &Vue, vide: f32) {
-    let t = m.effet(Effet::Vidange).unwrap_or(0.0);
+    // Quand il a enlevé le bouchon lui-même, personne ne vient la remplir.
+    let t = m.effet(Effet::Vidange).unwrap_or(0.0); let lui = m.effet(Effet::Bouchon).is_some();
     let (w, bas) = (v.x1 - v.x0, v.y1.max(270.0));
     // L'émail apparaît sous la mer.
     rect(v.x0, HORIZON, w, bas - HORIZON, P::V(HORIZON, l.c(0xf4f8fa), bas, l.o(0xe0e8f0)));
@@ -215,11 +218,11 @@ pub fn baignoire(m: &Monde, l: &Lumiere, v: &Vue, vide: f32) {
     // La bonde, son bouchon et sa chaînette.
     ovale(56.0, 248.0, 19.0, 5.6, l.c(0xc8d2de)); ovale(56.0, 248.4, 14.5, 4.0, l.o(0x59606e)); ovale(56.0, 249.0, 12.0, 3.0, l.o(0x20202c));
     for i in -1..=1 { ligne(56.0 + i as f32 * 5.0, 246.0, 56.0 + i as f32 * 5.0, 251.6, 0.9, l.o(0x8a94a4)); }
-    if t < 14.0 {
+    if t < 14.0 && !lui {
         for i in 0..15 { let x = 76.0 + i as f32 * 2.9; rond(x, 250.0 + (i as f32 * 0.6).sin() * 3.0, 1.0, l.o(0xa8b4c4)); }
         ovale(124.0, 253.0, 11.0, 4.6, l.o(0x34384a)); ovale(124.0, 251.0, 11.0, 4.2, l.o(0x59606e)); ovale(124.0, 250.4, 3.0, 1.4, l.c(0xc8d2de));
     }
-    let y0 = HORIZON + vide * 122.0;
+    let y0 = HORIZON + vide * (bas - HORIZON + 4.0).max(122.0);
     if y0 < bas {
         let q = |x: f32| y0 + (x * 0.05 + m.t * 2.0).sin() * 0.9;
         bande(v.x0, v.x1, 4.0, q, |_| bas, P::V(y0, mix(l.mer[0], l.mer[1], vide), bas + 10.0, l.mer[2]));
@@ -278,6 +281,8 @@ pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
             for i in 0..34 { let k = i as f32 / 33.0; rond(-112.0 + k * 216.0, 13.0 + (i as f32 * 2.0 + t * 4.0).sin() * 1.6, 2.0 + (k * 3.14).sin() * 4.6, l.c(0xffffff)); }
         });
     }
+    crate::ennuis::devant(m, l, v);
+    crate::fins::devant(m, l, v);
     if let Some(k) = m.effet(Effet::Echouage) { echouage(l, k); }
     if let Some(k) = m.effet(Effet::Canon) { boulet(m, l, k); }
     if let Some(x) = m.barque() { corde(m, l, x); }
@@ -473,14 +478,7 @@ pub fn artifice(m: &Monde) {
         let c = hex([0xff8a78, 0xffdc70, 0x90e8a8, 0x90c8ff, 0xf0a8f0][i as usize % 5]);
         if k < 0.8 { let q = 1.0 - (1.0 - k / 0.8).powi(2); let py = HORIZON - (HORIZON - y) * q; ligne(x, py, x, py + 14.0 * (1.0 - q) + 2.0, 0.9, hex(0xffe8b8)); continue; }
         let q = (k - 0.8) / 2.2;
-        let e = 1.0 - (1.0 - q).powi(3);
-        lueur(x, y, 60.0, 60.0, c, 0.45 * (1.0 - q).powi(2));
-        for j in 0..42 {
-            let a = j as f32 / 42.0 * std::f32::consts::TAU + hasard(i) * 3.0;
-            let r = e * (20.0 + (j % 3) as f32 * 9.0);
-            let p = |r: f32| vec2(x + a.cos() * r, y + a.sin() * r + q * q * 16.0 * r / 38.0);
-            ruban(&[(p(r * 0.72), 0.2), (p(r), 1.2 * (1.0 - q * 0.6))], alpha(mix(c, WHITE, 0.3 * (1.0 - q)), 1.0 - q));
-        }
+        crate::fins::gerbe(x, y, c, q, 1.0);
     }
 }
 
@@ -492,7 +490,8 @@ pub fn rideau(m: &Monde, v: &Vue) {
     let noir = hex(0x14131f);
     if !m.iris || k <= 0.0 { rect(v.x0 - 1.0, v.y0 - 1.0, w + 2.0, h + 2.0, alpha(noir, 1.0 - k)); return; }
     let vu = m.heros.pose != Pose::Cache && (v.x0..v.x1).contains(&m.heros.x) && (v.y0..v.y1).contains(&(m.heros.y - 20.0));
-    let c = if vu { vec2(m.heros.x, m.heros.y - 24.0) } else { vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0) };
+    let h = crate::fins::ile(m).transform_point2(vec2(m.heros.x, m.heros.y - 24.0));
+    let c = if vu { vec2(h.x.max(v.x0 + 14.0), h.y) } else { vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0) };
     // Assez grand pour dégager les quatre coins quand il est ouvert.
     let grand = [vec2(v.x0, v.y0), vec2(v.x1, v.y0), vec2(v.x0, v.y1), vec2(v.x1, v.y1)].into_iter().map(|p| p.distance(c)).fold(0.0, f32::max) + 6.0;
     let r = if k < 0.18 { 34.0 * k / 0.18 } else { 34.0 + (grand - 34.0) * (k - 0.18) / 0.82 };

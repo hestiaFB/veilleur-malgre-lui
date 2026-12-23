@@ -7,7 +7,7 @@ use crate::scenes::*;
 use macroquad::prelude::*;
 
 fn debout(m: &Monde) -> bool {
-    !m.phare.panne.is_some_and(|p| matches!(p, Panne::Casse | Panne::Ecroule | Panne::Explose) || p.tombe()) && m.phare.angle.abs() < 0.02 && m.effet(Effet::Depart).is_none() && m.effet(Effet::Decollage).is_none()
+    !m.phare.panne.is_some_and(|p| matches!(p, Panne::Casse | Panne::Ecroule | Panne::Explose) || p.tombe() || p.envole()) && m.phare.angle.abs() < 0.02 && m.effet(Effet::Depart).is_none() && m.effet(Effet::Decollage).is_none()
 }
 
 /// La couleur que la fête donne à la lampe du phare.

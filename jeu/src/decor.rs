@@ -278,7 +278,7 @@ pub fn eclats(m: &Monde, l: &Lumiere) {
         for i in 0..8 { let a = i as f32 * 0.785 + 0.3; let u = vec2(a.cos(), a.sin()); let (a, b) = (c + u * (12.0 + k * 20.0), c + u * (17.0 + k * 26.0)); trait_(a, b, 1.2 * (1.0 - k), alpha(hex(0xffe68c), 1.0 - k)); }
     }
     let k = p.depuis;
-    let (y, n, c) = match p.panne { Some(Panne::Ampoule) => (GALERIE_Y - 8.0, 12, 0xfff6d0), Some(Panne::Trou) => (GALERIE_Y + 52.0, 18, 0xf0e4cc), Some(Panne::Toit) => (GALERIE_Y - 20.0, 10, 0xe0705c), Some(Panne::Vitres) => (GALERIE_Y - 8.0, 14, match p.salete { Salete::Fiente => 0xffffff, Salete::Pizza => 0xffc040, Salete::Encre => 0x5c4080, Salete::Poisson => 0xc8ecfc, Salete::Algues => 0x7ca068 }), _ => return };
+    let (y, n, c) = match p.panne { Some(Panne::Ampoule) => (GALERIE_Y - 8.0, 12, 0xfff6d0), Some(Panne::Trou) => (GALERIE_Y + 52.0, 18, 0xf0e4cc), Some(Panne::Toit) => (GALERIE_Y - 20.0, 10, 0xe0705c), Some(Panne::Vitres) => (GALERIE_Y - 8.0, 14, match p.salete { Salete::Fiente => 0xffffff, Salete::Pizza => 0xffc040, Salete::Encre => 0x5c4080, Salete::Insectes => 0x3a3430, Salete::Poisson => 0xc8ecfc, Salete::Algues => 0x7ca068 }), _ => return };
     if k > 0.9 { return; }
     for i in 0..n { let (vx, vy) = ((hasard(i) - 0.5) * 80.0, -hasard(i + 30) * 55.0); avec(en(PHARE_X + vx * k, y + vy * k + 90.0 * k * k) * rot(k * 9.0 + i as f32), || arrondi(-1.4, -0.9, 2.8, 1.8, 0.5, alpha(l.c(c), 1.0 - k))); }
 }
@@ -288,6 +288,7 @@ pub fn pin(m: &Monde, l: &Lumiere) {
     let v = (m.t * 0.7).sin() * (0.8 + 2.2 * m.air.vent);
     let (x, y) = (142.0, 203.0);
     let t = l.o(0x9c6c58);
+    avec(en(x, y) * rot(crate::fins::pin_couche(m)) * en(-x, -y), || {
     courbe(vec2(x, y), vec2(x + 5.0, y - 22.0), vec2(x - 3.0 + v * 0.5, y - 45.0), 4.2, 2.4, t);
     courbe(vec2(x + 2.4, y - 24.0), vec2(x + 5.0, y - 34.0), vec2(x + 13.0 + v * 0.6, y - 45.0), 2.2, 1.2, t);
     courbe(vec2(x + 1.0, y - 30.0), vec2(x - 6.0, y - 38.0), vec2(x - 15.0 + v * 0.6, y - 46.0), 1.8, 1.0, t);
@@ -299,10 +300,12 @@ pub fn pin(m: &Monde, l: &Lumiere) {
         let b = m.neige_au_sol();
         if b > 0.0 { for (dx, dy, rx, ry) in [(-19.0, -4.6, 7.4, 2.4), (-7.0, -9.8, 9.6, 3.2), (7.5, -11.6, 10.0, 3.3), (19.0, -5.8, 6.8, 2.2)] { ovale(dx, dy, rx, ry, alpha(l.c(0xfbfdff), b)); } }
     });
+    });
 }
 
 pub fn allume(_: &Monde, l: &Lumiere) -> bool { l.nuit > 0.35 }
 pub fn lampe(m: &Monde) -> f32 {
+    if let Some(v) = crate::ennuis::ma_lampe(m) { return v; }
     if let Some(t) = m.effet(Effet::PhareClignote) { return if (t * 7.0).sin() > -0.2 { 1.0 } else { 0.1 }; }
     // Il hésite une fraction de seconde avant de repartir.
     if m.eclaire() { if m.phare.repare < 0.3 && (m.phare.repare * 22.0).sin() < 0.0 { 0.2 } else { 1.0 } } else { 0.0 }
@@ -321,7 +324,7 @@ pub fn pivot(m: &Monde) -> Affine2 {
     (if m.phare.retourne { t * en(0.0, -141.0) * ech(1.0, -1.0) } else { t }) * en(-PHARE_X, -bas)
 }
 /// Demi-largeur de la tour à la hauteur y (0 = galerie, 113 = sol).
-fn tour(y: f32) -> f32 { 8.6 + 7.0 * (y / 113.0).max(0.0).powf(1.55) }
+pub fn tour(y: f32) -> f32 { 8.6 + 7.0 * (y / 113.0).max(0.0).powf(1.55) }
 fn anneau(y0: f32, y1: f32, x0: f32, x1: f32, p: impl Into<P>) {
     // Tranche de tour : les bords suivent l'arrondi du cylindre.
     let arc = |y: f32, u: f32| vec2(u * tour(y), y + 2.0 * (1.0 - u * u));
@@ -338,6 +341,7 @@ pub fn phare(m: &Monde, l: &Lumiere) {
     let ecroule = p.panne == Some(Panne::Ecroule);
     if parti(m) { trou_de_phare(l); }
     if p.panne == Some(Panne::Explose) { explose(m, l); return; }
+    if let Some(q) = p.panne.filter(|q| q.envole()) { crate::fins::phare(m, l, q); return; }
     if p.panne.is_some_and(|c| c.tombe()) { bascule(m, l); return; }
     if let Some((x, y, _, pas)) = m.promenade() { jambes(l, x, y, pas); }
     if dy == 0.0 && !p.emporte && !parti(m) { ovale(PHARE_X + 5.0, sol(PHARE_X) + 1.5, if ecroule { 34.0 } else { 23.0 }, 3.4, alpha(l.o(0x4c5040), 0.4)); }
@@ -356,6 +360,7 @@ pub fn phare(m: &Monde, l: &Lumiere) {
         fut(m, l, if casse || p.pansement { 3 } else { 0 }, 6);
         if casse { arrachement(l, 56.7); }
         porte(l);
+        clou(m, l);
         if casse { return; }
         if !p.pansement { fut(m, l, 0, 3); lanterne(m, l, lampe(m)); }
         else {
@@ -421,10 +426,19 @@ fn bras(m: &Monde, l: &Lumiere) {
 fn marques(m: &Monde, l: &Lumiere) {
     let couche = m.phare.panne.is_some_and(|p| p.tombe());
     tampons(m, |y| !couche || y < COUPE);
+    if couche || m.phare.panne != Some(Panne::Casse) { fissures(m, l, couche); }
+    if m.effet(Effet::Corde).is_some() { let y = 24.0; for d in [0.0, 1.8] { let w = tour(y + d) + 0.7; courbe(vec2(-w, y + d), vec2(0.0, y + d + 4.6), vec2(w, y + d), 1.7, 1.7, l.c(0xe8d0a0)); } }
+}
+/// Le clou de trop, et la médaille quand il y en a une.
+fn clou(m: &Monde, l: &Lumiere) {
+    if m.effet(Effet::Clou).is_none() { return; }
+    let n = m.effets.iter().filter(|e| e.0 == Effet::Fissure).count();
+    let y = 91.0; let x = -tour(y) + 0.6; let d = if n > 0 { 1.4 } else if m.heros.pose == Pose::Marteau { 5.0 } else { 3.4 };
+    if m.effet(Effet::Medaille).is_some() { avec(en(x - d + 1.6, y + 9.6) * rot((m.t * 2.2).sin() * 0.1), || crate::fins::medaille(l)); }
+    ligne(x + 2.0, y, x - d, y, 1.5, l.o(0x8a94a4)); arrondi(x - d - 1.4, y - 2.8, 1.8, 5.6, 0.5, l.c(0xc8d0dc));
+}
+fn fissures(m: &Monde, l: &Lumiere, couche: bool) {
     if m.effet(Effet::Clou).is_some() {
-        let n = m.effets.iter().filter(|e| e.0 == Effet::Fissure).count();
-        let y = 91.0; let x = -tour(y) + 0.6; let d = if n > 0 { 1.4 } else if m.heros.pose == Pose::Marteau { 5.0 } else { 3.4 };
-        ligne(x + 2.0, y, x - d, y, 1.5, l.o(0x8a94a4)); arrondi(x - d - 1.4, y - 2.8, 1.8, 5.6, 0.5, l.c(0xc8d0dc));
         // Une fissure monte d'un bout à l'autre, et lance des branches.
         let but: f32 = m.effets.iter().filter(|e| e.0 == Effet::Fissure).map(|e| lisse(e.1 / 0.22)).sum::<f32>() / 3.0;
         if but > 0.0 {
@@ -436,7 +450,6 @@ fn marques(m: &Monde, l: &Lumiere) {
             for i in 1..11 { let k = i as f32 / 12.0; if k > but { break; } let a = p(k); let s = if i % 2 == 0 { 1.0 } else { -1.0 }; let b = a + vec2(s * (3.0 + hasard(i) * 3.0), -2.0 - hasard(i + 9) * 4.0); if b.x.abs() < tour(b.y) { ligne(a.x, a.y, b.x, b.y, 0.9, l.o(0x34303c)); } }
         }
     }
-    if m.effet(Effet::Corde).is_some() { let y = 24.0; for d in [0.0, 1.8] { let w = tour(y + d) + 0.7; courbe(vec2(-w, y + d), vec2(0.0, y + d + 4.6), vec2(w, y + d), 1.7, 1.7, l.c(0xe8d0a0)); } }
 }
 fn tampons(m: &Monde, ici: impl Fn(f32) -> bool) { for i in 0..m.phare.croix.min(3) as usize { let (x, y, r, a) = [(-5.0, 83.0, 5.4, 0.1), (2.0, 65.0, 5.6, -0.16), (3.4, 86.0, 7.0, 0.05)][i]; if ici(y) { croix(x, y, r, a); } } }
 /// Le refus de l'inspecteur : une croix rouge, sans un mot.
@@ -491,7 +504,7 @@ fn explose(m: &Monde, l: &Lumiere) {
     if t > 0.8 { for i in 0..9 { let k = (t * 0.32 + i as f32 / 9.0).fract(); rond(PHARE_X + (hasard(i) - 0.5) * 22.0 + (k * 5.0 + i as f32).sin() * 4.0, 198.0 - k * 74.0, 3.0 + k * 9.0, alpha(l.o(0x6a6472), 0.5 * (1.0 - k) * lisse(k * 5.0))); } }
 }
 /// Les bandes de la tour, de a à b (0 en haut, 6 au sol), avec leurs fenêtres.
-fn fut(m: &Monde, l: &Lumiere, a: usize, b: usize) {
+pub fn fut(m: &Monde, l: &Lumiere, a: usize, b: usize) {
     let p = &m.phare;
     for i in a..b {
         // Remonté dans le désordre : bandes de travers, couleurs mélangées.
@@ -517,7 +530,7 @@ fn fut(m: &Monde, l: &Lumiere, a: usize, b: usize) {
         });
     }
 }
-fn porte(l: &Lumiere) {
+pub fn porte(l: &Lumiere) {
     avec(en(-1.0, 113.0), || {
         trace("M-7.500 0L-7.500 -13C-7.500 -23 7.500 -23 7.500 -13L7.500 0Z", l.o(0xe6d4b6));
         trace("M-5.700 0L-5.700 -12.600C-5.700 -20.500 5.700 -20.500 5.700 -12.600L5.700 0Z", P::H(-5.7, l.c(0x6f9db4), 5.7, l.o(0x5c8aa4)));
@@ -542,7 +555,8 @@ fn pansement(l: &Lumiere) {
 }
 fn trou(m: &Monde, l: &Lumiere) {
     avec(en(-1.0, 50.0), || {
-        trace("M-6 -5L-2 -7L2.500 -5.500L6.500 -2L5 3L6 6L0.500 7L-4 5.500L-7 2Z", l.c(0xd08e6c)); trace("M-4.600 -3.800L-1.600 -5.200L2 -4L5 -1.400L3.800 2.600L4.400 4.600L0.400 5.400L-3 4.200L-5.400 1.400Z", l.o(0x3c3440));
+        if m.phare.rond { rond(0.0, 0.0, 6.4, l.c(0xd08e6c)); rond(0.0, 0.0, 5.4, l.o(0x3c3440)); ovale(0.0, -4.6, 3.6, 0.6, alpha(l.o(0x20202c), 0.5)); }
+        else { trace("M-6 -5L-2 -7L2.500 -5.500L6.500 -2L5 3L6 6L0.500 7L-4 5.500L-7 2Z", l.c(0xd08e6c)); trace("M-4.600 -3.800L-1.600 -5.200L2 -4L5 -1.400L3.800 2.600L4.400 4.600L0.400 5.400L-3 4.200L-5.400 1.400Z", l.o(0x3c3440)); }
         match m.phare.trou {
             1 => for (y, a) in [(-4.0, 0.2), (0.4, -0.16), (4.6, 0.1)] { avec(en(0.0, y) * rot(a), || { arrondi(-9.6, -1.6, 19.2, 3.2, 0.5, l.c(0xd8a870)); rect(-9.6, 0.7, 19.2, 0.8, l.o(0xb08254)); for x in [-7.8, 7.8] { rond(x, 0.0, 0.5, l.o(0x504040)); } }); },
             2 => avec(rot(0.09), || { ligne(-5.0, -7.0, 0.0, -11.0, 0.35, l.o(0x6a5450)); ligne(5.0, -7.0, 0.0, -11.0, 0.35, l.o(0x6a5450)); arrondi(-8.4, -7.4, 16.8, 14.6, 0.8, l.c(0xe8bc60)); arrondi(-6.8, -5.8, 13.6, 11.4, 0.3, l.c(0x9cd0e8)); trace("M-6.800 2C-3 0.500 3 3 6.800 1.500L6.800 5.600L-6.800 5.600Z", l.c(0x5c9ab8)); rect(-1.0, -3.0, 2.4, 5.6, l.c(0xfff3de)); rect(-1.0, -1.4, 2.4, 1.6, l.c(0xe0705c)); rond(3.8, -3.6, 1.2, l.c(0xffd860)); }),
@@ -553,7 +567,7 @@ fn trou(m: &Monde, l: &Lumiere) {
 /// Le câble qui alimente la lampe depuis la maisonnette.
 fn cable(m: &Monde, l: &Lumiere) {
     let p = &m.phare;
-    if effets::phare_dy(m) < -2.0 || p.emporte || parti(m) || matches!(p.panne, Some(Panne::Ecroule | Panne::TombeD)) { return; }
+    if effets::phare_dy(m) < -2.0 || p.emporte || parti(m) || p.panne.is_some_and(Panne::envole) || matches!(p.panne, Some(Panne::Ecroule | Panne::TombeD)) { return; }
     let c = l.o(0x2c2838);
     // Il sort du pied du phare, court dans l'herbe et remonte sur le mur de la maison.
     let brin = |a: Vec2, p: Vec2, q: Vec2, b: Vec2| { let v: Vec<(Vec2, f32)> = (0..=14).map(|i| { let k = i as f32 / 14.0; let u = 1.0 - k; (a * u * u * u + p * 3.0 * u * u * k + q * 3.0 * u * k * k + b * k * k * k, 1.5) }).collect(); ruban(&v, c); };
@@ -601,7 +615,7 @@ pub fn dome(l: &Lumiere, n: u8) {
         }
     }
 }
-fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
+pub fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
     let p = &m.phare;
     let vif = hex(couleur_lampe(m));
     let nu = p.panne == Some(Panne::Toit) || p.decoiffe;
@@ -632,7 +646,7 @@ fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
 fn salissure(m: &Monde, l: &Lumiere) {
     let k = lisse(m.phare.depuis / 0.25);
     let coule = (m.phare.depuis * 1.6).min(5.0);
-    let c = match m.phare.salete { Salete::Fiente => 0xfdfbf0, Salete::Pizza => 0xf4b440, Salete::Encre => 0x4a3470, Salete::Poisson => 0x9cc8dc, Salete::Algues => 0x5c8850 };
+    let c = match m.phare.salete { Salete::Fiente => 0xfdfbf0, Salete::Pizza => 0xf4b440, Salete::Encre => 0x4a3470, Salete::Poisson => 0x9cc8dc, Salete::Algues => 0x5c8850, Salete::Insectes => { crate::ennuis::sur_les_vitres(m, l, k); return; } };
     let c = l.c(c);
     for (x, y, r) in [(-3.0, -11.0, 5.0), (3.4, -9.0, 4.6), (0.0, -14.0, 4.4), (0.4, -5.6, 4.6)] { ovale(x, y, r * k, r * 0.9 * k, c); }
     for (x, y, h) in [(-5.0, -8.0, 5.0), (-1.4, -4.0, 6.0), (2.6, -5.0, 8.0), (5.8, -7.0, 4.0)] { trait_(vec2(x, y), vec2(x, y + h * 0.4 + coule), 1.9 * k, c); }
@@ -646,7 +660,7 @@ fn salissure(m: &Monde, l: &Lumiere) {
 /// Le garde-corps, dessiné par-dessus quand le héros est sur la galerie.
 pub fn garde_corps(m: &Monde, l: &Lumiere) {
     // Quand le haut est par terre, le garde-corps y est aussi.
-    if matches!(m.phare.panne, Some(Panne::Casse | Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose)) { return; }
+    if m.phare.panne.is_some_and(Panne::envole) || matches!(m.phare.panne, Some(Panne::Casse | Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose)) { return; }
     avec(pivot(m) * en(PHARE_X, GALERIE_Y), || {
         let c = l.o(0x59606e);
         for i in 0..=8 { ligne(-14.0 + i as f32 * 3.5, -8.0, -14.0 + i as f32 * 3.5, -0.4, 0.6, c); }
@@ -689,7 +703,8 @@ pub fn verglas(m: &Monde, l: &Lumiere) {
 }
 
 /// La maisonnette du gardien.
-pub fn maison(m: &Monde, l: &Lumiere) {
+pub fn maison(m: &Monde, l: &Lumiere) { if !m.enleves.contains(&Decor::Maison) { maison_seule(m, l); } }
+pub fn maison_seule(m: &Monde, l: &Lumiere) {
     // Quand il est dedans, la fenêtre s'allume et la cheminée fume plus fort.
     let dedans = m.heros.pose == Pose::Cache && (m.heros.x - 340.0).abs() < 4.0 && !m.heros.haut;
     let on = allume(m, l) || dedans;

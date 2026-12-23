@@ -75,6 +75,12 @@ pub enum Objet {
     Poste, PosteVole, Talkie, Fil, Vis,
     /// L'hiver : la luge, et le rouge-gorge qui habite le toit de la maison.
     Luge, RougeGorge,
+    /// Les nouveaux ennuis : l'avion de la poste, la girafe livrée par erreur, le drone, le pivert, la montgolfière, l'autre phare, le nid.
+    Avion, GirafeColis, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
+    /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 2 la casserole, 3 la casquette), et ce qu'il convoite.
+    Bernard(u8), Affaires,
+    /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
+    Bouchon, CaisseFusees, TeteTortue, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, ChatGeant, Medaille,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -84,6 +90,8 @@ pub enum Objet {
 pub enum Icone {
     Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
     Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone, Radio,
+    /// « Coupez ! »
+    Clap,
     /// Des gros mots de bande dessinée.
     Juron,
 }
@@ -169,6 +177,14 @@ pub enum Effet {
     PosteSaute,
     /// L'hiver : une aurore dans le ciel, et son pantalon trop près du feu.
     Aurore, Roussi,
+    /// La girafe tend le cou. Les insectes arrivent. Tout le paquebot prend la même photo. Les deux phares se provoquent.
+    Cou, Insectes, Flash, Duel,
+    /// La mer se vide pour de bon. Toutes les fusées partent du phare. L'île s'en va à la nage.
+    Bouchon, Fusees, Nage,
+    /// Les dominos tombent (le dernier touche le phare après 1,5 s), et le pin se couche sur la tente (0,75 s).
+    Domino, PinTombe,
+    /// Tout est saisi. L'équipe du film est là. La boule de la grue recule, puis touche le phare (2,9 s). Le chat pousse, trois fois. La médaille est accrochée au clou.
+    Saisie, Tournage, Boulet, Chat, Medaille,
 }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
@@ -178,16 +194,22 @@ pub enum Panne { Ampoule, Vitres, Courant, Toit, Trou, Penche, Casse, Ecroule,
     TombeG, TombeD,
     /// Un boulet de canon. Il n'en reste que la lanterne, qui retombe dans le trou.
     Explose,
+    /// Il était gonflable, il était en carton, il est saisi : il n'y a plus de phare du tout.
+    Degonfle, Carton, Saisi,
 }
-impl Panne { pub fn tombe(self) -> bool { matches!(self, Panne::TombeG | Panne::TombeD) } }
+impl Panne {
+    pub fn tombe(self) -> bool { matches!(self, Panne::TombeG | Panne::TombeD) }
+    /// Il est parti d'un seul morceau.
+    pub fn envole(self) -> bool { matches!(self, Panne::Degonfle | Panne::Carton | Panne::Saisi) }
+}
 
 /// Ce qu'il peut porter dans les bras en marchant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Charge { Bois, Seau, Linge, Poisson, Damier, Lanterne }
+pub enum Charge { Bois, Seau, Linge, Poisson, Damier, Lanterne, Bouchon, Fusees, Ampoule }
 
 /// Ce qui recouvre les vitres.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Salete { Fiente, Pizza, Encre, Poisson, Algues }
+pub enum Salete { Fiente, Pizza, Encre, Poisson, Algues, Insectes }
 
 /// La place d'une carte dans la scénette.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -235,7 +257,7 @@ pub enum Fete { NouvelAn, Chandeleur, SaintValentin, PremierAvril, Paques, Musiq
 pub enum Saison { Printemps, Ete, Automne, Hiver }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Decor { Tente, Feu }
+pub enum Decor { Tente, Feu, Maison }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Cote { Gauche, Droite }

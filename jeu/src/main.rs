@@ -5,6 +5,8 @@ mod bulles;
 mod decor;
 mod dessin;
 mod effets;
+mod ennuis;
+mod fins;
 mod heros;
 mod hiver;
 mod lumiere;
