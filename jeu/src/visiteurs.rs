@@ -493,6 +493,9 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Caisse => { avec(ici, || caisse(l, m.temps.noel())); if eau { ecume(m, l, a.x, y + 6.0, 18.0); } }
         Objet::Bouteille => { avec(ici * rot(if eau { (t * 2.0).sin() * 0.3 } else { t * 9.0 }), || bouteille(l)); if eau { ecume(m, l, a.x, y + 2.6, 12.0); } }
         Objet::Poisson if crate::seau::dans_le_seau(m, o) => {}
+        // Au bout de sa ligne : un remous, puis la prise pendue au fil. Le poisson se débat, la botte non.
+        Objet::Poisson | Objet::Botte if crate::canne::au_bout(m, o) => if crate::canne::sous_l_eau(a) { ecume(m, l, crate::canne::remous(m, a), 231.0, 13.0); }
+            else if o == Objet::Botte { avec(ici * rot((t * 3.0).sin() * 0.16), || botte(l)); } else { avec(ici * rot(1.5708 + (t * 17.0).sin() * 0.3), || poisson(l)); },
         // Il est dessiné la tête à gauche : quand il part à droite, on le retourne.
         Objet::Poisson => avec(ici * ech(if a.v > 0.0 && !a.gauche { -1.0 } else { 1.0 }, 1.0) * rot(if marche && !eau { (t * 16.0).sin() * 0.4 } else { 0.0 }), || poisson(l)),
         Objet::Botte => avec(ici * rot(if marche && a.v > 50.0 { t * 10.0 } else { 0.0 }), || botte(l)),

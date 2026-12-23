@@ -6,6 +6,7 @@
 - **Des bulles bien plus variées.** Une même idée se dit de plusieurs façons, jamais deux fois de suite la même : un volcan, un « GRRR! », un nuage noir, un sablier, un mouton qui saute la barrière. La mouette a son propre vocabulaire, surtout pour se moquer.
 - **De vrais moments de calme.** Entre deux événements, il ne se passe rien pendant une à dix secondes, au hasard. Il regarde la mer, il croise les bras, il attend. La durée choisie pour les histoires reste la même.
 - **Sa canne à pêche ne disparaît plus.** Elle a sa place sur l'île, contre le banc, et il la garde en main quand il tire : dans « Le bouchon », elle plie en deux.
+- **Il pêche pour de bon.** Quand ça mord, le flotteur plonge, il tire, la canne plie, et la prise sort de l'eau au bout du fil : un poisson qui se débat, ou une botte.
 
 ## 1.0.2 — Le format respecté, et les poissons à l'endroit
 

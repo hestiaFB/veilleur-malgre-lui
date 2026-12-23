@@ -15,8 +15,17 @@ fn trace(l: &Lumiere, g: Vec2, plie: Vec2, bout: Vec2) {
 fn flotteur(l: &Lumiere, x: f32, y: f32) { rond(x, y, 1.5, l.c(0xfff6ea)); avec(en(x, y), || crate::pinceau::trace("M-1.500 0C-1.500 -2 1.500 -2 1.500 0Z", l.c(0xe8604c))); }
 fn fil(l: &Lumiere, a: Vec2, c: Vec2, b: Vec2) { courbe(a, c, b, 0.24, 0.24, alpha(l.c(0xffffff), 0.8)); }
 
-/// Il tire sur quelque chose de beaucoup trop gros pour lui.
-fn combat(m: &Monde) -> bool { !m.heros.haut && m.heros.pose == Pose::Tire && m.objets.contains_key(&Objet::Bouchon) }
+/// Il tire : un poisson, une botte, ou quelque chose de beaucoup trop gros pour lui.
+pub fn combat(m: &Monde) -> bool { prise(m).is_some() }
+/// Ce qui est au bout du fil.
+fn prise(m: &Monde) -> Option<(Objet, &Acteur)> {
+    if m.heros.haut || m.heros.pose != Pose::Tire || m.heros.x > 130.0 { return None; }
+    [Objet::Bouchon, Objet::Poisson, Objet::Botte].into_iter().find_map(|o| m.objets.get(&o).map(|a| (o, a)))
+}
+pub fn au_bout(m: &Monde, o: Objet) -> bool { prise(m).is_some_and(|(p, _)| p == o) }
+/// Encore sous l'eau : on ne voit que le remous, qui part d'un côté puis de l'autre.
+pub fn sous_l_eau(a: &Acteur) -> bool { a.y > 226.0 }
+pub fn remous(m: &Monde, a: &Acteur) -> f32 { a.x + (m.t * 5.3).sin() * 5.0 + (m.t * 13.0).sin() * 1.4 }
 /// Il la tient : il pêche, il sursaute parce que ça mord, ou il tire.
 fn peche(m: &Monde) -> bool { !m.heros.haut && (m.heros.pose == Pose::Peche || m.heros.pose == Pose::Surprise && m.heros.avant == Pose::Peche && m.heros.x < 130.0) }
 
@@ -32,12 +41,11 @@ pub fn posee(m: &Monde, l: &Lumiere) {
 /// Dans ses mains. L'origine et l'échelle sont celles du gardien.
 pub fn tenue(m: &Monde, l: &Lumiere, mains: [Vec2; 2], ech_: f32) {
     let (g, t) = (mains[1], m.t);
-    if combat(m) {
-        let Some(a) = m.objets.get(&Objet::Bouchon) else { return };
+    if let Some((o, a)) = prise(m) {
         let f = if m.heros.gauche { -1.0 } else { 1.0 };
-        let la = vec2(a.x, a.y - 8.0 - crate::fins::CHAINE); let b = vec2((la.x - m.heros.x) / (f * ech_), (la.y - m.heros.y) / ech_);
+        let la = match o { Objet::Bouchon => vec2(a.x, a.y - 8.0 - crate::fins::CHAINE), _ if sous_l_eau(a) => vec2(remous(m, a), 229.0), _ => vec2(a.x, a.y - 7.0) }; let b = vec2((la.x - m.heros.x) / (f * ech_), (la.y - m.heros.y) / ech_);
         // Tant que ça résiste, elle plie en deux et elle tremble. Quand ça lâche, elle se redresse d'un coup.
-        let q = if a.arrive() { 1.0 } else { 0.0 }; let v = (t * 31.0).sin() * 0.7 * q + (t * 2.4).sin() * 1.2 * q;
+        let q = if sous_l_eau(a) { 1.0 } else { 0.0 }; let v = (t * 31.0).sin() * 0.7 * q + (t * 2.4).sin() * 1.2 * q;
         let bout = g + vec2(17.0, -17.0).lerp(vec2(20.0, 0.5 + v), q);
         trace(l, g, g + vec2(9.0, -9.0).lerp(vec2(13.0, -17.0 + v), q), bout);
         fil(l, bout, (bout + b) * 0.5 + vec2(0.0, 5.0 * (1.0 - q)), b);
