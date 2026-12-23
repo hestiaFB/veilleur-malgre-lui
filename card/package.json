@@ -1,6 +1,6 @@
 {
   "name": "hestia-keeper-card",
-  "version": "1.0.0b9",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {

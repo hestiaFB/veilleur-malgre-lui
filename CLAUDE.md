@@ -1,6 +1,6 @@
 # Veilleur malgré lui — consignes pour Claude
 
-Un **complément visuel de Hestia Weather** (domaine `hestia_keeper`, page `/hestia/veilleur`), pas une brique Hestia-FB : un gardien de phare ronchon, animé, sous la vraie météo de la maison. **En bêta.** Il lit la météo et ne commande rien, n'ajoute ni capteur ni conseil.
+Un **complément visuel de Hestia Weather** (domaine `hestia_keeper`, page `/hestia/veilleur`), pas une brique Hestia-FB : un gardien de phare ronchon, animé, sous la vraie météo de la maison. **Stable depuis la 1.0.1** (23 décembre 2026). Il lit la météo et ne commande rien, n'ajoute ni capteur ni conseil.
 
 ## Où est quoi
 - `jeu/` : le jeu, en Rust (macroquad). `assets/scenes.ron` contient toutes les saynètes, `src/air.rs` ce que la météo fait au décor. `web/` : la page qui l'affiche.
