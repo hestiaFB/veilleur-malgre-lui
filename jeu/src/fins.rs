@@ -1,4 +1,4 @@
-//! Les catastrophes de la fin : le bouchon, la tortue, le phare gonflable, l'huissier, le tournage, la grue, le chat.
+//! Les catastrophes de la fin : le bouchon, le phare gonflable, l'huissier, le tournage, la grue.
 use crate::decor::{fut, lanterne, porte, tour, Vue};
 use crate::lumiere::Lumiere;
 use crate::monde::*;
@@ -10,8 +10,7 @@ use macroquad::prelude::*;
 /// Toute l'île bouge : elle s'affaisse quand la mer s'en va, ou elle part à la nage.
 pub fn ile(m: &Monde) -> Affine2 {
     if m.gag(Gag::Impact).is_some() { return crate::chutes::ile(m); }
-    if let Some(t) = m.effet(Effet::Nage) { let k = (t - 0.4).max(0.0); return en(-(k * k * 9.0).min(20.0 * k), (m.t * 2.6).sin() * 1.4 * lisse(k / 1.5)) * en(240.0, 240.0) * rot((m.t * 2.6 + 0.8).sin() * 0.008 * lisse(k)) * en(-240.0, -240.0); }
-    if let Some(t) = m.effet(Effet::Bouchon) { return en(160.0, 244.0) * rot(-0.035 * lisse((t - 3.2) / 0.5)) * en(-160.0, -244.0); }
+    if let Some(t) = m.effet(Effet::Bouchon) { return en(160.0, 244.0) * rot(-0.035 * lisse((t - 3.2) / 0.5) * (1.0 - lisse(m.gag(Gag::Robinet).unwrap_or(0.0) / 3.0))) * en(-160.0, -244.0); }
     Affine2::IDENTITY
 }
 
@@ -61,42 +60,6 @@ fn fusees(m: &Monde, t: f32) {
     }
     // Le bouquet, au ras du sol. Il y en a pour toute la côte.
     if let Some(b) = boum { for i in 0..16 { let q = (b - i as f32 * 0.16) / 1.7; if (0.0..1.0).contains(&q) { let a = i as f32 * 2.4; let r = 16.0 + i as f32 * 9.0; gerbe((PHARE_X + a.cos() * r * 1.4).clamp(60.0, 430.0), (118.0 + a.sin() * r * 0.62).max(20.0), hex(FEUX[i % 5]), q, 1.9 - i as f32 * 0.04); } } }
-}
-
-// ------------------------------------------------------------- L'île-tortue
-const PEAU: [u32; 3] = [0x86b088, 0x628e74, 0xa8cc98];
-/// Son cou et sa tête. Ce n'était pas un rocher.
-fn tete_de_tortue(m: &Monde, l: &Lumiere, a: &Acteur) {
-    let nage = m.effet(Effet::Nage).is_some(); let (x, y) = (a.x, a.y + (m.t * 1.3).sin() * 1.2);
-    let tourne = !nage && a.arrive() && a.age > 2.2; let f = if tourne { 1.0 } else { -1.0 };
-    coupe(237.0, || {
-        courbe(vec2(120.0, 246.0), vec2(x + 2.0, 246.0), vec2(x + 1.0, y + 8.0), 27.0, 17.0, l.o(PEAU[1])); courbe(vec2(120.0, 243.0), vec2(x - 1.0, 243.0), vec2(x - 1.6, y + 7.0), 18.0, 11.0, l.c(PEAU[0]));
-        for i in 0..5 { let q = i as f32 / 5.0; ligne(x - 5.0 + q * 3.0, y + 14.0 + q * 16.0, x + 6.0 + q * 3.0, y + 13.0 + q * 16.0, 0.7, alpha(l.o(0x3c5c4c), 0.5)); }
-        avec(en(x, y) * rot(if tourne { -0.06 } else { 0.05 }) * ech(f * 1.25, 1.25), || {
-            trace("M-11 6C-15 -4 -9 -15 3 -15C14 -15 21 -9 21 -2C21 4 15 8 6 9C0 10 -8 10 -11 6Z", l.c(PEAU[0])); trace("M-11 6C-4 7 12 6 21 -2C21 4 15 8 6 9C0 10 -8 10 -11 6Z", l.o(PEAU[1]));
-            for (x, y, r) in [(-4.0, -9.0, 2.6), (1.6, -12.0, 2.0), (-7.4, -3.0, 2.2), (-1.4, -4.6, 1.8)] { ovale(x, y, r, r * 0.8, l.o(PEAU[1])); }
-            courbe(vec2(20.4, 0.6), vec2(14.0, 3.6), vec2(6.0, 2.4 + if nage { -1.0 } else { 0.0 }), 1.1, 0.8, l.o(0x3c5c4c)); rond(18.6, -5.0, 0.7, l.o(0x3c5c4c));
-            // Elle dormait depuis très longtemps.
-            let ouvre = lisse((a.age - 1.5) / 0.7) * if (m.t * 0.31).fract() < 0.05 { 0.1 } else { 1.0 };
-            ovale(9.4, -7.6, 4.0, 4.2, l.o(PEAU[1])); if ouvre > 0.15 { ovale(9.6, -7.2, 3.3, 3.5 * ouvre, l.pres(0.4).c(0xfff8e4)); ovale(10.4, -6.8, 1.6, 2.2 * ouvre, l.o(0x20202c)); rond(10.9, -7.8, 0.6, WHITE); } else { courbe(vec2(6.2, -6.8), vec2(9.6, -4.6), vec2(13.0, -6.8), 0.9, 0.9, l.o(0x3c5c4c)); }
-            trace("M4.600 -11.800C7 -14.600 12 -14.400 14.400 -11C11 -12.400 8 -12.400 4.600 -11.800Z", l.c(PEAU[2]));
-            // De l'herbe lui a poussé dessus.
-            for i in 0..5 { let x = -5.0 + i as f32 * 2.0; courbe(vec2(x, -13.4), vec2(x - 0.4, -16.4), vec2(x + (m.t * 1.6 + i as f32).sin(), -19.0 - hasard(i) * 2.0), 1.1, 0.2, l.c(0x9fae69)); }
-        });
-        if a.age < 3.0 { for i in 0..12 { let k = (a.age * 0.9 + hasard(i)).fract(); rond(x - 14.0 + hasard(i + 20) * 30.0, y - 6.0 + k * k * 40.0, 1.4 - k * 0.6, alpha(l.c(0xe4f6fc), 0.8 * (1.0 - k) * (1.0 - a.age / 3.0))); } }
-    });
-    ecume(m, l, x + 6.0, 236.0, 40.0);
-}
-/// Ses nageoires, sous l'île.
-fn nageoires(m: &Monde, l: &Lumiere) {
-    let Some(t) = m.effet(Effet::Nage) else { return }; let k = lisse(t / 0.8);
-    for (i, (x, y, e)) in [(142.0, 240.0, 1.25), (330.0, 243.0, 0.95)].into_iter().enumerate() {
-        let q = (m.t * 2.6 + i as f32 * 1.7).sin();
-        avec(en(x, y) * rot(0.5 + q * 0.42) * ech(e * k, e * k), || { trace("M-6 -7C6 -10 30 -6 44 8C34 12 10 12 -6 7Z", P::V(-8.0, l.c(PEAU[0]), 10.0, l.o(PEAU[1]))); for (x, y) in [(8.0, -1.0), (18.0, 1.0), (28.0, 4.0), (12.0, 5.0), (22.0, 7.0)] { ovale(x, y, 3.0, 2.0, alpha(l.o(PEAU[1]), 0.8)); } });
-        ecume(m, l, x + 22.0, y + 6.0 + q * 5.0, 44.0 * k);
-    }
-    // Le sillage.
-    for i in 0..4 { let u = (m.t * 0.6 + i as f32 / 4.0).fract(); ecume(m, l, 384.0 + u * 70.0, 236.0 + i as f32 * 3.0, 30.0 * (1.0 - u) * k); }
 }
 
 /// Le choc couche le pin.
@@ -152,6 +115,9 @@ fn figurant(l: &Lumiere, qui: Metier, marche: bool, t: f32, bras: Vec2) {
     }
     let e = vec2(1.0, -29.0); courbe(e, (e + bras) * 0.5 + vec2(-1.0, 3.0), bras, 2.8, 2.2, l.c(veste)); rond(bras.x, bras.y, 1.5, l.c(0xf4ccb0));
 }
+
+/// Celui qui pousse, qui porte et qui roule.
+pub fn machiniste(l: &Lumiere, t: f32, bras: Vec2) { figurant(l, Metier::Machino, true, t, bras); }
 
 // --------------------------------------------------------------- L'huissier
 /// L'étiquette : « saisi ».
@@ -239,50 +205,6 @@ fn grue(m: &Monde, l: &Lumiere, a: &Acteur) {
 /// Une ampoule toute neuve.
 pub fn ampoule(l: &Lumiere) { trace("M-2.400 3C-2.600 1 -5 0 -5 -3C-5 -9 5 -9 5 -3C5 0 2.600 1 2.400 3Z", l.pres(0.5).c(0xfff4c0)); ovale(-1.8, -4.6, 1.1, 1.8, WHITE); rect(-2.2, 3.0, 4.4, 3.2, l.o(0x8a94a4)); for y in [3.8, 5.2] { ligne(-2.4, y, 2.4, y, 0.5, l.o(0x59606e)); } }
 
-// ----------------------------------------------------------- Le chat géant
-/// De combien il a déjà poussé : trois petites poussées, de plus en plus franches.
-pub fn poussee(t: f32) -> f32 { 0.055 * lisse((t - 0.7) / 0.7) + 0.075 * lisse((t - 3.0) / 0.8) + 0.13 * lisse((t - 5.5) / 1.1) }
-/// Il pousse, ou il fait semblant de rien.
-fn pousse(t: f32) -> f32 { let f = |a: f32, b: f32| lisse((t - a) / 0.4) * (1.0 - lisse((t - b) / 0.4)); f(0.2, 1.6).max(f(2.5, 4.0)).max(f(5.0, 7.0)) }
-fn chat(m: &Monde, l: &Lumiere, a: &Acteur) {
-    let t = m.effet(Effet::Chat); let (r, s, b) = (l.c(0xf0a458), l.o(0xd07c3c), l.c(0xfff3de)); let fourbe = t.map_or(1.0, |t| if t > 6.8 { 1.0 } else { pousse(t) });
-    let y = a.y + (m.t * 1.2).sin() * 0.8;
-    coupe(216.0, || avec(en(a.x, y), || {
-        // La queue, le corps, le poitrail.
-        let q = (m.t * 1.5).sin(); let v: Vec<(Vec2, f32)> = (0..=14).map(|i| { let k = i as f32 / 14.0; (vec2(46.0 + k * 20.0 + (k * 4.0 + q).sin() * 7.0, 96.0 - k * 92.0), 13.0 - 4.0 * k) }).collect(); ruban(&v, s); for i in [4, 7, 10, 13] { let (p, e) = v[i]; ligne(p.x - e * 0.4, p.y, p.x + e * 0.4, p.y + 0.8, 3.0, l.o(0xa85c2c)); }
-        trace("M-34 110C-44 60 -30 18 0 16C34 18 52 60 46 110Z", P::H(-40.0, r, 48.0, s)); trace("M-20 110C-26 70 -16 34 -2 32C12 34 18 70 12 110Z", b);
-        for (y, w) in [(50.0f32, 12.0), (66.0, 14.0), (82.0, 14.0)] { courbe(vec2(44.0 - (66.0 - y).abs() * 0.1, y), vec2(36.0, y + 3.0), vec2(40.0 - w, y + 1.0), 4.0, 0.6, l.o(0xa85c2c)); }
-        // Les oreilles et la tête.
-        for (d, c) in [(-1.0, r), (1.0, s)] { avec(ech(d, 1.0), || { trace("M34 -8L36 -42L8 -26Z", c); trace("M30 -14L32 -34L15 -25Z", l.c(0xf4b0a4)); }); }
-        ovale(0.0, 0.0, 38.0, 29.0, P::H(-38.0, r, 38.0, mix(r, s, 0.8)));
-        for (x, h) in [(-9.0, 9.0), (0.0, 12.0), (9.0, 9.0)] { trace_rayure(x, -28.0 + x.abs() * 0.14, h, l.o(0xa85c2c)); }
-        for d in [-1.0, 1.0] { for y in [2.0, 9.0] { courbe(vec2(d * 37.0, y - 2.0), vec2(d * 30.0, y), vec2(d * 25.0, y - 1.0), 3.0, 0.4, l.o(0xa85c2c)); } }
-        // Les yeux ne quittent pas le gardien. Sauf quand il crie.
-        let ferme = (m.t * 0.23).fract() < 0.03; let p = if fourbe > 0.5 { vec2(-2.6, 2.4) } else { vec2(3.0, -3.6) };
-        for x in [-15.0, 15.0] {
-            if ferme { courbe(vec2(x - 8.0, -3.0), vec2(x, 2.0), vec2(x + 8.0, -3.0), 1.4, 1.4, l.o(0x59303c)); continue; }
-            ovale(x, -3.0, 9.6, 9.0, l.o(0x59303c)); ovale(x, -3.0, 8.4, 7.8, l.pres(0.7).c(0xd4e884)); ovale(x + p.x, -3.0 + p.y, 3.4 + 1.6 * fourbe, 5.6, l.o(0x20202c)); rond(x + p.x - 1.2, -5.6 + p.y, 1.5, WHITE);
-            // La paupière, à moitié baissée.
-            if fourbe > 0.5 { avec(en(x, -3.0), || forme(&(0..=10).map(|i| { let a = 3.1416 + i as f32 / 10.0 * 3.1416; vec2(a.cos() * 9.8, a.sin() * 9.2) }).chain([vec2(9.8, -1.6), vec2(-9.8, -1.6)]).collect::<Vec<_>>(), r)); ligne(x - 9.6, -4.6, x + 9.6, -4.6, 1.0, l.o(0x59303c)); }
-        }
-        for d in [-1.0, 1.0] { ovale(d * 6.4, 13.0, 8.4, 6.0, b); } trace("M-4 6.400C-2 5.400 2 5.400 4 6.400L0 10.800Z", l.c(0xf08c8c)); for d in [-1.0, 1.0] { courbe(vec2(0.0, 10.6), vec2(d * 1.6, 15.4), vec2(d * 7.0, 13.6), 1.0, 0.7, l.o(0x59303c)); for y in [10.0, 14.0, 18.0] { courbe(vec2(d * 13.0, y), vec2(d * 28.0, y - 3.0), vec2(d * 46.0, y - 4.0 + (y - 14.0) * 1.2 + (m.t * 2.0).sin()), 0.6, 0.3, alpha(l.c(0xffffff), 0.9)); } }
-    }));
-    ecume(m, l, a.x + 4.0, 216.0, 100.0);
-}
-/// Une rayure du front, large en haut.
-fn trace_rayure(x: f32, y: f32, h: f32, c: Color) { ruban(&[(vec2(x, y), 5.0), (vec2(x * 0.9, y + h * 0.6), 3.4), (vec2(x * 0.8, y + h), 0.4)], c); }
-/// La patte passe devant le phare.
-fn patte(m: &Monde, l: &Lumiere) {
-    let (Some(t), Some(a)) = (m.effet(Effet::Chat), m.objets.get(&Objet::ChatGeant)) else { return };
-    let e = vec2(a.x - 22.0, a.y + 38.0); let tombe = m.phare.panne.is_some();
-    // Après, il se lèche la patte. C'était très bien.
-    let h = if tombe && t > 7.6 { vec2(a.x - 12.0, a.y + 20.0 + (m.t * 5.0).sin() * 3.0) } else { let c = if tombe { vec2(300.0, 140.0) } else { crate::decor::pivot(m).transform_point2(vec2(PHARE_X + tour(44.0) + 5.0, GALERIE_Y + 44.0)) }; vec2(338.0, 178.0).lerp(c, pousse(t)) };
-    let k = if tombe && t > 7.6 { 1.0 } else { pousse(t).max(0.25) }; if k < 0.05 { return; }
-    courbe(e, (e + h) * 0.5 + vec2(6.0, 9.0), h, 19.0, 15.0, l.o(0xd07c3c)); courbe(e + vec2(0.0, -1.6), (e + h) * 0.5 + vec2(6.0, 6.4), h + vec2(0.0, -1.0), 14.0, 11.0, l.c(0xf0a458));
-    for q in [0.4, 0.62] { let p = e.lerp(h, q) + vec2(3.0, 4.0 * (1.0 - (q - 0.5).abs())); ligne(p.x - 1.0, p.y - 8.0, p.x + 2.0, p.y + 6.0, 3.0, l.o(0xa85c2c)); }
-    ovale(h.x, h.y, 9.6, 8.6, l.c(0xfff3de)); for y in [-3.4, 0.6, 4.4] { courbe(vec2(h.x - 9.4, h.y + y), vec2(h.x - 6.0, h.y + y + 0.6), vec2(h.x - 3.6, h.y + y), 0.8, 0.5, l.o(0xc8a890)); }
-}
-
 // ------------------------------------------------------------- Le concours
 /// La médaille du plus beau phare.
 pub fn medaille(l: &Lumiere) { trace("M-3.600 -11L-0.600 -11L1.600 -3L-1.600 -3Z", l.c(0x5c84c8)); trace("M3.600 -11L0.600 -11L-1.600 -3L1.600 -3Z", l.c(0xe8604c)); rond(0.0, 0.6, 4.6, l.o(0xd89a2c)); rond(-0.2, 0.3, 3.9, l.pres(0.5).c(0xffd23c)); avec(ech(0.4, 0.4), || eclat(-0.4, 0.6, 7.0, l.pres(0.5).c(0xfff6c8))); }
@@ -295,15 +217,15 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             if a.y < 236.0 { avec(en(a.x, a.y) * ech(0.85, 0.85), || bouchon(l)); } else { ecume(m, l, a.x, 238.0, 22.0 + (m.t * 9.0).sin() * 4.0); }
         }
         Objet::CaisseFusees => avec(en(a.x, a.y - 4.6), || caisse_de_fusees(l)),
-        Objet::TeteTortue => tete_de_tortue(m, l, a), Objet::Dominos => crate::dominos::rangee(m, l, a), Objet::Huissier => huissier(m, l, a), Objet::Machino => machino(m, l, a), Objet::Grue => grue(m, l, a), Objet::ChatGeant => chat(m, l, a),
+        Objet::Dominos => crate::dominos::rangee(m, l, a), Objet::Huissier => huissier(m, l, a), Objet::Machino => machino(m, l, a), Objet::Grue => grue(m, l, a),
         Objet::AmpouleNeuve => avec(en(a.x, a.y) * rot(m.t * 7.0), || ampoule(l)), Objet::Medaille => avec(en(a.x, a.y), || medaille(l)),
         _ => {}
     }
 }
 /// Sur l'île, avant le premier plan.
-pub fn sur_l_ile(m: &Monde, l: &Lumiere) { nageoires(m, l); saisie_mouette(m, l); }
+pub fn sur_l_ile(m: &Monde, l: &Lumiere) { saisie_mouette(m, l); }
 /// Devant tout le monde.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
     if let Some(t) = m.effet(Effet::Fusees) { fusees(m, t); }
-    crate::chutes::ballon(m, l); patte(m, l); plateau(m, l, v);
+    crate::chutes::ballon(m, l); plateau(m, l, v);
 }

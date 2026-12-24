@@ -5,7 +5,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::{bulles, effets, fins, heros, hiver, memoire, rares, vie, visiteurs};
+use crate::{bulles, effets, fins, heros, hiver, memoire, memorables, rares, vie, visiteurs};
 use macroquad::prelude::*;
 
 /// Grain de papier et textures, créés une fois.
@@ -43,8 +43,35 @@ pub fn plan(m: &Monde, v: &Vue, z: f32) -> (Vec2, f32) {
 fn grain(largeur: f32) -> f32 { lisse((largeur - 1000.0) / 400.0) }
 
 /// Plan fixe : le cadrage ne dépend que de la fenêtre.
-pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
+pub fn tout(m: &Monde, at: &Atelier, v0: &Vue) {
     let l = &Lumiere::new(m);
+    // Une scène rare peut reculer, s'approcher, ou tout retourner.
+    let (w, v) = &memorables::regard(m, v0);
+    decor_entier(*w, || decor(m, l, v));
+    let v = v0;
+    memorables::autour(m, l, v);
+    rares::vitre(m, l, v);
+    memorables::ecran(m, l, v);
+    // Vignette douce, puis grain de papier.
+    let (w_, h) = (v.x1 - v.x0, v.y1 - v.y0);
+    let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
+    rect(v.x0, v.y0, w_, h * 0.24, P::V(v.y0, n, v.y0 + h * 0.24, z));
+    rect(v.x0, v.y0, w_ * 0.13, h, P::H(v.x0, n, v.x0 + w_ * 0.13, z)); rect(v.x1 - w_ * 0.13, v.y0, w_ * 0.13, h, P::H(v.x1 - w_ * 0.13, z, v.x1, n));
+    decor_entier(*w, || bulles::bulle(m, &memorables::regard(m, v0).1));
+    vider();
+    // Le grain ne va qu'aux grandes images : sur un téléphone ou dans une petite carte, il salit le dessin.
+    let grain = grain(screen_width());
+    if grain > 0.0 {
+        // Un point de grain par point de l'écran, même très fin.
+        let t = 256.0 * w_ / (screen_width() * screen_dpi_scale().max(1.0));
+        let (nx, ny) = ((w_ / t).ceil() as i32, (h / t).ceil() as i32);
+        for i in 0..nx { for j in 0..ny { draw_texture_ex(&at.grain, v.x0 + i as f32 * t, v.y0 + j as f32 * t, alpha(WHITE, grain), DrawTextureParams { dest_size: Some(vec2(t, t)), ..Default::default() }); } }
+    }
+    effets::rideau(m, v, *w);
+    vider();
+}
+fn decor(m: &Monde, l: &Lumiere, v: &Vue) {
+    if m.gag(Gag::Boule).is_some() { let (a, b, c, d) = (v.x0 - 400.0, v.x1 - v.x0 + 800.0, v.y0 - 400.0, v.y1 + 400.0); rect(a, c, b, HORIZON - c, P::V(0.0, l.ciel[0], HORIZON, l.ciel[4])); rect(a, HORIZON, b, d - HORIZON, P::V(HORIZON, l.mer[0], 262.0, l.mer[2])); }
     ciel(m, l, v);
     voile(m, l, v);
     effets::artifice(m);
@@ -74,9 +101,12 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     crate::greffes::derriere(m, l, v);
     for o in visiteurs::DERRIERE { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     memoire::traces_loin(m, l);
+    memorables::derriere(m, l, v);
     rares::ile_voisine(m, l, |l| ile(m, l));
     // L'île et tout ce qu'elle porte. Il arrive qu'elle bouge.
-    avec(fins::ile(m), || ile(m, l));
+    if !memorables::sans_ile(m) { avec(fins::ile(m) * memorables::ile(m), || ile(m, l)); }
+    memorables::apres_ile(m, l, v);
+    rares::voisins(m, l, |l| ile(m, l));
     memoire::traces_eau(m, l);
     rares::touche(m, l);
     let zap = m.effet(Effet::Zap).is_some();
@@ -102,32 +132,14 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     if zap { effets::penombre(m, v); avec(if m.heros.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
     effets::devant_scene(m, l, v);
     crate::greffes::devant(m, l, v);
+    memorables::devant(m, l, v);
     effets::intemperies(m, l, v);
-    devant(m, l, v);
-    effets::extinction(m, l, v);
-    rares::vitre(m, l, v);
-    // Vignette douce, puis grain de papier.
-    let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
-    let (n, z) = (alpha(mix(l.devant, BLACK, 0.3), 0.20), alpha(l.devant, 0.0));
-    rect(v.x0, v.y0, w, h * 0.24, P::V(v.y0, n, v.y0 + h * 0.24, z));
-    rect(v.x0, v.y0, w * 0.13, h, P::H(v.x0, n, v.x0 + w * 0.13, z)); rect(v.x1 - w * 0.13, v.y0, w * 0.13, h, P::H(v.x1 - w * 0.13, z, v.x1, n));
-    bulles::bulle(m, v);
-    vider();
-    // Le grain ne va qu'aux grandes images : sur un téléphone ou dans une petite carte, il salit le dessin.
-    let grain = grain(screen_width());
-    if grain > 0.0 {
-        // Un point de grain par point de l'écran, même très fin.
-        let t = 256.0 * w / (screen_width() * screen_dpi_scale().max(1.0));
-        let (nx, ny) = ((w / t).ceil() as i32, (h / t).ceil() as i32);
-        for i in 0..nx { for j in 0..ny { draw_texture_ex(&at.grain, v.x0 + i as f32 * t, v.y0 + j as f32 * t, alpha(WHITE, grain), DrawTextureParams { dest_size: Some(vec2(t, t)), ..Default::default() }); } }
-    }
-    effets::rideau(m, v);
-    vider();
+    if !memorables::sans_premier_plan(m) { devant(m, l, v); }
+    crate::geants::heure(m, l, v);
 }
 
 /// L'île, du rocher aux fleurs du premier plan.
 fn ile(m: &Monde, l: &Lumiere) {
-    if let Some(a) = m.objets.get(&Objet::TeteTortue) { visiteurs::objet(m, l, Objet::TeteTortue, a); }
     rocher(m, l);
     pin(m, l);
     maison(m, l);
@@ -153,11 +165,11 @@ fn ile(m: &Monde, l: &Lumiere) {
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
-    if !h.haut && !zap && !rares::absent(m) {
+    if !h.haut && !zap && !rares::absent(m) && !memorables::a_part(m) {
         if h.pose == Pose::Adosse && m.effet(Effet::Vacille).is_some() { avec(en(h.x, h.y) * rot(m.penchant()) * en(-h.x, -h.y), || heros::dessiner(m, l)); }
         // Le phare lui est tombé dessus, mais il y avait une fenêtre.
         else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
-        else { heros::dessiner(m, l); }
+        else { avec(memorables::corps(m), || heros::dessiner(m, l)); }
     }
     hiver::buee(m, l);
     feu(m, l);
@@ -172,9 +184,10 @@ fn ile(m: &Monde, l: &Lumiere) {
     if let Some(a) = m.objets.get(&Objet::Dominos) { visiteurs::objet(m, l, Objet::Dominos, a); }
     fins::sur_l_ile(m, l);
     crate::greffes::sur_l_ile(m, l);
+    memorables::sur_l_ile(m, l);
 }
 /// Ce qui flotte devant l'île, et ne la suit pas.
-const SUR_L_EAU: [Objet; 2] = [Objet::TeteTortue, Objet::Grue];
+const SUR_L_EAU: [Objet; 1] = [Objet::Grue];
 
 /// Il est debout au milieu du phare couché.
 fn traverse(m: &Monde) -> bool { m.phare.panne == Some(Panne::TombeG) && m.phare.depuis > 0.94 && (186.0..288.0).contains(&m.heros.x) && m.heros.y > 200.0 }

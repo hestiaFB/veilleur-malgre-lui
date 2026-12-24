@@ -26,6 +26,8 @@ pub fn trace_seau(l: &Lumiere, plein: bool, haut: bool, t: f32) {
     if plein { ovale((t * 2.3).sin() * 1.2, -10.4, 2.4, 0.4, alpha(l.c(0xffffff), 0.7)); }
     if !haut { courbe(vec2(-5.6, -10.0), vec2(-1.0, -3.0), vec2(5.6, -10.0), 0.6, 0.6, l.o(0x59606e)); }
 }
+/// Le même, sans rien autour.
+pub fn seul(l: &Lumiere) { trace_seau(l, false, false, 0.0); }
 /// La queue du poisson qu'il a ramené sans le savoir.
 fn queue(l: &Lumiere, t: f32) { avec(en(1.6, -10.6) * rot(0.2 + (t * 13.0).sin() * 0.25), || { trait_(vec2(0.0, 0.4), vec2(0.0, -3.2), 2.2, l.c(0x5c94cc)); trace("M0 -2.400L-3.200 -7L0 -5.800L3.200 -7Z", l.c(0x4a7cb0)); }); }
 /// Les queues qui dépassent, une par poisson. La dernière bouge encore.
@@ -48,7 +50,7 @@ fn passager(m: &Monde) -> bool { m.seau.plein && !m.objets.contains_key(&Objet::
 
 /// Posé par terre. Tout le monde passe devant.
 pub fn pose(m: &Monde, l: &Lumiere) {
-    if m.charge == Some(Charge::Seau) || m.objets.contains_key(&Objet::Bernard(1)) || m.effet(Effet::SeauEnTete).is_some() || m.heros.pose == Pose::Evente { return; }
+    if crate::immenses::a_pris_le_seau(m) || m.charge == Some(Charge::Seau) || m.objets.contains_key(&Objet::Bernard(1)) || m.effet(Effet::SeauEnTete).is_some() || m.heros.pose == Pose::Evente { return; }
     // Le phare est tombé dessus.
     if m.phare.panne == Some(Panne::TombeG) && m.phare.depuis > 0.93 { return; }
     let x = m.seau.x; let y = sol(x) + 1.4;

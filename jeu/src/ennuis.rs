@@ -5,7 +5,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
-use crate::visiteurs::{ecume, voile_parachute};
+use crate::visiteurs::ecume;
 use macroquad::prelude::*;
 
 /// Le milieu de la lampe, phare droit.
@@ -26,39 +26,6 @@ fn avion(m: &Monde, l: &Lumiere, a: &Acteur) {
         ovale(20.6, -0.6, 1.4, 11.0, alpha(l.c(0xffffff), 0.35)); let h = (t * 23.0).sin() * 10.6; ligne(20.6, -0.6 - h, 20.6, -0.6 + h, 1.2, l.o(0x6a5450)); rond(20.6, -0.6, 1.5, l.c(0xf0c04c));
         for x in [3.0, 9.0] { rond(x, 8.4, 2.2, l.o(0x3a3448)); } ligne(3.0, 5.0, 3.0, 8.0, 0.6, l.o(0x59606e)); ligne(9.0, 5.0, 9.0, 8.0, 0.6, l.o(0x59606e));
     });
-}
-
-/// Une girafe livrée par erreur. Elle mange l'ampoule, et on la voit descendre.
-fn girafe(m: &Monde, l: &Lumiere, a: &Acteur) {
-    let t = m.t; let vol = a.y < 198.0; let part = !a.arrive() && !vol;
-    let f = if part && a.gauche { -1.0 } else { 1.0 };
-    let y = if vol { a.y } else if a.x > 116.0 { sol(a.x) + 1.0 } else { sol(116.0) + (116.0 - a.x) * 0.8 }.min(262.0);
-    let bal = if vol { (t * 1.7).cos() * 0.07 } else { 0.0 };
-    let mange = m.effet(Effet::Cou).map_or(0.0, |q| lisse(q / 0.8)) * if part { 0.0 } else { 1.0 };
-    let (b, s, tache) = (l.c(0xf0c484), l.o(0xd8a468), l.o(0xb0744c));
-    if !vol && a.x > 116.0 { ovale(a.x, y + 0.4, 24.0, 2.2, alpha(l.o(0x4c5040), 0.4)); }
-    coupe(if a.x < 112.0 { 231.0 } else { 1e4 }, || avec(en(a.x, y) * rot(bal) * ech(f, 1.0), || {
-        if vol { for x in [-26.0, -9.0, 9.0, 26.0] { ligne(x * 1.5, -108.0, x * 0.4, -56.0, 0.5, l.o(0x6a5870)); } avec(en(0.0, -57.0) * ech(1.5, 1.5), || voile_parachute(l, 0xe8604c, 0xfff3de, 1.0)); }
-        let pas = |i: f32| if part { (t * 9.0 + i * 1.7).sin() * 6.0 } else if vol { (t * 5.0 + i * 1.3).sin() * 2.6 } else { 0.0 };
-        for (i, (x, c)) in [(-11.0, s), (12.0, s), (-15.0, b), (8.0, b)].into_iter().enumerate() { let p = pas(i as f32); courbe(vec2(x, -40.0), vec2(x + p * 0.3 + 1.0, -20.0), vec2(x + p, 0.0), 4.4, 2.8, c); arrondi(x + p - 2.0, -3.0, 4.2, 3.4, 0.8, l.o(0x6a4c40)); }
-        // Le corps, la queue, puis le cou, qui s'étire vers la lampe.
-        courbe(vec2(-19.0, -55.0), vec2(-26.0, -48.0), vec2(-24.0 + (t * 3.0).sin() * 1.6, -36.0), 1.6, 1.0, s); rond(-24.0 + (t * 3.0).sin() * 1.6, -35.0, 1.8, l.o(0x6a4c40));
-        trace("M-20 -44C-21 -58 -8 -62 6 -61C16 -61 20 -54 18 -44C14 -34 -14 -34 -20 -44Z", b); trace("M-20 -44C-12 -40 8 -40 18 -46C16 -34 -14 -34 -20 -44Z", s);
-        let e = vec2(12.0, -52.0); let tete = if vol { vec2(24.0, -92.0 + (t * 2.0).sin() * 2.0) } else { vec2(22.0, -104.0).lerp(vec2(29.0, -122.0), mange) + if mange > 0.9 && m.phare.panne.is_none() { vec2((t * 13.0).sin() * 1.4, 0.0) } else { vec2(0.0, (t * 1.6).sin()) } };
-        let c = (e + tete) * 0.5 + vec2(-5.0, 2.0); let q = |k: f32| e * (1.0 - k) * (1.0 - k) + c * 2.0 * k * (1.0 - k) + tete * k * k;
-        courbe(e, c, tete, 12.0, 6.6, b); for k in 0..9 { let p = q(k as f32 / 9.0); ligne(p.x - 4.6 + k as f32 * 0.24, p.y, p.x - 7.0 + k as f32 * 0.3, p.y - 1.6, 2.0, l.o(0x9c5c3c)); }
-        for (x, y, r) in [(-13.0, -52.0, 3.4), (-4.0, -55.0, 3.8), (6.0, -51.0, 3.2), (-9.0, -44.0, 3.0), (1.0, -46.0, 2.6), (12.0, -46.0, 2.4)] { rond(x, y, r, tache); } for (k, d) in [(0.16, 1.4), (0.34, -1.0), (0.52, 1.0), (0.7, -0.6), (0.86, 0.6)] { let p = q(k); rond(p.x + d, p.y, 2.3 - k, tache); }
-        avec(en(tete.x, tete.y) * rot(0.12 - 0.3 * mange), || {
-            for x in [-2.6, 1.0] { ligne(x, -3.6, x - 0.4, -8.6, 1.2, s); rond(x - 0.4, -9.2, 1.5, l.o(0x6a4c40)); } trait_(vec2(-3.0, -2.0), vec2(-7.4, -3.6), 2.6, s);
-            trace("M-5 -3.600C-3 -5.600 3 -5.200 6 -2.600C10 -1.600 13.500 0.200 13 2.400C12.500 4.400 8 4.400 3 3.600C-2 4 -6 1 -5 -3.600Z", b); ovale(10.6, 1.6, 3.2, 2.6, l.c(0xf8dcb0)); rond(11.8, 0.6, 0.5, tache);
-            ovale(1.6, -1.8, 1.5, 1.8, WHITE); rond(2.0, -1.6, 0.9, l.o(0x20202c)); ligne(0.2, -3.6, 3.2, -3.8, 0.8, tache); courbe(vec2(7.6, 3.6), vec2(10.0, 4.2), vec2(12.6, 2.8), 0.5, 0.5, tache);
-        });
-        // L'ampoule brille à travers elle, de la bouche au ventre.
-        if m.phare.panne == Some(Panne::Ampoule) { let k = lisse((m.phare.depuis - 0.35) / 1.5); let p = if k < 0.86 { q(1.0 - k / 0.86) } else { e.lerp(vec2(0.0, -48.0), (k - 0.86) / 0.14) }; let r = if k < 1.0 { 10.0 } else { 14.0 + (t * 3.0).sin() }; lueur(p.x, p.y, r * 2.2, r * 2.2, hex(0xffe48a), 0.9); rond(p.x, p.y, 3.6, alpha(hex(0xfff4b8), 0.85)); }
-        // L'étiquette de la poste.
-        let p = q(0.3); avec(en(p.x + 5.0, p.y + 2.0) * rot(0.25 + (t * 2.1).sin() * 0.15), || { ligne(-4.0, -2.0, 0.0, 0.0, 0.4, l.c(0xd8584c)); arrondi(-1.0, -0.6, 8.6, 6.2, 0.6, l.c(0xfff6e4)); rect(4.6, 0.2, 2.2, 2.4, l.c(0xe8604c)); for y in [1.0, 2.6, 4.0] { ligne(0.2, y, 3.8, y, 0.4, l.o(0x8a94b4)); } });
-    }));
-    if a.x < 112.0 && part { ecume(m, l, a.x, 231.0, 46.0); }
 }
 
 /// Il livre. Il ne repart pas sans une signature.
@@ -194,7 +161,7 @@ pub fn bernard_en(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: 
 
 pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     match o {
-        Objet::Avion => avion(m, l, a), Objet::GirafeColis => girafe(m, l, a), Objet::Drone => drone(m, l, a), Objet::Pivert => pivert(m, l, a), Objet::Montgolfiere => montgolfiere(m, l, a),
+        Objet::Avion => avion(m, l, a), Objet::Drone => drone(m, l, a), Objet::Pivert => pivert(m, l, a), Objet::Montgolfiere => montgolfiere(m, l, a),
         Objet::PhareLoin => phare_loin(m, l, a), Objet::Nid => nid(m, l, a), Objet::Bernard(n) => bernard(m, l, a, n),
         _ => {}
     }

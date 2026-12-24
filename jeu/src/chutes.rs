@@ -223,7 +223,7 @@ fn dans_le_phare(m: &Monde, l: &Lumiere, v: &Vue, q: f32) {
             let b = 0.92 + 0.08 * (m.t * 17.0).sin(); lueur(p.x, p.y - 14.0, 190.0 * b * feu, 150.0 * b * feu, hex(0xffa850), 0.42); lueur(p.x, p.y - 14.0, 84.0 * b, 74.0 * b, hex(0xffd888), 0.6 * feu);
             // La caisse sort du noir la première, et sa figure ensuite.
             let voit = lisse((q - 2.8) / 0.5); if voit > 0.0 { avec(en(-112.0, 66.0) * ech(5.4, 5.4), || crate::fins::caisse_de_fusees(&j.teinte(0x120c18, 1.0 - 0.85 * voit))); }
-            let lui = lisse((q - 4.7) / 0.6); if lui > 0.0 { avec(en(104.0, 14.0) * ech(0.92, 0.92), || crate::rares::face(m, &j.teinte(0x120c18, 1.0 - 0.8 * lui), 14.0, 0.0, false, true)); }
+            let lui = lisse((q - 4.7) / 0.6); if lui > 0.0 { avec(en(104.0, 14.0) * ech(0.92, 0.92), || crate::rares::visage(m, &j.teinte(0x120c18, 1.0 - 0.8 * lui), &crate::rares::Visage { voit: true, ..Default::default() })); }
             // Une mèche a pris, bien sûr.
             if q > 5.4 { let k = (q - 5.4) / 1.6; let s = vec2(-88.0 + 4.0 * (m.t * 9.0).sin(), 6.0 - 16.0 * k); lueur(s.x, s.y, 46.0, 46.0, hex(0xffe08a), 0.9); for i in 0..14 { let u = (m.t * 3.0 + hasard(i)).fract(); let d = Vec2::from_angle(hasard(i + 7) * 6.2832); trait_(s + d * 20.0 * u, s + d * (20.0 * u + 5.0), 1.4 * (1.0 - u), hex(0xfff0a0)); } eclat(s.x, s.y, 9.0, hex(0xffffff)); }
             avec(en(p.x, p.y) * ech(3.4, 3.4), || crate::trucs::dessin(m, &j, Truc::Allumette, 9.0)); arrondi(p.x - 9.0, p.y - 3.0, 20.0, 17.0, 7.0, hex(0xe8b088)); arrondi(p.x - 7.0, p.y - 5.0, 9.0, 12.0, 4.0, hex(0xf8cca4)); trait_(vec2(p.x + 2.0, p.y + 12.0), vec2(p.x + 22.0, p.y + 90.0), 20.0, hex(0xd09030));

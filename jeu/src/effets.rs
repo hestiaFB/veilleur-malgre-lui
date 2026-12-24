@@ -51,7 +51,7 @@ pub fn sous_le_phare(m: &Monde, l: &Lumiere, dy: f32) {
 /// Le décalage de l'image et son zoom pendant un choc : fort d'abord, puis il s'éteint.
 pub fn tremblement(m: &Monde) -> (Vec2, f32) {
     let f = m.effets.iter().map(|(e, t, d)| match e { Effet::Echouage => 4.6 * (1.0 - t / 1.3).max(0.0).powi(2), Effet::Secousse => 2.2 * (1.0 - t / d).max(0.0).powi(2),
-        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Zap => 1.1 * (1.0 - lisse((t - d + 0.4) / 0.4)), Effet::Extinction => coup(4.4, 3.1, *t, 0.8).max(coup(2.4, 4.15, *t, 0.5)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
+        Effet::Tampon => coup(2.4, 0.4, *t, 0.35), Effet::Zap => 1.1 * (1.0 - lisse((t - d + 0.4) / 0.4)), Effet::Extinction => coup(5.0, crate::geants::ROULE, *t, 0.9).max(coup(3.0, 10.2, *t, 0.7)), Effet::Canon => coup(1.8, 1.3, *t, 0.35), Effet::Decollage => if t * 2.6 < 7.5 { 0.9 * (t / 1.2).min(1.0) } else { 0.0 },
         Effet::Fusees => if m.phare.panne.is_none() { 0.8 * lisse(t / 1.5) } else { 0.0 }, Effet::Bouchon => coup(2.6, 3.2, *t, 0.7), Effet::PinTombe => coup(2.6, 0.75, *t, 0.5), Effet::Boulet => coup(4.0, crate::fins::CHOC, *t, 0.5),
         Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
     // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
@@ -117,44 +117,6 @@ fn corde(m: &Monde, l: &Lumiere, x: f32) {
     let c = (a + b) * 0.5 + vec2(6.0 * mou, 84.0 * mou + vibre);
     courbe(a, c, b, 1.5, 1.5, l.o(0x8a6a48)); courbe(a, c, b, 0.8, 0.8, l.c(0xf0dcb0));
 }
-/// Quand l'astre se décroche, et comment il se balance avant.
-pub const LACHE: f32 = 2.3;
-pub fn balancier(t: f32) -> f32 { let k = ((t - 1.3) / 1.0).clamp(0.0, 1.0); (k * 15.0).sin() * 5.0 * k }
-/// Il a éteint un peu trop de choses.
-pub fn extinction(m: &Monde, l: &Lumiere, v: &Vue) {
-    let Some(t) = m.effet(Effet::Extinction) else { return };
-    let noir = 0.76 * lisse((t - 0.4) / 0.1) * (1.0 - 0.72 * lisse((t - LACHE) / 0.8));
-    rect(v.x0 - 8.0, v.y0 - 8.0, v.x1 - v.x0 + 16.0, v.y1 - v.y0 + 16.0, alpha(hex(0x0e0e1c), noir));
-    let (hx, hy) = (m.heros.x, m.heros.y);
-    // Dans le noir, il ne reste que ses yeux.
-    if (0.45..LACHE + 0.3).contains(&t) && !(1.15..1.27).contains(&t) { let f = if m.heros.gauche { -1.0 } else { 1.0 }; for d in [2.4, 5.8] { rond(hx + f * d, hy - 32.4, 1.7, WHITE); rond(hx + f * (d + 0.5), hy - 32.6, 0.7, BLACK); } }
-    if t < LACHE { return; }
-    let (x0, y0, soleil) = crate::decor::astre(m);
-    let (x0, mer) = (x0 + balancier(LACHE), vec2(90.0, 229.0));
-    let sommet = GALERIE_Y - 42.0;
-    // Il tombe, écrase le phare, et rebondit par-dessus le camp.
-    let p = if t < 3.1 { let k = (t - LACHE) / (3.1 - LACHE); vec2(x0 + (PHARE_X - x0) * k, y0 + (sommet - y0) * k - (k * 3.1416).sin() * ((y0 - sommet).max(0.0) * 0.5 + 24.0)) }
-        else if t < 4.15 { let k = (t - 3.1) / 1.15; vec2(PHARE_X, sommet + k * k * 162.0) }
-        else if t < 5.1 { let k = (t - 4.15) / 0.95; vec2(PHARE_X, 184.0).lerp(mer, k) - vec2(0.0, 4.0 * k * (1.0 - k) * 74.0) }
-        else { mer + vec2(0.0, (m.t * 1.8).sin() * 1.2) };
-    let feu = lisse((t - LACHE) / 0.5);
-    let (a, b, h) = if soleil { (hex(0xfff6c0), hex(0xf7a13e), hex(0xffc060)) } else { (hex(0xfffcf0), hex(0xd8d0b8), hex(0xc8ccff)) };
-    lueur(p.x, p.y, 96.0, 84.0, h, 0.75 * feu); lueur(p.x, p.y, 38.0, 38.0, h, 0.8 * feu);
-    // Sa traînée.
-    if t < 5.1 && !(3.1..4.15).contains(&t) { for i in 1..7 { let q = i as f32 / 7.0; let r = 15.0 * (1.0 - q); let d = if t < 3.1 { vec2((x0 - PHARE_X) * 0.12, -13.0) } else { vec2(13.0, if t < 4.6 { 11.0 } else { -11.0 }) }; rond(p.x + d.x * i as f32, p.y + d.y * i as f32, r, alpha(b, 0.4 * (1.0 - q) * feu)); } }
-    let r = 17.0;
-    coupe(if t > 5.0 { 233.0 } else { 1e4 }, || {
-        rond(p.x, p.y, r + 2.5, alpha(h, 0.5));
-        if soleil { rond(p.x, p.y, r, P::V(p.y - r, a, p.y + r, b)); } else { crate::decor::lune(m, l, p.x, p.y, 1.0); }
-    });
-    if (3.1..3.5).contains(&t) { let k = (t - 3.1) / 0.4; for i in 0..14 { let a = i as f32 * 0.4488 + 0.2; let u = vec2(a.cos(), a.sin()); trait_(p + u * (20.0 + 30.0 * k), p + u * (30.0 + 52.0 * k), 3.4 * (1.0 - k), alpha(hex(0xfff0b0), 1.0 - k)); } }
-    if t > 5.1 {
-        // Pschhh.
-        crate::visiteurs::ecume(m, l, mer.x, 233.0, 44.0);
-        let f = (1.0 - (t - 5.1) / 7.0).max(0.25);
-        for i in 0..26 { let k = (t * (0.5 + hasard(i) * 0.3) + hasard(i + 30)).fract(); if k > (t - 5.1) * 1.4 { continue; } rond(mer.x + (hasard(i + 9) - 0.5) * 40.0 + (k * 5.0 + i as f32).sin() * 5.0, 226.0 - k * (70.0 + hasard(i + 12) * 50.0), 3.0 + k * 10.0, alpha(l.c(0xffffff), 0.62 * f * (1.0 - k))); }
-    }
-}
 /// La bouche du canon de l'île neuve.
 const CANON: Vec2 = Vec2::new(355.0, 165.0);
 /// Le boulet monte très haut, et grossit en venant vers nous.
@@ -204,7 +166,7 @@ pub fn silhouette(m: &Monde, l: &Lumiere) {
 // ------------------------------------------------------------------- Baignoire
 /// 0 = mer pleine, 1 = mer vide.
 pub fn vidange(m: &Monde) -> f32 {
-    if let Some(t) = m.effet(Effet::Bouchon) { return lisse(t / 5.0); }
+    if m.effet(Effet::Bouchon).is_some() { return crate::immenses::vidange(m); }
     let Some(t) = m.effet(Effet::Vidange) else { return 0.0 };
     (if t < 9.0 { t / 9.0 } else if t < 14.0 { 1.0 } else { 1.0 - (t - 14.0) / 9.5 }).clamp(0.0, 1.0)
 }
@@ -500,14 +462,14 @@ pub fn artifice(m: &Monde) {
 }
 
 /// Le rideau entre deux sketchs : un iris qui se referme sur le gardien, ou un fondu au noir.
-pub fn rideau(m: &Monde, v: &Vue) {
+pub fn rideau(m: &Monde, v: &Vue, regard: Affine2) {
     let k = m.rideau();
     if k >= 1.0 { return; }
     let (w, h) = (v.x1 - v.x0, v.y1 - v.y0);
     let noir = hex(0x14131f);
     if !m.iris || k <= 0.0 { rect(v.x0 - 1.0, v.y0 - 1.0, w + 2.0, h + 2.0, alpha(noir, 1.0 - k)); return; }
     let vu = m.heros.pose != Pose::Cache && (v.x0..v.x1).contains(&m.heros.x) && (v.y0..v.y1).contains(&(m.heros.y - 20.0));
-    let h = crate::fins::ile(m).transform_point2(vec2(m.heros.x, m.heros.y - 24.0));
+    let h = (regard * crate::fins::ile(m) * crate::memorables::ile(m)).transform_point2(vec2(m.heros.x, m.heros.y - 24.0)); let vu = vu && (v.y0..v.y1).contains(&h.y);
     let c = if vu { vec2(h.x.max(v.x0 + 14.0), h.y) } else { vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0) };
     // Assez grand pour dégager les quatre coins quand il est ouvert.
     let grand = [vec2(v.x0, v.y0), vec2(v.x1, v.y0), vec2(v.x0, v.y1), vec2(v.x1, v.y1)].into_iter().map(|p| p.distance(c)).fold(0.0, f32::max) + 6.0;

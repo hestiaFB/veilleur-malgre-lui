@@ -106,15 +106,15 @@ pub enum Objet {
     /// L'hiver : la luge, et le rouge-gorge qui habite le toit de la maison.
     Luge, RougeGorge,
     /// Les nouveaux ennuis : l'avion de la poste, la girafe livrée par erreur, le drone, le pivert, la montgolfière, l'autre phare, le nid.
-    Avion, GirafeColis, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
+    Avion, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
     /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 3 la casquette).
     Bernard(u8),
     /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
-    Bouchon, CaisseFusees, TeteTortue, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, ChatGeant, Medaille,
+    Bouchon, CaisseFusees, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, Medaille,
     /// Les histoires : la gardienne de l'autre phare, le nid au sol (0 l'œuf, 1 avec son bonnet, 2 fêlé, 3 vide), le petit, le chiffon de la mouette.
     Gardienne, NidAuSol(u8), Poussin, Chiffon,
     /// Les visites rares : la sirène, le sous-marin, l'île d'en face.
-    Sirene, SousMarin, IleVoisine,
+    Sirene, SousMarin,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -330,10 +330,16 @@ pub enum Gag {
     Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, DansLePhare, Aiguise, Pique, Fuite,
     /// Quand tout finit bien.
     FeuFinal,
+    /// Les scènes rares : la fêlure de notre écran. L'île jumelle arrive, puis repart ; la grimace, les casquettes échangées. La girafe dans sa caisse. La montagne de bouteilles, la lettre retournée, puis tout s'écroule.
+    Fele, Cousine, CousinePart, Grimace, Echange, GirafeCaisse, Montagne, Retournee, Avalanche2,
+    /// La pichenette. Le phare passe tout près de nous, revient chercher la mouette, rejoint la file. La boule de verre.
+    Pichenette, Passage, Bras, File, Boule,
+    /// Le robinet se rouvre. L'île se lève et s'en va. On démonte tout le décor. Le chat chasse la lumière.
+    Robinet, Tortue, Demonte, Chat,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
-    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue | Gag::MoustachePhare | Gag::BouleScotch | Gag::ManteauCloue) }
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue | Gag::MoustachePhare | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele) }
 }
 
 /// Ce que l'île garde quelques histoires, après coup.

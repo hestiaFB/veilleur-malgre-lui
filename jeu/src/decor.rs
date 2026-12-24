@@ -30,11 +30,11 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
         for i in 0..150 {
             let x = v.x0 + hasard(i * 3) * (v.x1 - v.x0);
             let y = v.y0 + hasard(i * 3 + 1).powf(1.3) * (138.0 - v.y0);
-            let s = 0.6 + 0.4 * (m.t * (0.5 + hasard(i * 3 + 2)) + i as f32).sin();
+            let s = (0.6 + 0.4 * (m.t * (0.5 + hasard(i * 3 + 2)) + i as f32).sin()) * crate::geants::etoile(m, i as f32 / 150.0);
             rond(x, y, 0.28 + hasard(i + 900) * 0.42, alpha(hex(0xfffdf0), s * l.nuit * ouvert * (1.0 - (y - v.y0) / (165.0 - v.y0))));
         }
         for (i, (x, y)) in [(92.0, 30.0), (208.0, 46.0), (356.0, 24.0), (440.0, 62.0), (146.0, 74.0)].into_iter().enumerate() {
-            eclat(x, y, 2.6 + 0.7 * (m.t * 0.9 + i as f32 * 2.0).sin(), alpha(hex(0xfff6d4), 0.85 * l.nuit * ouvert));
+            eclat(x, y, 2.6 + 0.7 * (m.t * 0.9 + i as f32 * 2.0).sin(), alpha(hex(0xfff6d4), 0.85 * l.nuit * ouvert * crate::geants::etoile(m, 0.1 + i as f32 * 0.2)));
         }
     }
     // L'astre s'efface en douceur derrière la grisaille.
@@ -44,8 +44,8 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
     if k <= 0.02 { return; }
     if let Some(t) = m.effet(Effet::Extinction) {
         // Éteint. Puis quelque chose lâche, là-haut.
-        x += effets::balancier(t);
-        if t < effets::LACHE { let k = lisse((t - 0.4) / 0.1); if !soleil { lune(m, l, x, y, 1.0 - 0.6 * k); return; } for (r, a) in [(38.0, 0.1), (15.0, 1.0)] { rond(x, y, r, alpha(mix(if r > 20.0 { l.halo } else { l.orbe[1] }, hex(0x6c6a80), k), a * if r > 20.0 { 1.0 - k } else { 1.0 })); } }
+        x += crate::geants::balancier(t);
+        if t < crate::geants::TOMBE { crate::geants::etincelles(x, y, t); let k = 1.0 - crate::geants::gresille(t); if !soleil { let on = lisse(t / 0.6); lueur(x, y, 44.0, 44.0, l.halo, 0.5 * on * (1.0 - k)); rond(x, y, 15.0, alpha(mix(hex(0xfffcf0), hex(0x6c6a80), k), on)); return; } for (r, a) in [(38.0, 0.1), (15.0, 1.0)] { rond(x, y, r, alpha(mix(if r > 20.0 { l.halo } else { l.orbe[1] }, hex(0x6c6a80), k), a * if r > 20.0 { 1.0 - k } else { 1.0 })); } }
         return;
     }
     // Les grands anneaux concentriques autour de l'astre. Une nouvelle lune n'éclaire presque rien.
@@ -223,7 +223,7 @@ pub fn mer(m: &Monde, l: &Lumiere, v: &Vue) {
 
 const BASE: [(f32, f32); 12] = [(109.0, 214.0), (105.0, 226.0), (120.0, 234.0), (139.0, 238.0), (162.0, 244.0), (192.0, 247.0), (227.0, 250.0), (268.0, 249.0), (302.0, 244.0), (331.0, 242.0), (350.0, 236.0), (367.0, 232.0)];
 pub fn rocher(m: &Monde, l: &Lumiere) {
-    let vide = effets::vidange(m) > 0.0;
+    let vide = effets::vidange(m) > 0.0 || crate::immenses::au_sec(m);
     if !vide {
         ovale(240.0, 240.0, 146.0, 19.0, alpha(l.mer[2], 0.5));
         // Anneaux d'écume qui respirent.

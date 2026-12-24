@@ -7,14 +7,14 @@ use crate::scenes::*;
 use macroquad::prelude::*;
 
 /// Ce qui se dessine derrière le rocher.
-pub const DERRIERE: [Objet; 13] = [Objet::IleVoisine, Objet::SousMarin, Objet::ChatGeant, Objet::PhareLoin, Objet::Avion, Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
+pub const DERRIERE: [Objet; 11] = [Objet::SousMarin, Objet::PhareLoin, Objet::Avion, Objet::PhareNeuf, Objet::Croisiere, Objet::Navire, Objet::Iceberg, Objet::Canard, Objet::Tortue, Objet::Poulpe, Objet::Baleine];
 
 /// Où accrocher la bulle d'un objet.
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
         Objet::Gardienne => (3.0, -42.0), Objet::Poussin => (2.0, -12.0), Objet::Sirene => (2.0, -30.0), Objet::SousMarin => (10.0, -36.0), Objet::NidAuSol(_) => (2.0, -14.0),
         Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
-        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), Objet::Poste => (-2.0, -8.0), Objet::PetitTentacule => (0.0, -8.0), Objet::GirafeColis => (30.0, -108.0), Objet::Drone => (8.0, -8.0), Objet::Huissier => (3.0, -52.0), Objet::Machino => (3.0, -46.0), Objet::Grue => (-10.0, -40.0), Objet::ChatGeant => (-22.0, -34.0), Objet::TeteTortue => (18.0, -22.0), Objet::Realisateur => (0.0, 0.0), Objet::PhareLoin => (2.0, 134.0), Objet::Montgolfiere => (10.0, -4.0), Objet::TentaculeG | Objet::TentaculeD => (0.0, -8.0), _ => (0.0, -10.0),
+        Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), Objet::Poste => (-2.0, -8.0), Objet::PetitTentacule => (0.0, -8.0), Objet::Drone => (8.0, -8.0), Objet::Huissier => (3.0, -52.0), Objet::Machino => (3.0, -46.0), Objet::Grue => (-10.0, -40.0), Objet::Realisateur => (0.0, 0.0), Objet::PhareLoin => (2.0, 134.0), Objet::Montgolfiere => (10.0, -4.0), Objet::TentaculeG | Objet::TentaculeD => (0.0, -8.0), _ => (0.0, -10.0),
     }
 }
 
@@ -44,7 +44,7 @@ pub fn coque(l: &Lumiere, x: f32, y: f32, fond: bool) {
     });
 }
 
-fn goeland(l: &Lumiere, t: f32) {
+pub fn goeland(l: &Lumiere, t: f32) {
     let b = (t * 9.0).sin();
     courbe(vec2(-1.0, -0.6), vec2(-4.0, -4.5 - b * 3.0), vec2(-9.5, -2.0 - b * 6.0), 2.4, 0.4, l.o(0xd8dce4));
     trace("M-6.500 1.200C-4 -1.800 1 -2.200 4 -0.800C5.500 0.600 3 2.600 0 2.600C-3 2.600 -5 2 -6.500 1.200Z", l.c(0xffffff));
@@ -488,11 +488,10 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Piece => avec(en(a.x, a.y) * ech((t * 4.0).cos().abs().max(0.25), 1.0), || { rond(0.0, 0.0, 3.8, l.o(0xd89a2c)); rond(-0.3, -0.2, 3.2, l.c(0xffd23c)); rect(-0.6, -1.8, 1.2, 3.6, l.o(0xd89a2c)); eclat(1.6, -2.0, 2.6 + (t * 5.0).sin(), WHITE); }),
         Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }
         Objet::NuageLui => nuage_lui(m, l, a),
-        Objet::Avion | Objet::GirafeColis | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) => crate::ennuis::objet(m, l, o, a),
-        Objet::Bouchon | Objet::CaisseFusees | Objet::TeteTortue | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::ChatGeant | Objet::Medaille => crate::fins::objet(m, l, o, a),
+        Objet::Avion | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) => crate::ennuis::objet(m, l, o, a),
+        Objet::Bouchon | Objet::CaisseFusees | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::Medaille => crate::fins::objet(m, l, o, a),
         Objet::Gardienne | Objet::NidAuSol(_) | Objet::Poussin | Objet::Chiffon => crate::memoire::objet(m, l, o, a),
         Objet::Sirene | Objet::SousMarin => crate::rares::objet(m, l, o, a),
-        Objet::IleVoisine => {}
         Objet::Luge | Objet::RougeGorge => crate::hiver::objet(m, l, o, a),
         Objet::Hamac | Objet::Chevalet | Objet::Tableau | Objet::Miroir | Objet::Chateau | Objet::PetitTentacule | Objet::Gateau | Objet::Poste | Objet::PosteVole | Objet::Talkie | Objet::Fil | Objet::Vis => crate::vie::objet(m, l, o, a),
         Objet::OeufPaques(_) | Objet::Seau | Objet::TableDeux | Objet::Traineau | Objet::Renne | Objet::Feuilles | Objet::Chaise | Objet::Boule | Objet::Pendule => crate::annee::objet(m, l, o, a),

@@ -351,7 +351,7 @@ impl Monde {
         if p.panne.is_some_and(|c| c.tombe()) { return 0.0; }
         let vacille = self.effet(Effet::Vacille).map_or(0.0, |t| if t < 0.95 { 0.075 * (t / 0.95 * 3.1416).sin() } else { 0.24 * lisser((t - 0.95) / 1.3) });
         let corde = self.barque().map_or(0.0, |x| -0.3 * lisser((96.0 - x) / 17.0));
-        let chat = self.effet(Effet::Chat).map_or(0.0, |t| -crate::fins::poussee(t));
+        let chat = -crate::immenses::poussee(self);
         p.angle + vacille + corde + chat + 0.04 * p.croix as f32 + crate::degats::penche(self)
     }
     /// La barque attachée au phare, avec ou sans lui dedans.
@@ -902,7 +902,6 @@ impl Monde {
         }
         if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
         // Si elle est sur le toit quand il s'en va, elle part avec lui.
-        if let Some((dx, dy, ..)) = self.promenade() { if let Some(g) = self.objets.get_mut(&Objet::Goeland) { if g.y < 110.0 || dx < -150.0 { (g.x, g.y) = (PHARE_X + dx, 52.0 + dy); (g.tx, g.ty) = (g.x, g.y); g.gauche = true; } } }
         if let Some((o, dx, dy)) = self.heros.suit {
             if let Some(a) = self.objets.get(&o) { self.heros.x = a.x + dx; self.heros.y = a.y + dy; }
         }

@@ -11,7 +11,9 @@ use macroquad::prelude::*;
 
 pub fn poil(m: &Monde) -> Option<Habit> { [Habit::Ressort, Habit::Couchee, Habit::Allumee, Habit::Gelee, Habit::Herissee].into_iter().find(|h| m.porte(*h).is_some()) }
 pub fn teint(m: &Monde) -> Option<u32> { if m.porte(Habit::Encre).is_some() { Some(0x2c2440) } else if m.porte(Habit::Bleu).is_some() { Some(0x4c70c8) } else if m.porte(Habit::SeptCouleurs).is_some() { Some(0xf07848) } else { None } }
-pub fn sans_casquette(m: &Monde) -> bool { m.habits.iter().any(|h| matches!(h.0, Habit::Tete(_))) }
+pub fn sans_casquette(m: &Monde) -> bool { m.habits.iter().any(|h| matches!(h.0, Habit::Tete(k) if k != Truc::CasquetteRouge)) || rouge(m) || m.gag(Gag::Echange).is_some() }
+/// La casquette rouge est sur l'une des deux îles, jamais sur les deux.
+fn rouge(m: &Monde) -> bool { m.gag(Gag::Echange).is_none() && m.porte(Habit::Tete(Truc::CasquetteRouge)).is_some() != crate::memorables::est_voisine() }
 /// La couleur de ses jambes et de ses pieds, s'ils ont changé.
 pub fn jambe(m: &Monde, l: &Lumiere, fond: bool) -> Option<(Color, Color)> {
     let c = |c: u32| if fond { l.o(c) } else { l.c(c) };
@@ -34,7 +36,10 @@ pub fn moustache(l: &Lumiere, h: Habit, t: f32) {
 }
 /// Dans le repère de la tête.
 pub fn sur_la_tete(m: &Monde, l: &Lumiere, _f: f32) {
+    if rouge(m) { avec(en(0.0, -3.6), || dessin(m, l, Truc::CasquetteRouge, 9.0)); }
+    crate::memorables::grimace(m, l);
     for (h, q) in &m.habits { match h {
+        Habit::Tete(Truc::CasquetteRouge) => {}
         Habit::Tete(k) => avec(en(0.0, -3.6), || dessin(m, l, *k, *q)),
         // Il ne reste que les yeux.
         Habit::Encre => for (x, y, r) in [(-3.4, 4.4, 1.0), (1.0, 6.0, 1.2), (4.0, 5.4, 0.9)] { let d = (q * 3.0).min(3.0); trait_(vec2(x, y - 1.0), vec2(x, y + d), r * 1.6, l.c(0x2c2440)); },
