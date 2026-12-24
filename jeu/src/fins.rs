@@ -9,6 +9,7 @@ use macroquad::prelude::*;
 
 /// Toute l'île bouge : elle s'affaisse quand la mer s'en va, ou elle part à la nage.
 pub fn ile(m: &Monde) -> Affine2 {
+    if let Some(w) = crate::choc::ile(m) { return w; }
     if m.gag(Gag::Impact).is_some() { return crate::chutes::ile(m); }
     if let Some(t) = m.effet(Effet::Bouchon) { return en(160.0, 244.0) * rot(-0.035 * lisse((t - 3.2) / 0.5) * (1.0 - lisse(m.gag(Gag::Robinet).unwrap_or(0.0) / 3.0))) * en(-160.0, -244.0); }
     Affine2::IDENTITY

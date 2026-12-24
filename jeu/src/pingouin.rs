@@ -110,7 +110,7 @@ pub fn objet(m: &Monde, l: &Lumiere, a: &Acteur) {
     let paye = m.phare.panne.is_none() && a.gauche;
     let salue = glace && paye;
     let bras = salue.then(|| vec2(5.0 + (m.t * 9.0).sin() * 2.2, -19.0));
-    avec(en(a.x, a.y + 0.5) * ech(if a.gauche != salue { -TAILLE } else { TAILLE }, TAILLE), || dessiner(l, m.t, Allure { marche: (!glace && !a.arrive()).then_some(m.t * 11.0), valise: true, casque: paye.then_some(0.0), ailes: [None, bras], ..DEBOUT }));
+    avec(if glace { crate::choc::glace(m) } else { Affine2::IDENTITY } * en(a.x, a.y + 0.5) * ech(if (a.gauche && m.gag(Gag::Choc).is_none()) != salue { -TAILLE } else { TAILLE }, TAILLE), || dessiner(l, m.t, Allure { marche: (!glace && !a.arrive()).then_some(m.t * 11.0), valise: true, casque: paye.then_some(0.0), ailes: [None, bras], ..DEBOUT }));
 }
 
 // ------------------------------------------------------------------ Ses outils

@@ -25,6 +25,7 @@ mod huissier;
 mod journal;
 mod meche;
 mod nid;
+mod choc;
 mod lumiere;
 mod memoire;
 mod memorables;

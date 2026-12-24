@@ -520,7 +520,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         },
         Objet::Pingouin => crate::pingouin::objet(m, l, a),
         Objet::Iceberg => {
-            avec(en(a.x, y), || { trace("M-36 2L-30 -10L-22 -13L-14 -26L-7 -24L1 -38L9 -27L16 -24L24 -12L32 -8L37 2Z", P::V(-38.0, l.c(0xffffff), 2.0, l.c(0xc8e6f4))); trace("M1 -38L9 -27L16 -24L24 -12L32 -8L37 2L10 2L14 -10L5 -20Z", l.o(0xb4dcf0)); trace("M-14 -26L-7 -24L-10 -12L-20 2L-26 2L-20 -8Z", alpha(l.o(0xb4dcf0), 0.55)); });
+            avec(crate::choc::glace(m) * en(a.x, y), || { trace("M-36 2L-30 -10L-22 -13L-14 -26L-7 -24L1 -38L9 -27L16 -24L24 -12L32 -8L37 2Z", P::V(-38.0, l.c(0xffffff), 2.0, l.c(0xc8e6f4))); trace("M1 -38L9 -27L16 -24L24 -12L32 -8L37 2L10 2L14 -10L5 -20Z", l.o(0xb4dcf0)); trace("M-14 -26L-7 -24L-10 -12L-20 2L-26 2L-20 -8Z", alpha(l.o(0xb4dcf0), 0.55)); });
             ecume(m, l, a.x, y + 2.0, 78.0);
         }
         Objet::Girafe => avec(en(a.x, a.y + 1.0), || {

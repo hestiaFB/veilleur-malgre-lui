@@ -128,6 +128,7 @@ fn decor(m: &Monde, l: &Lumiere, v: &Vue) {
         forme(&(0..=12).map(|i| { let u = i as f32 / 6.0 - 1.0; vec2(x + u * 8.0, y - (1.0 - u * u) * 11.0 * (t * 3.1416).sin() * (0.7 + 0.3 * (i as f32 * 2.4).sin())) }).collect::<Vec<_>>(), alpha(l.c(0xe4f6fc), 0.8 * k));
         for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
     }
+    crate::choc::devant(m, l);
     faisceau(m, l);
     // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
     if zap { effets::penombre(m, v); avec(if m.heros.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }

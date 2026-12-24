@@ -297,7 +297,7 @@ pub enum Gag {
     /// La toile se gonfle quand il ronfle. Le phare brille comme neuf. Le seau déborde. Une petite brise.
     TenteGonfle, Brille, SeauDeborde, Brise,
     /// Le journal : tranquille, à l'envers avec le crabe, tourné dans tous les sens, ou sans sa page des sports.
-    Journal, AEnvers, Travers, PageArrachee, Becs,
+    Journal, AEnvers, Travers, PageArrachee, Becs, Choc,
     /// Les dames : la partie, les pions avalés, emportés, sous la neige.
     Partie, Gobe, PionsVent, PionsNeige,
     /// La vitre fendue par une note trop haute, les poissons qui fuient, la mouette partie comme une fusée, la queue de la baleine.
