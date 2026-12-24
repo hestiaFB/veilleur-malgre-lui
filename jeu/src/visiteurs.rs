@@ -80,13 +80,13 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let rire = rire && !boude;
     crate::memoire::humeur(m, l, a.x, a.y);
     let s = if rire { (t * 22.0).sin() } else { (t * 1.6).sin() * 0.3 };
-    let sur_lui = crate::sieste::mouette(m).or_else(|| crate::dominos::mouette(m)).or_else(|| crate::canne::mouette(m));
+    let sur_lui = crate::sieste::mouette(m).or_else(|| crate::dominos::mouette(m)).or_else(|| crate::canne::mouette(m)).or_else(|| crate::gags::mouette(m));
     let (f, corps, bec, tasse) = sur_lui.map_or((f, 0.0, None, 0.0), |g| (g.sens, g.corps, Some(g.tete), g.tasse));
     let f = if pas { if a.gauche { -1.0 } else { 1.0 } } else { f };
     let place = en(a.x, a.y + 3.4 - if pas { (t * 11.0).sin().abs() * 1.2 } else { 0.0 }) * ech(f, (1.0 + s * if rire { 0.06 } else { 0.02 }) * (1.0 - tasse)) * rot(corps);
     if m.heros.pose == Pose::Dort && bec.is_some() { crate::sieste::dessous(m, l, place); }
     avec(place, || {
-        for x in [-0.8, 1.0] { ligne(x, -2.0, x, 0.0, 0.5, l.c(0xf7a03c)); ligne(x - 0.6, 0.0, x + 1.2, 0.0, 0.6, l.c(0xf7a03c)); }
+        for x in [-0.8, 1.0] { if x > 0.0 && m.porte(Habit::UnePatte).is_some() { courbe(vec2(x, -2.4), vec2(x + 3.0, -1.6), vec2(x + 1.0, -0.4), 0.5, 0.5, l.c(0xf7a03c)); continue; } ligne(x, -2.0, x, 0.0, 0.5, l.c(0xf7a03c)); ligne(x - 0.6, 0.0, x + 1.2, 0.0, 0.6, l.c(0xf7a03c)); }
         trace("M-7.600 -4C-5 -8.600 0 -10 3 -8.400C5.400 -6.600 4.400 -2.600 1 -1.600C-2 -0.900 -5 -2 -7.600 -4Z", l.c(0xffffff));
         trace("M-8.400 -4.200C-6 -7.600 -2 -8.200 1.600 -6.800C0.600 -4 -3 -2.800 -8.400 -4.200Z", l.o(0xc4ccd8)); trait_(vec2(-8.2, -4.2), vec2(-6.0, -4.6), 0.9, l.o(0x4c5468));
         // La tête bascule en arrière quand elle rit.
@@ -148,7 +148,6 @@ pub fn damier(l: &Lumiere) {
     ovale(1.0, 0.6, 8.0, 1.2, alpha(l.o(0x4c5040), 0.4)); arrondi(-6.4, -9.4, 12.8, 9.8, 0.8, l.c(0xc8966a)); rect(-6.4, -5.2, 12.8, 0.6, l.o(0x9a6c50)); rect(3.0, -9.4, 3.4, 9.8, l.o(0xb08058));
     poly(&[vec2(-7.4, -9.2), vec2(7.4, -9.2), vec2(6.0, -12.2), vec2(-6.0, -12.2)], l.c(0xfff3de));
     for i in 0..4 { for j in 0..2 { if (i + j) % 2 == 0 { let (y0, y1) = (-9.4 - j as f32 * 1.4, -10.8 - j as f32 * 1.4); let k = |y: f32| 7.2 - (-9.2 - y) * 0.46; let x = |i: i32, y: f32| -k(y) + 2.0 * k(y) * i as f32 / 4.0; poly(&[vec2(x(i, y0), y0), vec2(x(i + 1, y0), y0), vec2(x(i + 1, y1), y1), vec2(x(i, y1), y1)], l.o(0x6a4a42)); } } }
-    for (x, y, c) in [(-4.4, -10.4, 0xd8584c), (-1.0, -11.6, 0xd8584c), (2.4, -10.2, 0xfffdf4), (4.4, -11.6, 0xfffdf4), (0.6, -10.2, 0xfffdf4)] { ovale(x, y, 1.1, 0.5, l.o(c)); ovale(x, y - 0.5, 1.1, 0.5, l.c(c)); }
 }
 /// La corde à linge : une marinière, un caleçon long, une chaussette veuve.
 fn linge(m: &Monde, l: &Lumiere) {
@@ -475,7 +474,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     let ici = en(a.x, y);
     match o {
         Objet::Truc(k) => crate::trucs::objet(m, l, k, a),
-        Objet::Damier => avec(en(a.x, a.y), || damier(l)), Objet::Linge => avec(en(a.x, a.y), || linge(m, l)), Objet::Buche => avec(en(a.x, a.y), || buche(l)), Objet::Arete => avec(en(a.x, a.y - 2.0) * rot(if marche { m.t * 9.0 } else { 0.12 }), || crate::repas::arete(l)), Objet::Crepe if a.y < 90.0 && a.arrive() => avec(en(a.x, a.y + 1.0) * ech(1.25, 1.25), || { trace("M-10 -5C-9 -10.600 9 -10.600 10 -5C11.200 0 9.400 7.200 7 9.600C5 6 4 10 2 8C0 6 -2 11 -4 8.400C-5.600 6.600 -7.400 9 -9 5C-10.400 2 -10.800 -2 -10 -5Z", l.o(0x9c5c34)); trace("M-9 -5C-8 -9.500 8 -9.500 9 -5C10 0 8.600 6 7 8.600C5.600 5 4 9 2 7C0 5 -2 10 -4 7.400C-5.600 5.600 -7 8 -8 5C-9.400 2 -9.800 -2 -9 -5Z", l.c(0xeeb45c)); for (x, y, r) in [(-4.0, -3.0, 2.0), (3.0, -4.4, 1.6), (0.4, 1.4, 1.9), (5.4, 1.6, 1.2), (-5.0, 3.0, 1.1)] { ovale(x, y, r, r * 0.8, l.c(0xb8703c)); } }), Objet::Crepe => avec(en(a.x, a.y) * rot(m.t * 8.0) * ech(1.7, 1.7), || { ovale(0.0, 0.0, 5.2, 1.9, l.o(0x9c5c34)); ovale(0.0, 0.0, 4.8, 1.5, l.c(0xf4cc78)); ovale(-0.8, -0.3, 2.6, 0.7, l.c(0xd89a4c)); }),
+        Objet::Damier => avec(en(a.x, a.y), || { damier(l); crate::gags::pions(m, l); }), Objet::Linge => avec(en(a.x, a.y), || linge(m, l)), Objet::Buche => avec(en(a.x, a.y), || buche(l)), Objet::Arete => avec(en(a.x, a.y - 2.0) * rot(if marche { m.t * 9.0 } else { 0.12 }), || crate::repas::arete(l)), Objet::Crepe if a.y < 90.0 && a.arrive() => avec(en(a.x, a.y + 1.0) * ech(1.25, 1.25), || { trace("M-10 -5C-9 -10.600 9 -10.600 10 -5C11.200 0 9.400 7.200 7 9.600C5 6 4 10 2 8C0 6 -2 11 -4 8.400C-5.600 6.600 -7.400 9 -9 5C-10.400 2 -10.800 -2 -10 -5Z", l.o(0x9c5c34)); trace("M-9 -5C-8 -9.500 8 -9.500 9 -5C10 0 8.600 6 7 8.600C5.600 5 4 9 2 7C0 5 -2 10 -4 7.400C-5.600 5.600 -7 8 -8 5C-9.400 2 -9.800 -2 -9 -5Z", l.c(0xeeb45c)); for (x, y, r) in [(-4.0, -3.0, 2.0), (3.0, -4.4, 1.6), (0.4, 1.4, 1.9), (5.4, 1.6, 1.2), (-5.0, 3.0, 1.1)] { ovale(x, y, r, r * 0.8, l.c(0xb8703c)); } }), Objet::Crepe => avec(en(a.x, a.y) * rot(m.t * 8.0) * ech(1.7, 1.7), || { ovale(0.0, 0.0, 5.2, 1.9, l.o(0x9c5c34)); ovale(0.0, 0.0, 4.8, 1.5, l.c(0xf4cc78)); ovale(-0.8, -0.3, 2.6, 0.7, l.c(0xd89a4c)); }),
         Objet::Grelon => avec(en(a.x, a.y) * rot(a.y * 0.05), || { rond(0.0, 0.0, 9.0, P::V(-9.0, l.c(0xffffff), 9.0, l.o(0xa8d0e8))); for (x, y, r) in [(-3.0, -3.4, 2.8), (3.6, 1.0, 2.2), (-2.0, 4.0, 1.8)] { rond(x, y, r, alpha(l.c(0xd4ecf8), 0.9)); } ovale(-4.0, -5.0, 1.8, 1.0, l.c(0xffffff)); }),
         Objet::Piece => avec(en(a.x, a.y) * ech((t * 4.0).cos().abs().max(0.25), 1.0), || { rond(0.0, 0.0, 3.8, l.o(0xd89a2c)); rond(-0.3, -0.2, 3.2, l.c(0xffd23c)); rect(-0.6, -1.8, 1.2, 3.6, l.o(0xd89a2c)); eclat(1.6, -2.0, 2.6 + (t * 5.0).sin(), WHITE); }),
         Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }

@@ -245,7 +245,7 @@ pub enum Truc {
     BoiteLettres, ToitMoulin, PetitColis, PansementGeant, Pain, Carotte, Tartine, Assiette, GlaconPoisson, LigneGelee,
     TenteVole, TentePeriscope, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
     Allumette, Bouton, Clou, Marteau, Morceau(u8), Lunettes, Tampon, Bouteille, Lettre, Ampoule, Ventouse, Chapeau, Colis, Peigne,
-    Journal, Page, Crabe, Bouee, Canne, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture,
+    Journal, Page, Crabe, Bouee, Barquette, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture, Crepe, Periscope, PetiteTortue,
 }
 
 /// Ce que quelqu'un porte. Ce qu'on tient se range à la fin de la scène ; le reste dure jusqu'au fondu.
@@ -266,11 +266,11 @@ pub enum Habit {
     /// Tout le métal de l'île est collé sur lui. L'ampoule s'allume dans sa bouche.
     Aimant, AmpouleBouche,
     /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée, avoir des bâtons de craie sur le ventre.
-    MouetteMoustache, MouetteNeige, MouetteScotch, MouetteCraie, MouetteRouge,
+    MouetteMoustache, MouetteNeige, MouetteScotch, MouetteCraie, MouetteRouge, UnePatte,
 }
 impl Habit {
     /// Ce qu'on a en main ou au bec ne survit pas à la scène.
-    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons) }
+    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::PiedNu | Habit::Ficele) }
 }
 
 /// Les effets d'une seule scène, dessinés dans greffes.rs.
@@ -284,10 +284,24 @@ pub enum Gag {
     Fraiche, Pattes,
     /// Un grand jet d'eau sort de la bûche. Les bâtons qui débordent de l'ardoise sur le phare.
     Jet, BatonsPhare,
+    /// La toile se gonfle quand il ronfle. Le phare brille comme neuf. Le seau déborde. Une petite brise.
+    TenteGonfle, Brille, SeauDeborde, Brise,
+    /// Le journal : à l'envers, ou sans sa page des sports.
+    AEnvers, PageArrachee,
+    /// Les dames : la partie, les pions avalés, emportés, sous la neige.
+    Partie, Gobe, PionsVent, PionsNeige,
+    /// La vitre fendue par une note trop haute, les poissons qui fuient, la mouette partie comme une fusée, la queue de la baleine.
+    VitreFendue, PoissonsFuient, Trainee, CoupQueue,
+    /// Il pleut sous le parapluie. La peinture coule. Le hamac plein d'eau, ou sous la neige. La lessive sur la corde.
+    PluieDessous, Coule, HamacPlein, HamacNeige, LessiveSurPlace,
+    /// Le vrai phare penche, ou prend l'eau. La lampe en grand. Une ombre dans la brume. La longue-vue se vide. La corde fait le tour de l'île.
+    Penche, PrendLEau, PleinFeu, Geant, VideLunette, Cordage,
+    /// Le périscope fait non.
+    Non,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
-    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare) }
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue) }
 }
 
 /// Ce que l'île garde quelques histoires, après coup.

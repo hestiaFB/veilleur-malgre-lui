@@ -123,12 +123,12 @@ pub fn mouette_en_vol(m: &Monde, l: &Lumiere) {
 // ------------------------------------------------------------------ Les effets
 
 /// Ce qui apparaît et s'en va en douceur, sur une durée de `d` secondes.
-fn passage(q: f32, d: f32) -> f32 { lisse(q / 0.3) * (1.0 - lisse((q - d + 0.3) / 0.3)) }
-pub fn derriere(_m: &Monde, _l: &Lumiere, _v: &Vue) {}
+use crate::gags::passage;
+pub fn derriere(m: &Monde, l: &Lumiere, v: &Vue) { crate::gags::derriere(m, l, v); }
 
 /// Dans le repère du phare : la galerie à l'origine.
 pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
-    let t = m.t;
+    let t = m.t; crate::gags::sur_le_phare(m, l);
     if let Some(q) = m.gag(Gag::Fraiche) {
         // Elle monte avec le pinceau, elle brille, elle coule un peu. Puis elle sèche.
         let k = lisse(q / 5.0); let a = 1.0 - lisse((q - 50.0) / 8.0); let c = alpha(l.c(0xf84834), a); let haut = 112.0 - 24.0 * k;
@@ -142,7 +142,7 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
 
 /// Sur l'île, devant tout le monde.
 pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
-    let t = m.t; let h = &m.heros;
+    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l);
     if let Some(q) = m.gag(Gag::Pattes) { let a = 1.0 - lisse((q - 50.0) / 8.0); for i in 0..((q * 4.9) as i32).min(16) { let x = 288.0 - i as f32 * 7.4; let y = sol(x) + if i % 2 == 0 { 0.6 } else { 3.0 }; for d in [-0.7, 0.0, 0.7] { ligne(x + 1.2, y, x - 1.6, y + d * 1.6, 0.7, alpha(l.c(0xe8402c), a)); } } }
     if let Some(q) = m.gag(Gag::Jet) {
         // Tout ce que la bûche avait bu.

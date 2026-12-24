@@ -516,7 +516,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Evente => Mine { yeux: if (t * 0.35).fract() < 0.6 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Parle(0.55 + 0.3 * (t * 6.0).sin()), sourcil: 0.2, haut: 0.3, rouge: 0.5, ..BOUGON },
         Pose::Retourne | Pose::Pelle => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.15, ..BOUGON },
         Pose::Enneige => Mine { yeux: if k < 1.1 { Yeux::Ronds } else { Yeux::Las }, bouche: Bouche::Moue, sourcil: 0.4, haut: 0.1, ..BOUGON },
-        Pose::Pince(b) => Mine { yeux: if b { Yeux::Ronds } else { Yeux::Plisses }, bouche: if b { Bouche::Crie(0.8 + 0.2 * (t * 30.0).sin()) } else { Bouche::Dents }, sourcil: 0.9, rouge: 1.3, haut: 0.2, ..BOUGON },
+        Pose::Pince(b) => Mine { yeux: if b { Yeux::Ronds } else { Yeux::Plisses }, bouche: if b { Bouche::Crie(0.8 + 0.2 * (t * 30.0).sin()) } else { Bouche::Dents }, sourcil: 0.9, rouge: if m.porte(Habit::PiedNu).is_some() { 0.3 } else { 1.3 }, haut: 0.2, ..BOUGON },
         Pose::CoupDePied => Mine { bouche: Bouche::Dents, sourcil: 1.0, haut: -0.6, ..BOUGON },
         // Pas un sourire. Juste un peu moins de sourcils.
         Pose::Mouais | Pose::Adosse => Mine { yeux: Yeux::Fermes, sourcil: 0.15, haut: 0.1, ..BOUGON },
@@ -616,7 +616,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     }
     objet_tenu(m, l, pose, mains, ep, t, false);
     crate::canne::tenue(m, l, mains, ECH);
-    if let Pose::Pince(b) = pose { crate::crabe::accroche(m, l, c.pieds[1].0 + v2(4.4, -4.2), b); }
+    if let (Pose::Pince(b), None) = (pose, m.porte(Habit::PiedNu)) { crate::crabe::accroche(m, l, c.pieds[1].0 + v2(4.4, -4.2), b); }
     if m.charge == Some(Charge::Seau) { match pose { Pose::Puise => crate::seau::puiser(m, l, mains, ECH), Pose::Verse => crate::seau::verser(m, l, mains, ECH), _ => { let o = (mains[0] + mains[1]) * 0.5; avec(en(o.x, o.y - 1.4), || crate::seau::porte(m, l, ECH)); } } }
     else if let Some(q) = m.charge { let o = if q == Charge::Lanterne { mains[0] + v2(0.0, 1.8) } else { (mains[0] + mains[1]) * 0.5 }; avec(en(o.x, o.y - 1.4), || crate::visiteurs::charge(m, l, q)); }
     membre(ep + v2(1.4, 1.2), mains[1], BRAS, BRAS, 1.0, 4.4, 3.5, l.o(0xe0962e));
@@ -795,13 +795,7 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             let v: Vec<(Vec2, f32)> = (0..=18).map(|i| { let k = i as f32 / 18.0; let u = 1.0 - k; (p * u * u * u + (b + vec2(-11.0, 0.0)) * 3.0 * u * u * k + (b + vec2(11.0, 0.0)) * 3.0 * u * k * k + q * k * k * k, 0.7) }).collect();
             ruban(&v, alpha(l.c(0xe8604c), 0.9)); for h in [p, q] { trait_(h, h + vec2(0.0, 2.6), 1.4, l.c(0xf0cc7c)); }
         }
-        (Pose::Lit, true) => {
-            avec(en(g.x + 2.4, g.y - 3.6) * rot(-0.12), || {
-                poly(&[vec2(-3.6, -6.0), vec2(0.6, -5.2), vec2(0.6, 6.4), vec2(-3.6, 5.6)], l.o(0xd8d4c8)); poly(&[vec2(0.6, -5.2), vec2(6.4, -6.4), vec2(6.4, 5.2), vec2(0.6, 6.4)], l.c(0xfffdf4));
-                // À la une : un phare, évidemment.
-                rect(1.6, -3.6, 3.8, 1.0, l.o(0x59606e)); rect(1.6, -1.8, 1.8, 3.0, l.c(0x9cc8e0)); rect(2.2, -1.2, 0.7, 2.2, l.c(0xe8604c)); for k in 0..3 { rect(3.9, -1.7 + k as f32 * 1.1, 1.6, 0.4, l.o(0xa8b0c0)); } for k in 0..3 { rect(1.6, 1.9 + k as f32 * 1.0, 3.9, 0.4, l.o(0xa8b0c0)); }
-            });
-        }
+        (Pose::Lit, true) => journal(m, l, g),
         (Pose::Tricote, true) => {
             // L'écharpe a pris une certaine longueur.
             let o = (g + mains[0]) * 0.5; let sol = 0.0;
@@ -879,3 +873,17 @@ avec(en(10.4, 1.2) * ech(1.0 / ECH, 1.0 / ECH), || { crate::seau::trace_seau(l, 
     }
 }
 fn couleur(m: &Monde) -> u32 { if m.phare.panne == Some(Panne::Ampoule) { 0xf4efd8 } else { 0xfff0b0 } }
+
+/// Le journal, grand ouvert. Il tourne ses pages, et parfois il le tient à l'envers.
+pub fn journal(m: &Monde, l: &Lumiere, g: Vec2) {
+    // Une page toutes les quatre secondes.
+    let q = m.depuis.rem_euclid(4.0) - 2.9; let tourne = (q / 0.8).clamp(0.0, 1.0); let envers = m.gag(Gag::AEnvers).is_some(); let sens = if envers { -1.0 } else { 1.0 };
+    avec(en(g.x + 2.6, g.y - 5.0) * rot(-0.12), || {
+        poly(&[vec2(-7.0, -7.6), vec2(0.4, -6.6), vec2(0.4, 8.0), vec2(-7.0, 7.0)], l.o(0xe0dccc)); let arrache = m.gag(Gag::PageArrachee).is_some(); if arrache { poly(&[vec2(0.4, -6.6), vec2(2.4, -7.0), vec2(1.4, -4.4), vec2(3.2, -2.0), vec2(1.4, 1.0), vec2(3.0, 4.0), vec2(1.6, 7.8), vec2(0.4, 8.0)], l.c(0xfffdf4)); } else { poly(&[vec2(0.4, -6.6), vec2(8.4, -8.0), vec2(8.4, 6.4), vec2(0.4, 8.0)], l.c(0xfffdf4)); } ligne(0.4, -6.4, 0.4, 7.8, 0.5, l.o(0xb8b4a4));
+        // À la une : un phare, évidemment.
+        if !arrache { avec(en(4.4, 0.0) * ech(sens, sens), || { rect(-3.0, -5.2, 6.0, 1.4, l.o(0x59606e)); rect(-3.0, -2.8, 2.8, 4.6, l.c(0x9cc8e0)); poly(&[vec2(-2.2, 1.8), vec2(-1.0, 1.8), vec2(-1.3, -1.6), vec2(-1.9, -1.6)], l.c(0xe8604c)); rond(-1.6, -2.0, 0.6, l.c(0xffe48a)); for k in 0..3 { rect(0.6, -2.6 + k as f32 * 1.5, 2.4, 0.5, l.o(0xa8b0c0)); } for k in 0..2 { rect(-3.0, 3.0 + k as f32 * 1.3, 6.0, 0.5, l.o(0xa8b0c0)); } }); }
+        for k in 0..6 { rect(-5.8, (-5.0 + k as f32 * 1.9) * sens, 4.8, 0.5, l.o(0xb0b4bc)); }
+        // La page passe d'un côté à l'autre.
+        if tourne > 0.0 && tourne < 1.0 && !arrache { let a = (tourne * 3.1416).cos(); let b = 8.0 * a; let h = 2.4 * (tourne * 3.1416).sin(); poly(&[vec2(0.4, -6.6), vec2(0.4 + b, -7.8 - h), vec2(0.4 + b, 6.6 - h), vec2(0.4, 8.0)], if a > 0.0 { l.c(0xfffdf4) } else { l.o(0xe8e4d4) }); for k in 0..4 { let y = -4.0 + k as f32 * 2.4; ligne(0.4 + b * 0.2, y - h * 0.2, 0.4 + b * 0.8, y - 0.4 - h * 0.8, 0.5, l.o(0xb0b4bc)); } }
+    });
+}

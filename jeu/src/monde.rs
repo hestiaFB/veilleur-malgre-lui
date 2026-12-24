@@ -344,6 +344,7 @@ impl Monde {
     pub fn effet(&self, e: Effet) -> Option<f32> { self.effets.iter().find(|f| f.0 == e).map(|f| f.1) }
     /// L'inclinaison du phare, avec tout ce qui le pousse ou le tire.
     pub fn penchant(&self) -> f32 {
+        if self.gag(Gag::Penche).is_some() { return crate::gags::penche(self); }
         let p = &self.phare;
         if p.panne.is_some_and(|c| c.tombe()) { return 0.0; }
         let vacille = self.effet(Effet::Vacille).map_or(0.0, |t| if t < 0.95 { 0.075 * (t / 0.95 * 3.1416).sin() } else { 0.24 * lisser((t - 0.95) / 1.3) });

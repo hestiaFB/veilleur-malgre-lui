@@ -10,6 +10,7 @@ mod dominos;
 mod effets;
 mod ennuis;
 mod fins;
+mod gags;
 mod greffes;
 mod heros;
 mod hiver;

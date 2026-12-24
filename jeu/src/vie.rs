@@ -83,7 +83,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         }),
         Objet::Tableau => avec(en(a.x, a.y + 1.0) * rot(if a.arrive() { 0.0 } else { t * 7.0 }), || {
             if a.arrive() { ovale(0.0, 0.0, 9.0, 1.2, alpha(l.o(0x4c5040), 0.4)); ligne(-6.4, 0.0, -1.0, -32.0, 1.3, bois); ligne(6.4, 0.0, 1.0, -32.0, 1.3, bois); }
-            arrondi(-10.0, -29.0, 20.0, 18.0, 0.8, l.o(0xb07c48)); rect(-8.8, -27.8, 17.6, 15.6, P::V(-27.8, l.c(0xb8dcec), -12.2, l.c(0xdcecc8))); avec(en(0.6, -20.0), || poulet(l));
+            arrondi(-10.0, -29.0, 20.0, 18.0, 0.8, l.o(0xb07c48)); rect(-8.8, -27.8, 17.6, 15.6, P::V(-27.8, l.c(0xb8dcec), -12.2, l.c(0xdcecc8))); avec(en(0.6, -20.0), || crate::gags::portrait(m, l, || poulet(l)));
         }),
         Objet::Miroir => avec(en(a.x, a.y) * rot((t * 2.0).sin() * 0.05), || { trait_(vec2(-1.0, 3.0), vec2(-3.0, 10.0), 1.4, bois); ovale(0.0, 0.0, 4.6, 5.8, bois); ovale(0.3, 0.0, 3.7, 4.9, l.c(0xbfe4f0)); ligne(-1.0, 2.4, 1.8, -2.6, 0.7, alpha(WHITE, 0.8)); }),
         Objet::Chateau => {

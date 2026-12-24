@@ -804,7 +804,7 @@ pub fn camp(m: &Monde, l: &Lumiere) {
     // Lanterne suspendue.
     ligne(161.0, y - 24.0, 161.0, y - 18.0, 0.4, l.o(0x4c4450)); arrondi(159.2, y - 18.0, 3.6, 4.6, 0.8, if l.nuit > 0.3 { hex(0xffe49a) } else { l.c(0xe8dcc0) }); arrondi(158.8, y - 18.8, 4.4, 1.2, 0.4, l.o(0x6a5a58));
     // Toile, en lés clairs et foncés, avec un bord festonné.
-    let haut = |k: f32| y - 28.0 + k * 7.0 + (k * 3.14).sin() * 3.4 + b(k);
+    let haut = |k: f32| y - 28.0 + k * 7.0 + (k * 3.14).sin() * (3.4 - crate::gags::gonfle(m)) + b(k);
     for i in 0..8 {
         let (a, c) = (i as f32 / 8.0, (i + 1) as f32 / 8.0);
         let xs = |k: f32| 138.0 + k * 52.0;
