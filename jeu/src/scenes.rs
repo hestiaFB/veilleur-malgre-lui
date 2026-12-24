@@ -254,6 +254,8 @@ pub enum Truc {
     Passager,
     /// Une part de pizza. Un chiffon.
     PartPizza, Chiffon,
+    /// Il remonte sur le dos, tout cuit.
+    PoissonCuit,
 }
 
 /// Ce que quelqu'un porte. Ce qu'on tient se range à la fin de la scène ; le reste dure jusqu'au fondu.
@@ -324,6 +326,10 @@ pub enum Gag {
     Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
     /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
     ScotchEtire, BouleScotch, ManteauCloue, ParapluieFerme, Souleve, Frappe, PencheTrop,
+    /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Dans le noir du phare. Le bec aiguisé, le trou, la fuite.
+    Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, DansLePhare, Aiguise, Pique, Fuite,
+    /// Quand tout finit bien.
+    FeuFinal,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
@@ -505,6 +511,8 @@ pub enum Etape {
     Allumer,
     /// L'horloge s'affole : il est N heures de plus qu'en vrai, et le ciel suit. 24 revient à l'heure juste.
     Heure(f32),
+    /// Le soir tombe, en quelques secondes, sans attendre. Rien ne change s'il fait déjà nuit.
+    Soir,
     /// Le phare suit la main géante.
     Emporter,
     Reposer,

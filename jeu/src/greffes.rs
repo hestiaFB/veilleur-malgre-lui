@@ -126,11 +126,11 @@ pub fn mouette_en_vol(m: &Monde, l: &Lumiere) {
 
 /// Ce qui apparaît et s'en va en douceur, sur une durée de `d` secondes.
 use crate::gags::passage;
-pub fn derriere(m: &Monde, l: &Lumiere, v: &Vue) { crate::degats::derriere(m, l, v); crate::gags::derriere(m, l, v); }
+pub fn derriere(m: &Monde, l: &Lumiere, v: &Vue) { crate::degats::derriere(m, l, v); crate::chutes::derriere(m, l, v); crate::gags::derriere(m, l, v); }
 
 /// Dans le repère du phare : la galerie à l'origine.
 pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
-    let t = m.t; crate::gags::sur_le_phare(m, l); crate::degats::sur_le_phare(m, l);
+    let t = m.t; crate::gags::sur_le_phare(m, l); crate::degats::sur_le_phare(m, l); crate::chutes::sur_le_phare(m, l);
     if let Some(q) = m.gag(Gag::Fraiche) {
         // Elle monte avec le pinceau, elle brille, elle coule un peu. Puis elle sèche.
         let k = lisse(q / 5.0); let a = 1.0 - lisse((q - 50.0) / 8.0); let c = alpha(l.c(0xf84834), a); let haut = 112.0 - 24.0 * k;
@@ -144,7 +144,7 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
 
 /// Sur l'île, devant tout le monde.
 pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
-    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l); crate::numeros::sur_l_ile(m, l); crate::degats::sur_l_ile(m, l);
+    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l); crate::numeros::sur_l_ile(m, l); crate::degats::sur_l_ile(m, l); crate::chutes::sur_l_ile(m, l);
     if let Some(q) = m.gag(Gag::Pattes) { let a = 1.0 - lisse((q - 50.0) / 8.0); for i in 0..((q * 4.9) as i32).min(16) { let x = 288.0 - i as f32 * 7.4; let y = sol(x) + if i % 2 == 0 { 0.6 } else { 3.0 }; for d in [-0.7, 0.0, 0.7] { ligne(x + 1.2, y, x - 1.6, y + d * 1.6, 0.7, alpha(l.c(0xe8402c), a)); } } }
     if let Some(q) = m.gag(Gag::Jet) {
         // Tout ce que la bûche avait bu.
@@ -156,7 +156,7 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
 
 /// Devant toute l'île, et parfois tout près de nous.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
-    crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v);
+    crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v); crate::chutes::devant(m, l, v);
     if let Some(q) = m.gag(Gag::Reflet) { let k = passage(q, 4.4); let (x, y) = (PHARE_X, GALERIE_Y - 8.0); avec(crate::decor::pivot(m) * en(x + 1.0, y) * ech(-0.62 * k, 0.62 * k), || { rond(0.4, -0.4, 12.0, alpha(hex(0xd8f0fc), 0.85)); crate::heros::buste(m, l, m.heros.pose, m.depuis); }); eclat(x + 7.0, y - 7.0, 3.4 * k * (0.7 + 0.3 * (m.t * 5.0).sin()), WHITE); }
     for (g, patte) in [(Gag::Page, false), (Gag::Signature, true)] { if let Some(q) = m.gag(g) { page(m, v, q, patte); } }
 }

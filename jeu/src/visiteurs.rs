@@ -69,12 +69,12 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
     if crate::degats::avalee(m) { return; }
     // Posée : sur l'ardoise, sur le toit du phare ou sur la tête du gardien.
-    let posee = (a.x - PERCHOIR.0).abs() < 1.0 || (a.x - PHARE_X).abs() < 3.0 && a.y < 60.0 || m.objets.get(&Objet::Bonhomme).is_some_and(|b| (a.x - b.x).abs() < 2.0) || a.y > 182.0 || (a.x - m.heros.x).abs() < 14.0 && a.y > m.heros.y - 52.0;
+    let posee = (a.x - PERCHOIR.0).abs() < 1.0 || (a.x - PHARE_X).abs() < 3.0 && a.y < 60.0 && !m.phare.panne.is_some_and(|p| p.tombe() || p.envole() || matches!(p, Panne::Ecroule | Panne::Explose | Panne::Casse)) || m.objets.get(&Objet::Bonhomme).is_some_and(|b| (a.x - b.x).abs() < 2.0) || a.y > 182.0 || (a.x - m.heros.x).abs() < 14.0 && a.y > m.heros.y - 52.0;
     let posee = posee || m.objets.contains_key(&Objet::Nid) && (a.x - PHARE_X).abs() < 2.0;
     // À petite vitesse, au sol, elle marche.
     let pas = a.y > 195.0 && a.v <= 45.0 && a.x != a.tx && a.sous.is_none();
     let vol = !pas && (a.x != a.tx || a.y != a.ty || !posee && m.porte(Habit::Posee).is_none());
-    if vol { avec(en(a.x, a.y) * ech(if a.gauche { -1.0 } else { 1.0 }, 1.0), || { goeland(l, t); crate::greffes::mouette_en_vol(m, l); if m.affublee { avec(en(-1.0, -0.6) * ech(0.7, 0.7), || crate::fins::etiquette(l, 0.0, 0.0, 0.1, 1.0)); } if m.echarpe { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(4.0 - k * 11.0, -0.6 - k * 1.5 + (t * 9.0 - k * 5.0).sin() * k * 1.3), 2.0) }).collect(); ruban(&v, l.c(0xd8584c)); rond(4.2, -0.6, 1.5, l.c(0xfff3de)); } }); return; }
+    if vol { avec(en(a.x, a.y) * ech(if a.gauche != crate::chutes::a_reculons(m) { -1.0 } else { 1.0 }, 1.0), || { goeland(l, t); crate::greffes::mouette_en_vol(m, l); if m.affublee { avec(en(-1.0, -0.6) * ech(0.7, 0.7), || crate::fins::etiquette(l, 0.0, 0.0, 0.1, 1.0)); } if m.echarpe { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(4.0 - k * 11.0, -0.6 - k * 1.5 + (t * 9.0 - k * 5.0).sin() * k * 1.3), 2.0) }).collect(); ruban(&v, l.c(0xd8584c)); rond(4.2, -0.6, 1.5, l.c(0xfff3de)); } }); return; }
     let rire = m.moquerie();
     let boude = crate::memoire::elle_boude(m);
     let f = if (m.heros.x < a.x) != boude { -1.0 } else { 1.0 };
@@ -190,10 +190,13 @@ fn nuage_lui(m: &Monde, l: &Lumiere, a: &Acteur) {
     });
 }
 fn meteore(m: &Monde, l: &Lumiere, a: &Acteur) {
-    let d = vec2(a.tx - a.x, a.ty - a.y).normalize_or_zero();
-    lueur(a.x, a.y, 40.0, 40.0, hex(0xffa850), 0.8);
-    for i in 0..22 { let q = i as f32 / 22.0; let j = (m.t * 31.0 + i as f32 * 2.0).sin() * 3.0 * q; rond(a.x - d.x * q * 62.0 + d.y * j, a.y - d.y * q * 62.0 - d.x * j, 8.0 * (1.0 - q), alpha(mix(hex(0xfff0a0), hex(0xf07040), q), 1.0 - q)); }
-    avec(en(a.x, a.y) * rot(if a.x == a.tx { 0.4 } else { m.t * 6.0 }), || { trace("M-7 -2L-3 -7L3 -6.500L7 -1L5.500 5L0 7L-6 4.500Z", l.c(0x8a7078)); for (x, y, r) in [(-2.0, -2.0, 1.8), (2.6, 1.4, 1.4), (-1.0, 3.4, 1.1)] { rond(x, y, r, l.o(0x6a5460)); } });
+    let vole = !a.arrive(); let d = vec2(a.tx - a.x, a.ty - a.y).normalize_or_zero(); let b = 0.8 + 0.2 * (m.t * 5.0).sin();
+    lueur(a.x, a.y, if vole { 96.0 } else { 44.0 }, if vole { 96.0 } else { 34.0 }, hex(0xffa850), if vole { 0.9 } else { 0.55 * b });
+    if vole { for i in 0..34 { let q = i as f32 / 34.0; let j = (m.t * 31.0 + i as f32 * 2.0).sin() * 6.0 * q; rond(a.x - d.x * q * 150.0 + d.y * j, a.y - d.y * q * 150.0 - d.x * j, 17.0 * (1.0 - q), alpha(mix(hex(0xfff0a0), hex(0xf07040), q), 1.0 - q)); } }
+    avec(en(a.x, a.y) * rot(if vole { m.t * 6.0 } else { 0.4 }) * ech(1.9, 1.9), || { trace("M-7 -2L-3 -7L3 -6.500L7 -1L5.500 5L0 7L-6 4.500Z", l.c(0x8a7078)); trace("M3 -6.500L7 -1L5.500 5L0 7L2 1Z", l.o(0x7a6068)); for (x, y, r) in [(-2.0, -2.0, 1.8), (2.6, 1.4, 1.4), (-1.0, 3.4, 1.1)] { rond(x, y, r, l.o(0x6a5460)); }
+        // Elle est encore rouge à l'intérieur.
+        for (p, q) in [(vec2(-5.4, 0.6), vec2(-1.6, 1.4)), (vec2(-1.6, 1.4), vec2(0.6, -2.6)), (vec2(0.6, -2.6), vec2(4.6, -3.0)), (vec2(-1.6, 1.4), vec2(1.0, 5.4))] { trait_(p, q, 0.9, hex(0xff8a3c)); trait_(p, q, 0.4, hex(0xffe08a)); } });
+    if !vole { for i in 0..9 { let k = (m.t * 0.4 + i as f32 / 9.0).fract(); rond(a.x + (hasard(i) - 0.5) * 16.0 + (k * 5.0 + i as f32).sin() * 4.0, a.y - 10.0 - k * 56.0, 2.0 + k * 7.0, alpha(l.o(0x6a6472), 0.5 * (1.0 - k) * (k * 6.0).min(1.0))); } }
 }
 pub fn casserole(l: &Lumiere) { avec(en(0.0, 21.0), || crate::decor::dome(l, 1)); }
 /// Le remplaçant : lisse, automatique, impeccable.
@@ -497,7 +500,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Toit => avec(en(a.x, a.y) * rot((m.t * 2.6).sin() * 0.12) * en(0.0, 22.0), || crate::decor::dome(l, m.phare.toit_perdu)),
         // Plus elle s'approche de l'île neuve, au loin, plus elle est petite.
         Objet::Goeland => { let k = if m.objets.contains_key(&Objet::PhareNeuf) { lisse((a.x - 280.0) / 90.0) } else { 0.0 }; avec(en(a.x, a.y) * ech(1.0 - 0.25 * k, 1.0 - 0.25 * k) * en(-a.x, -a.y), || mouette(m, l, a)); } Objet::Inspecteur => inspecteur(m, l, a), Objet::Valise => avec(en(a.x, a.y + 1.0), || valise(l)), Objet::Navire => navire(m, l, a), Objet::Cargo => cargo(m, l, a), Objet::ParapluieVole => parapluie_vole(m, l, a), Objet::Bonhomme => bonhomme(m, l, a), Objet::Oeuf => oeuf(m, l, a), Objet::Pierre => pierre(l, a), Objet::Croisiere => paquebot(m, l, a),
-        Objet::Tortue => tortue(m, l, a, false), Objet::BebeTortue => tortue(m, l, a, true), Objet::Canard => canard(m, l, a),
+        Objet::Tortue => crate::chutes::voisine(m, l, a, || tortue(m, l, a, false)), Objet::BebeTortue => tortue(m, l, a, true), Objet::Canard => canard(m, l, a),
         Objet::Poulpe => poulpe(m, l, a), Objet::TentaculeG => tentacule(m, l, a, true), Objet::TentaculeD => tentacule(m, l, a, false),
         Objet::Soucoupe => soucoupe(m, l, a), Objet::Main => main_geante(l, a), Objet::Scooter => scooter(m, l, a),
         Objet::Barque => { coque(l, a.x, y, true); coque(l, a.x, y, false); ecume(m, l, a.x, y + 4.0, 40.0); }

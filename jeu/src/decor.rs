@@ -371,7 +371,7 @@ pub fn pivot(m: &Monde) -> Affine2 {
     if let Some((x, y, a, _)) = m.promenade() { (dx, oscille) = (x, a); dy += y; }
     if m.phare.emporte { if let Some(a) = m.objets.get(&Objet::Main) { dy += a.y - 50.0; } }
     if m.phare.panne == Some(Panne::Penche) { oscille += (m.t * 5.0).sin() * 0.02 * (-m.phare.depuis * 1.4).exp(); }
-    let t = en(PHARE_X + dx, bas + dy) * rot(m.penchant() + oscille);
+    let t = en(PHARE_X + dx, bas + dy) * rot(m.penchant() + oscille) * crate::chutes::mou(m);
     (if m.phare.retourne { t * en(0.0, -141.0) * ech(1.0, -1.0) } else { t }) * en(-PHARE_X, -bas)
 }
 /// Demi-largeur de la tour à la hauteur y (0 = galerie, 113 = sol).

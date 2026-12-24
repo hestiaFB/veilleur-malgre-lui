@@ -835,7 +835,7 @@
     Evenement([
       (fait: [Effet(Tempete, 3.2), Attendre(0.8), Regarder(Droite), Casser(Toit), Montrer(Toit, 304, 64), Aller(Toit, -40, 40, 260), Attendre(0.5), Regarder(Gauche), Pose(Trempe, 1), Rejoindre(Toit), Cacher(Toit), Effet(Gag(ToitHorizon), 3.6), Pose(Longuevue, 3.4), Montrer(Toit, 520, 60), Aller(Toit, 304, 52, 190), Regarder(Droite), Pose(Surprise, 0.6), Rejoindre(Toit), Cacher(Toit), Reparer(7), Effet(Secousse, 0.2), Pose(Doute, 1.2), Pose(Mouais, 1)]),
     ], [
-    Effet(Tempete, 5.4), Trotter(Pied), Regarder(Droite), Casser(Toit), Montrer(Toit, 304, 64), Aller(Toit, -40, -10, 260), Regarder(Gauche), Placer(326, 176, Drapeau), Pose(Drapeau, 3.6), Pose(Drapeau, 0.8), Pose(Suspendu, 0.4), Glisser(326, 204, 160, Suspendu), Effet(Secousse, 0.2), Pose(Sonne, 1.2), Regarder(Gauche), Raler,
+    Effet(Tempete, 5.4), Trotter(Pied), Regarder(Droite), Casser(Toit), Montrer(Toit, 304, 64), Aller(Toit, -40, -10, 260), Regarder(Droite), Placer(318, 176, Drapeau), Pose(Drapeau, 3.6), Pose(Drapeau, 0.8), Pose(Suspendu, 0.4), Glisser(326, 204, 160, Suspendu), Effet(Secousse, 0.2), Pose(Sonne, 1.2), Regarder(Gauche), Raler,
     ]),
   ]),
   (nom: "le_paquebot", titre: "La vague du paquebot", role: Panne, poids: 2, prudente: true, sorte: [Eau], etapes: [
@@ -1085,9 +1085,9 @@
   // Une seule par scénette, la dernière. Il ne répare plus rien : fondu.
 
   // Elle se pose. C'était la goutte d'eau. Maintenant elle est sur sa tête, et il n'ose plus bouger.
-  (nom: "la_goutte_d_eau", titre: "La mouette se pose", role: Chute, etapes: [
-    Aller(Goeland, 304, 52, 80), Regarder(Droite), Rejoindre(Goeland), Attendre(0.8), Casser(Ecroule), Aller(Goeland, 304, 40, 60), Marcher(Milieu), Regarder(Droite), Raler, Pose(Trepigne, 1.2),
-    Aller(Goeland, 244, 157, 90), Rejoindre(Goeland), Pose(Surprise, 0.5), Pose(Debout, 2.2),
+  (nom: "la_goutte_d_eau", titre: "La mouette se pose", role: Chute, sorte: [Chute], etapes: [
+    Aller(Goeland, 304, 52, 80), Regarder(Droite), Rejoindre(Goeland), Attendre(0.8), Casser(Ecroule), Aller(Goeland, 340, 58, 120), Attendre(0.4), Aller(Goeland, 316, 96, 110), Marcher(Milieu), Aller(Goeland, 262, 74, 100), Regarder(Droite), Pose(Poing, 0.9), Aller(Goeland, 212, 108, 100), Pose(Colere, 0.9), Aller(Goeland, 262, 132, 90), Pose(Trepigne, 1.2),
+    Aller(Goeland, 244, 157, 70), Rejoindre(Goeland), Pose(Surprise, 0.5), Pose(Debout, 2.2),
   ]),
   // Une pichenette pour le phare, une pour lui.
   (nom: "la_pichenette", titre: "La pichenette", role: Chute, etapes: [
@@ -1095,24 +1095,34 @@
     Aller(Main, 262, 172, 260), Rejoindre(Main), Pose(Surprise, 0.5), Aller(Main, 254, 176, 300), Rejoindre(Main), Glisser(-50, 40, 420, Vole), Aller(Main, 300, -90, 200), Attendre(0.5), Plouf(40, 226), Attendre(0.9),
   ]),
   // Un dernier petit coup de marteau. Heureusement, il y avait une fenêtre.
-  (nom: "le_dernier_clou", titre: "Le dernier clou", role: Chute, etapes: [
+  (nom: "le_dernier_clou", titre: "Le dernier clou", role: Chute, sorte: [Chute], etapes: [
     Marcher(Pied), Regarder(Droite), Effet(Clou, 60), Pose(Marteau, 1.45), Pose(Mouais, 1), Pose(Marteau, 0.36), Effet(Fissure, 60), Effet(Secousse, 0.35), Pose(Surprise, 0.6), Effet(Fissure, 60), Effet(Secousse, 0.4), Attendre(0.5), Effet(Fissure, 60), Effet(Secousse, 0.5), Attendre(0.4),
     Trotter(Milieu), Regarder(Gauche), Aller(Goeland, 214, 96, 110), Penser(Note, 0.9), Casser(TombeG), Pose(Debout, 1), Enlever(Feu), Pose(Debout, 1.5), Pose(Surprise, 0.6), Aller(Goeland, 272, 180, 90), Regarder(Droite), Pose(Doute, 0.9), Pose(Marteau, 0.75), Pose(Mouais, 1.5),
   ]),
   // Le premier emporte le phare. Le second, tout le reste.
-  (nom: "l_eternuement", titre: "L'éternuement", role: Chute, etapes: [
-    Marcher(Milieu), Regarder(Droite), Pose(Eternue, 0.72), Casser(Ecroule), Attendre(0.5), Pose(Surprise, 1.2), Raler, Regarder(Gauche), Pose(Eternue, 0.72), Enlever(Tente), Enlever(Feu), Plouf(164, 202), Plouf(196, 202), Attendre(0.6), Pose(Surprise, 0.6), Pose(Trepigne, 1.8),
+  (nom: "l_eternuement", titre: "L'éternuement", role: Chute, sorte: [Envole], etapes: [
+    Marcher(Milieu), Regarder(Droite), Pose(Eternue, 0.72), Effet(Vacille, 0.9), Pose(Surprise, 0.9), Pose(Eternue, 0.72), Effet(Vacille, 0.9), Pose(Doute, 0.8),
+    Habiller(Bec(Mouchoir)), Aller(Goeland, 262, 180, 80), Rejoindre(Goeland), Parler(Goeland, Coeur, 0.9), Pose(Tend, 0.5), Oter(Bec(Mouchoir)), Habiller(Main(Mouchoir)), Pose(Mouais, 1.1), Aller(Goeland, 280, 140, 40), Pose(Facepalm, 0.9),
+    Effet(Gag(SouffleD), 1.9), Effet(Secousse, 1.4), Casser(TombeD), Aller(Goeland, 560, 60, 420), Pose(Facepalm, 1.5), Pose(Surprise, 1), Regarder(Gauche), Pose(Eternue, 0.55), Effet(Gag(SouffleG), 1.9), Effet(Secousse, 1), Enlever(Tente), Enlever(Feu), Montrer(Truc(TenteVole), 164, 200), Aller(Truc(TenteVole), -60, 40, 300), Montrer(Buche, 196, 200), Aller(Buche, -40, 90, 330), Pose(Eternue, 1),
+    Pose(Surprise, 1), Regarder(Droite), Pose(Surprise, 0.6), Pose(Louche, 1.2), Pose(Mouais, 1.8),
   ]),
   // La météorite est encore chaude. Autant en profiter.
-  (nom: "la_meteorite", titre: "La météorite", role: Chute, etapes: [
-    Montrer(Meteore, 520, -70), Aller(Meteore, 306, 144, 330), Regarder(Droite), Rejoindre(Meteore), Casser(Casse), Aller(Meteore, 330, 199, 260), Pose(Surprise, 0.8), Raler, Marcher(Cable), Regarder(Droite), Pose(Colere, 1), Pose(Blase, 0.9), Pose(Cuisine(Crepe), 3),
+  (nom: "la_meteorite", titre: "La météorite", role: Chute, sorte: [Eau], etapes: [
+    Marcher(Milieu), Regarder(Droite), Effet(Gag(Lueur), 4.4), Pose(Morose, 1), Parler(Goeland, Exclamation, 0.6), Aller(Goeland, -60, 80, 230), Pose(TeteEnLair, 1), Pose(Surprise, 0.7), Montrer(Meteore, 540, -90), Aller(Meteore, 306, 150, 520), Rejoindre(Meteore),
+    Effet(Gag(Impact), 2.6), Effet(Secousse, 1.6), Casser(Explose), Enlever(Tente), Enlever(Feu), Enlever(Maison), Aller(Meteore, 310, 192, 900), Glisser(232, 70, 330, Vole), Glisser(226, 204, 250, Plante), Pose(Plante, 0.9), Remettre(Maison), Remettre(Tente), Pose(Sonne, 1.1),
+    Placer(230, 204, Debout), Regarder(Droite), Pose(Surprise, 0.6), Pose(Poing, 1), Trotter(Pied), Regarder(Droite), Pose(CoupDePied, 0.55), Effet(Secousse, 0.3), Pose(Pince(false), 1.3), Habiller(PiedEnFeu), Penser(Aie, 1.3), Pose(Surprise, 0.4), Trotter(Quai), Glisser(110, 176, 230, Vole), Oter(PiedEnFeu), Glisser(90, 236, 230, Vole), Plouf(90, 236), Placer(90, 238, Nage), Effet(Gag(Bouillon), 9), Pose(Nage, 2.4),
+    Montrer(Truc(PoissonCuit), 112, 252), Aller(Truc(PoissonCuit), 112, 237, 20), Rejoindre(Truc(PoissonCuit)), Pose(Nage, 1.2), Cacher(Truc(PoissonCuit)), Glisser(118, 212, 60, Nage), Placer(126, 204, Trempe), Regarder(Droite), Pose(Trempe, 0.8), Pose(Mange(Poisson), 4.4), Pose(Mouais, 1.4),
   ]),
   // Il fait sa valise et part vivre chez elle.
   (nom: "la_tortue", titre: "La voisine recule", role: Chute, etapes: [
-    Montrer(Tortue, 580, 196), Aller(Tortue, 404, 196, 130), Regarder(Droite), Rejoindre(Tortue), Casser(Casse), Pose(Surprise, 0.6), Parler(Tortue, Exclamation, 0.7), Raler, Parler(Tortue, Cafe, 1), Pose(Doute, 0.9), Marcher(Pointe), Glisser(416, 158, 90, Marche), Regarder(Gauche), Pose(Boit, 0.5), Suivre(Tortue, 12, -38), Aller(Tortue, 600, 196, 60), Pose(Boit, 2.6),
+    Marcher(Milieu), Regarder(Droite), Montrer(Tortue, 590, 196), Effet(Gag(FeuxDeRecul), 14), Aller(Tortue, 424, 196, 62), Pose(Doute, 1.2), Pose(Coucou, 0.8), Rejoindre(Tortue), Pose(Doute, 0.7), Pose(Coucou, 1.3), Aller(Tortue, 402, 196, 24), Rejoindre(Tortue), Attendre(0.4), Pose(Coucou, 1.2), Aller(Tortue, 370, 196, 34), Rejoindre(Tortue),
+    Effet(Gag(FeuxDeRecul), 0.02), Effet(Secousse, 0.8), Casser(Casse), Pose(Surprise, 1.4), Aller(Tortue, 404, 196, 50), Trotter(Pointe), Regarder(Droite), Pose(Poing, 1.1), Pose(Colere, 0.9),
+    Effet(Gag(Invite), 60), Pose(Colere, 0.4), Pose(Doute, 1.9), Pose(Tend, 0.5), Habiller(Main(Tasse)), Pose(Debout, 0.8), Pose(Louche, 1.8), Pose(Mouais, 0.6), Oter(Main(Tasse)), Glisser(371, 166, 90, Marche), Regarder(Droite), Suivre(Tortue, -33, -37), Pose(Boit, 1.4), Aller(Tortue, 620, 196, 46), Pose(Boit, 3.6),
   ]),
-  (nom: "le_decollage", titre: "Le phare décolle", role: Chute, etapes: [
-    Marcher(Milieu), Regarder(Droite), Effet(Decollage, 8.5), Pose(Surprise, 0.6), Pose(Debout, 1.2), Pose(Colere, 0.3), Penser(Juron, 1.3), Pose(Croise, 1.6), Pose(Longuevue, 1.5), Pose(Mouais, 1.5), Attendre(0.6), Casser(Casse), Pose(Surprise, 0.8), Pose(JetteCap, 1.9), Pose(Trepigne, 1),
+  (nom: "le_decollage", titre: "Le phare décolle", role: Chute, sorte: [Envole], etapes: [
+    Effet(Gag(BoutonRouge), 90), Marcher(Pied), Regarder(Droite), Pose(Balaye, 1.6), Plan(290, 172, 2.4), Pose(Surprise, 0.8), Pose(Doute, 1.4), Pose(Louche, 1.6), Pose(Interrupteur, 0.9), Plan(240, 135, 1), Effet(Decollage, 4.4), Pose(Surprise, 0.5), Trotter(Milieu), Regarder(Droite), Pose(Surprise, 0.8), Pose(TeteEnLair, 0.9), Pose(Longuevue, 1.2), Casser(Saisi),
+    Effet(Gag(AuLoin), 24), Pose(Mouais, 0.7), Regarder(Gauche), Pose(Longuevue, 1.6), Pose(Longuevue, 0.8), Pose(Debout, 1.6), Pose(Debout, 0.6),
+    Effet(Gag(SouffleD), 1.9), Effet(Secousse, 1.6), Enlever(Tente), Montrer(Truc(TenteVole), 164, 202), Aller(Truc(TenteVole), 250, 203, 150), Montrer(Casquette, 244, 164), Aller(Casquette, 540, 60, 330), Aller(Goeland, 540, 96, 260), Pose(Eternue, 1.4), Pose(Derape, 0.7), Pose(Surprise, 0.8), Pose(Debout, 1.4), Pose(Louche, 1.2), Pose(Cachottier, 1.6),
   ]),
   // Clic. Il a éteint un peu trop de choses. Bonne nuit quand même.
   (nom: "c_est_l_heure", titre: "C'est l'heure", role: Chute, etapes: [
@@ -1136,7 +1146,7 @@
     Regarder(Droite), Pose(Mouais, 0.8), Marcher(Ardoise), Regarder(Droite), Pose(Blase, 0.4), Effet(Arrache, 8.6), Pose(Decolle, 3.75), Effet(Secousse, 0.3), Pose(Sonne, 1.4), Pose(Surprise, 0.6), Parler(Goeland, Note, 1.2), Pose(Trepigne, 0.2), Penser(Juron, 1.3), Pose(Soupire, 1.3),
   ]),
   // Trois coups de tampon. Le quatrième est pour lui.
-  (nom: "l_inspecteur", titre: "L'inspecteur", role: Chute, poids: 2, etapes: [
+  (nom: "l_inspecteur", titre: "L'inspecteur", role: Chute, poids: 2, sorte: [Note], etapes: [
     Montrer(Barque, -34, 226), Montrer(Inspecteur, -34, 224), Aller(Barque, 98, 226, 150), Aller(Inspecteur, 98, 224, 150), Marcher(Milieu), Regarder(Gauche), Rejoindre(Barque), Aller(Inspecteur, 122, 208, 90), Rejoindre(Inspecteur),
     Aller(Inspecteur, 275, 204, 90), Pose(Mouais, 1), Rejoindre(Inspecteur), Regarder(Droite), Parler(Inspecteur, Points, 0.8), Effet(Tampon, 0.8), Attendre(0.75), Effet(Tampon, 0.8), Pose(Surprise, 0.75), Effet(Tampon, 0.8), Attendre(0.4), Casser(TombeD), Attendre(1), Plouf(404, 228), Attendre(1.2),
     Aller(Inspecteur, 262, 204, 40), Rejoindre(Inspecteur), Effet(Tampon, 0.8), Pose(Debout, 0.4), Pose(Sonne, 1.1), Hasard([
@@ -1146,7 +1156,7 @@
     ]),
   ]),
   // Une île neuve sort de l'eau. Elle n'a pas besoin de voisins.
-  (nom: "le_remplacant", titre: "Le remplaçant", role: Chute, poids: 2, etapes: [
+  (nom: "le_remplacant", titre: "Le remplaçant", role: Chute, poids: 2, sorte: [Noir], etapes: [
     Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.5), Montrer(PhareNeuf, 384, 268), Effet(Secousse, 0.9), Aller(PhareNeuf, 384, 184, 60), Pose(Surprise, 0.7), Pose(Longuevue, 0.5), Rejoindre(PhareNeuf), Parler(PhareNeuf, Note, 0.8), Pose(Coucou, 0.3),
     Effet(Canon, 2.8), Pose(Coucou, 0.9), Pose(Surprise, 1.5), Casser(Explose), Pose(Carbonise, 2.6), Aller(Goeland, 387, 113, 80), Pose(Carbonise, 0.5), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.1), Pose(Poing, 0.2), Penser(Juron, 1.1),
     // Le rideau tombe avant le second boulet. De justesse.
@@ -1158,7 +1168,7 @@
     Marcher(Milieu), Aller(Goeland, 292, 184, 130), Rejoindre(Goeland), Eteindre, Aller(Goeland, 271, 167, 120), Regarder(Droite), Pose(Poing, 0.8), Trotter(Pied), Regarder(Droite), Pose(Interrupteur, 0.25), Pose(CoupDePied, 0.4), Casser(Ecroule), Pose(Debout, 1.7), Parler(Goeland, Note, 1), Pose(Trepigne, 1.6),
   ]),
   // Il s'adosse. Il finit le travail à la main.
-  (nom: "le_phare_c_est_moi", titre: "Le phare, c'est lui", role: Chute, poids: 2, etapes: [
+  (nom: "le_phare_c_est_moi", titre: "Le phare, c'est lui", role: Chute, poids: 2, sorte: [Dos], etapes: [
     Marcher(Pied), Regarder(Gauche), Pose(Adosse, 1.2), Effet(Vacille, 60), Pose(Adosse, 2.2), Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Regarder(Droite), Pose(Surprise, 0.7), Pose(Debout, 0.9), Raler, Placer(303, 168, Lanterne), Regarder(Gauche), Pose(Lanterne, 1), Regarder(Droite), Pose(Lanterne, 1), Regarder(Gauche), Pose(Lanterne, 1), Regarder(Droite), Pose(Lanterne, 1),
   ]),
   // Lui aussi en a assez. La mouette le suit.
@@ -1170,7 +1180,7 @@
     Marcher(Milieu), Regarder(Droite), Montrer(Main, 304, -110), Aller(Main, 304, 50, 200), Rejoindre(Main), Pose(Surprise, 0.5), Emporter, Aller(Main, 304, -130, 200), Rejoindre(Main), Pose(Poing, 1.2), Retourner, Aller(Main, 304, 50, 200), Rejoindre(Main), Reposer, Attendre(0.3), Aller(Main, 304, -110, 200), Pose(Doute, 1.6), Pose(Colere, 0.2), Penser(Juron, 1.5), Pose(JetteCap, 1.8),
   ]),
   // Il démissionne. Il a oublié de détacher la barque.
-  (nom: "la_demission", titre: "La démission", role: Chute, etapes: [
+  (nom: "la_demission", titre: "La démission", role: Chute, sorte: [Eau], etapes: [
     Marcher(Milieu), Regarder(Droite), Pose(Colere, 0.8), Montrer(Barque, 100, 228), Effet(Corde, 60), Montrer(Valise, 137, 204), Trotter(Quai), Regarder(Droite), Pose(Poing, 0.7), Cacher(Valise), Glisser(100, 224, 60, Marche), Cacher(Barque), Placer(100, 226, Rame), Regarder(Gauche), Glisser(94, 226, 14, Rame), Effet(Secousse, 0.4), Glisser(87, 226, 7, Rame), Effet(Secousse, 0.4), Aller(Goeland, 250, 110, 90), Glisser(80, 226, 7, Rame),
     Casser(TombeG), Attendre(1), Enlever(Feu), Regarder(Droite), Attendre(1.2), Aller(Goeland, 250, 182, 90), Montrer(Toit, 184, 190), Aller(Toit, 86, 204, 120), Rejoindre(Toit), Plouf(84, 228), Cacher(Toit), Placer(84, 230, Nage), Attendre(0.4), Glisser(110, 228, 40, Nage), Placer(125, 207, Trempe), Regarder(Droite), Pose(Trempe, 0.8), Pose(Trepigne, 1.2),
   ]),
@@ -1188,9 +1198,9 @@
     Regarder(Droite), Casser(TombeG), Pose(Surprise, 1), Enlever(Feu), Pose(Debout, 0.6), Regarder(Gauche), Penser(Question, 1.2), Regarder(Droite), Penser(Question, 1), Pose(Morose, 0.9), Pose(Surprise, 0.6), Poser, Montrer(Bouchon, 113, 211), Pose(Blase, 0.4), Penser(Note, 1.6),
   ]),
   // Le stock de fusées était au sec. C'est l'essentiel.
-  (nom: "le_mauvais_bouton", titre: "Le mauvais bouton", role: Chute, poids: 2, etapes: [
-    Porter(Fusees), Marcher(Pied), Regarder(Droite), Poser, Montrer(CaisseFusees, 294, 204), Pose(Pousse, 0.2), Aller(CaisseFusees, 303, 204, 14), Pose(Pousse, 0.6), Rejoindre(CaisseFusees), Cacher(CaisseFusees), Pose(Mouais, 0.8), Pose(Interrupteur, 0.5), Effet(Fusees, 60), Pose(Surprise, 0.7), Trotter(Feu), Aller(Goeland, 196, 104, 90), Regarder(Droite), Pose(Surprise, 0.8),
-    Laisser(Fusee), Casser(Explose), Pose(Carbonise, 3), Parler(Goeland, Coeur, 1.2), Pose(TeteEnLair, 1), Pose(Mouais, 1.2),
+  (nom: "le_mauvais_bouton", titre: "L'allumette de trop", role: Chute, poids: 2, sorte: [Noir], etapes: [
+    Porter(Fusees), Marcher(Pied), Regarder(Droite), Poser, Montrer(CaisseFusees, 294, 204), Pose(Pousse, 0.2), Aller(CaisseFusees, 303, 204, 14), Pose(Pousse, 0.6), Rejoindre(CaisseFusees), Cacher(CaisseFusees), Pose(Mouais, 0.8), Marcher(Porte), Pose(Cache, 0.4), Effet(Gag(DansLePhare), 6.95), Pose(Cache, 6.9), Effet(Fusees, 60), Pose(Surprise, 0.5), Trotter(Feu), Aller(Goeland, 226, 180, 90), Regarder(Droite), Pose(Surprise, 0.8),
+    Laisser(Fusee), Casser(Explose), Pose(Carbonise, 3), Parler(Goeland, Coeur, 1.2), Pose(TeteEnLair, 1), Pose(Mouais, 1.6),
   ]),
   // Il campait dessus depuis des années.
   (nom: "l_ile_etait_une_tortue", titre: "L'île était une tortue", role: Chute, poids: 2, etapes: [
@@ -1204,11 +1214,12 @@
   ]),
   // Tout s'explique.
   (nom: "le_phare_gonflable", titre: "Le phare gonflable", role: Chute, poids: 2, etapes: [
-    Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.6), Aller(Goeland, 285, 197, 70), Rejoindre(Goeland), Attendre(0.5), Aller(Goeland, 287, 194, 60), Rejoindre(Goeland), Effet(Secousse, 0.4), Pose(Surprise, 0.5), Casser(Degonfle), Aller(Goeland, 271, 167, 120), Pose(Surprise, 0.8), Pose(TeteEnLair, 0.9), Regarder(Gauche), Pose(TeteEnLair, 0.8), Regarder(Droite), Pose(TeteEnLair, 1.7),
-    Pose(Blase, 1.6), Penser(Points, 1.4), Parler(Goeland, Note, 1.1), Pose(Soupire, 1.2),
+    Marcher(Feu), Regarder(Droite), Pose(Morose, 0.8), Plan(278, 160, 2.6), Attendre(0.7), Effet(Gag(Aiguise), 2.6), Attendre(2.6), Plan(290, 150, 3), Aller(Goeland, 276, 152, 40), Rejoindre(Goeland), Attendre(0.5), Aller(Goeland, 268, 152, 40), Rejoindre(Goeland), Aller(Goeland, 283, 151, 140), Rejoindre(Goeland), Effet(Gag(Pique), 1.5), Effet(Secousse, 0.3), Attendre(1.4),
+    Effet(Gag(Fuite), 60), Attendre(0.5), Plan(240, 135, 1), Aller(Goeland, 262, 146, 40), Pose(Surprise, 0.9), Pose(Doute, 1.4), Pose(Surprise, 0.7), Effet(Gag(Fuite), 0.02), Effet(Secousse, 0.4), Casser(Degonfle), Aller(Goeland, 271, 167, 120), Pose(TeteEnLair, 1), Regarder(Gauche), Pose(TeteEnLair, 0.9), Regarder(Droite), Pose(TeteEnLair, 1), Regarder(Gauche), Pose(Surprise, 1.6),
+    Pose(Blase, 1.4), Regarder(Droite), Pose(Blase, 0.8), Parler(Goeland, Note, 1.1), Pose(Soupire, 1.2),
   ]),
   // Rien de personnel.
-  (nom: "l_huissier", titre: "L'huissier", role: Chute, poids: 2, etapes: [
+  (nom: "l_huissier", titre: "L'huissier", role: Chute, poids: 2, sorte: [Vol], etapes: [
     Montrer(Barque, -34, 226), Montrer(Huissier, -34, 224), Aller(Barque, 98, 226, 170), Aller(Huissier, 98, 224, 170), Montrer(Tabouret, 225, 204), Placer(225, 195, Boit), Regarder(Gauche), Rejoindre(Barque), Aller(Huissier, 124, 206, 90), Rejoindre(Huissier), Effet(Saisie, 60), Aller(Huissier, 288, 204, 72), Pose(Surprise, 0.1), Pose(Boit, 1.2), Regarder(Droite), Rejoindre(Huissier), Pose(Boit, 1.1),
     Laisser(Etiquettes), Casser(Saisi), Enlever(Tente), Enlever(Maison), Effet(Secousse, 0.4), Pose(Boit, 0.7), Aller(Huissier, 124, 206, 66), Pose(Boit, 0.8), Cacher(Tabouret), Placer(225, 204, Sonne), Regarder(Gauche), Pose(Sonne, 0.7), Rejoindre(Huissier), Aller(Huissier, 98, 226, 70), Rejoindre(Huissier), Aller(Huissier, -120, 230, 90), Aller(Barque, -120, 230, 90), Pose(Poing, 0.2), Penser(Juron, 1.2), Pose(Soupire, 1),
   ]),
@@ -1218,7 +1229,7 @@
     Laisser(Fauteuil), Casser(Carton), Pose(Surprise, 1), Aller(Machino, 540, 226, 46), Pose(Debout, 1.6), Regarder(Gauche), Pose(Discours, 1), Parler(Realisateur, UneEtoile, 1.3), Pose(Trepigne, 0.2), Penser(Juron, 1.1), Parler(Realisateur, Clap, 0.9),
   ]),
   // Il avait juste demandé une ampoule. Pour une fois que la radio marchait.
-  (nom: "la_grue", titre: "Le dépanneur", role: Chute, poids: 4, radio: Some(4), etapes: [
+  (nom: "la_grue", titre: "Le dépanneur", role: Chute, poids: 4, radio: Some(4), sorte: [Chute], etapes: [
     Trotter(Etabli), Regarder(Gauche), Pose(Appelle, 0.8), Penser(Idee, 1.1), Montrer(Grue, 560, 226), Aller(Grue, 414, 226, 100), Pose(Mouais, 0.6), Regarder(Droite), Rejoindre(Grue), Parler(Grue, Exclamation, 0.7), Pose(Coucou, 0.6), Effet(Boulet, 60), Pose(Coucou, 0.9), Pose(Doute, 1), Pose(Surprise, 1),
     Laisser(Boulet), Casser(TombeG), Attendre(1), Enlever(Feu), Pose(Surprise, 1), Parler(Grue, Idee, 1), Montrer(AmpouleNeuve, 400, 184), Aller(AmpouleNeuve, 154, 182, 250), Rejoindre(AmpouleNeuve), Cacher(AmpouleNeuve), Porter(Ampoule), Pose(Debout, 1.4), Penser(Points, 1.2),
   ]),
@@ -1227,10 +1238,21 @@
     Marcher(Tente), Regarder(Droite), Montrer(ChatGeant, 374, 262), Aller(ChatGeant, 374, 122, 110), Pose(Surprise, 0.6), Rejoindre(ChatGeant), Effet(Chat, 60), Pose(Doute, 1.5), Pose(Poing, 1), Pose(Croise, 1.5), Pose(Poing, 1), Pose(Debout, 1.3), Casser(TombeG), Attendre(1), Enlever(Feu), Pose(Surprise, 1.2), Parler(ChatGeant, Coeur, 1.3), Pose(JetteCap, 1.7),
   ]),
   // Une si jolie médaille. Il fallait bien l'accrocher quelque part.
-  (nom: "le_concours", titre: "Le plus beau phare", role: Chute, poids: 2, etapes: [
+  (nom: "le_concours", titre: "Le plus beau phare", role: Chute, poids: 2, sorte: [Note], etapes: [
     Montrer(Barque, -34, 226), Montrer(Inspecteur, -34, 224), Aller(Barque, 98, 226, 190), Aller(Inspecteur, 98, 224, 190), Regarder(Gauche), Rejoindre(Barque), Aller(Inspecteur, 122, 208, 110), Rejoindre(Inspecteur), Aller(Inspecteur, 188, 204, 90), Parler(Inspecteur, Etoile, 0.9), Rejoindre(Inspecteur), Montrer(Medaille, 200, 184), Pose(Sourit, 0.9),
     Cacher(Medaille), Trotter(Pied), Regarder(Droite), Effet(Clou, 60), Effet(Medaille, 60), Pose(Marteau, 1.2), Pose(Sourit, 0.9), Effet(Fissure, 60), Effet(Secousse, 0.35), Pose(Surprise, 0.6), Effet(Fissure, 60), Effet(Secousse, 0.4), Attendre(0.4), Effet(Fissure, 60), Effet(Secousse, 0.5), Trotter(Milieu), Regarder(Droite),
     Casser(Casse), Pose(Surprise, 0.9), Parler(Inspecteur, UneEtoile, 1), Aller(Goeland, 293, 184, 90), Pose(Doute, 0.4), Rejoindre(Goeland), Effet(Medaille, 0.01), Laisser(Medaille), Montrer(Medaille, 293, 190), Accrocher(Medaille, Goeland), Aller(Goeland, 271, 167, 50), Rejoindre(Goeland), Parler(Inspecteur, Etoile, 0.9), Pose(Facepalm, 1.3),
+  ]),
+
+  // ---- Une histoire sur trois finit bien : le phare tient, le soir tombe, et ça se fête.
+  (nom: "tout_va_bien", titre: "Tout va bien", role: Fin, etapes: [
+    Marcher(Feu), Regarder(Droite), Pose(Doute, 1.2), Pose(Mouais, 1), Soir, Pose(Assis, 0.8), Pose(Boit, 3), Aller(Goeland, 230, 204, 60), Rejoindre(Goeland), Pose(Assis, 1.6), Effet(Gag(FeuFinal), 17), Pose(Assis, 1.6), Pose(Boit, 2.6), Pose(Assis, 4), Parler(Goeland, Coeur, 1.4), Pose(Boit, 2.6), Pose(Assis, 5),
+  ]),
+  (nom: "deux_tasses", titre: "Deux tasses", role: Fin, etapes: [
+    Marcher(Milieu), Regarder(Droite), Pose(Longuevue, 1.6), Pose(Mouais, 1.2), Soir, Marcher(Feu), Regarder(Droite), Pose(Assis, 0.8), Pose(Boit, 1.8), Aller(Goeland, 230, 204, 60), Rejoindre(Goeland), Parler(Goeland, Cafe, 1.3), Pose(Doute, 1), Pose(Soupire, 0.8), Montrer(Truc(Tasse), 222, 204), Pose(Tend, 0.6), Pose(Assis, 0.8), Parler(Goeland, Coeur, 1.2), Effet(Gag(FeuFinal), 17), Pose(Assis, 2), Pose(Boit, 3), Pose(Assis, 3), Pose(Applaudit, 1.6), Pose(Croise, 1), Pose(Assis, 6),
+  ]),
+  (nom: "vu_d_en_haut", titre: "Vu d'en haut", role: Fin, etapes: [
+    Marcher(Pied), Regarder(Droite), Pose(Frotte, 1.4), Pose(Mouais, 0.8), Soir, Marcher(Galerie), Regarder(Gauche), Pose(Boit, 2.4), Aller(Goeland, 270, 90, 70), Rejoindre(Goeland), Habiller(Posee), Effet(Gag(FeuFinal), 17), Pose(TeteEnLair, 2.4), Pose(Boit, 2.4), Pose(TeteEnLair, 3), Pose(Sourit, 1), Pose(Croise, 0.8), Pose(TeteEnLair, 6),
   ]),
 
   // ================================================================ 5. Clics

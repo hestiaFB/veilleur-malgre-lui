@@ -97,6 +97,7 @@ pub fn dessin(m: &Monde, l: &Lumiere, k: Truc, age: f32) {
         Truc::Lunettes => { for x in [-1.9, 1.9] { ovale(x, 0.0, 1.7, 1.4, l.o(0x20202c)); ligne(x - 0.8, -0.5, x, -0.7, 0.4, alpha(WHITE, 0.8)); } ligne(-4.4, -0.7, 3.4, -0.7, 0.6, l.o(0x20202c)); }
         Truc::Tampon => { arrondi(-2.8, -1.8, 5.6, 1.8, 0.4, l.o(0x59606e)); arrondi(-0.9, -5.0, 1.8, 3.4, 0.6, bois); rond(0.0, -5.6, 1.5, bois); }
         Truc::Bouteille => crate::visiteurs::bouteille(l),
+        Truc::PoissonCuit => { avec(ech(1.3, -1.3), || crate::visiteurs::poisson(&l.teinte(0xffb060, 0.6))); for (x, a) in [(-3.0, 0.4), (0.0, 0.4), (3.0, 0.4)] { ligne(x - a, -2.6, x + 1.0, 2.8, 0.9, l.o(0x8a4c2c)); } for i in 0..4 { let k = (t * 0.7 + i as f32 / 4.0).fract(); rond(-4.0 + i as f32 * 2.6 + (k * 5.0).sin() * 1.6, -5.0 - k * 16.0, 1.0 + 2.6 * k, alpha(l.c(0xffffff), 0.6 * (1.0 - k))); } }
         Truc::Ampoule => { rond(0.0, -5.0, 3.0, l.c(0xf4efd8)); rect(-1.2, -2.4, 2.4, 2.4, l.o(0x8a94a4)); rond(-1.0, -6.0, 0.8, l.c(0xffffff)); }
         Truc::Ventouse => { ligne(0.0, 0.0, 0.0, -8.0, 1.0, bois); trace("M-2.600 -8L2.600 -8L1.400 -11L-1.400 -11Z", l.c(0xe8604c)); }
         Truc::Chapeau => { arrondi(-3.0, -5.0, 6.0, 5.0, 0.5, l.o(0x34304a)); rect(-3.0, -1.6, 6.0, 1.0, l.c(0xe8604c)); ligne(-4.8, 0.0, 4.8, 0.0, 0.9, l.o(0x34304a)); }

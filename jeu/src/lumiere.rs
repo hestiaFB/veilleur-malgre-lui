@@ -45,5 +45,7 @@ impl Lumiere {
         let c = hex(0xffdcae);
         Lumiere { clair: mix(self.clair, c, k), ombre: mix(self.ombre, hex(0xd8a898), k), ..*self }
     }
+    /// Le plein jour, quel que soit le temps dehors.
+    pub fn jour() -> Lumiere { Lumiere { ciel: [WHITE; 5], mer: [WHITE; 3], loin: [WHITE; 3], nuage: [WHITE; 2], clair: WHITE, ombre: hex(JOUR.ombre), orbe: [WHITE; 2], halo: WHITE, devant: BLACK, nuit: 0.0, gris: 0.0 } }
     pub fn teinte(&self, c: u32, k: f32) -> Lumiere { Lumiere { clair: mix(self.clair, hex(c), k), ombre: mix(self.ombre, hex(c), k), ..*self } }
 }

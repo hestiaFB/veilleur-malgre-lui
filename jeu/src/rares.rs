@@ -128,7 +128,7 @@ pub fn vitre(m: &Monde, l: &Lumiere, v: &Vue) {
 fn bras(e: Vec2, p: Vec2, c: Color, o: Color) { let m = (e + p) * 0.5 + vec2(26.0, 30.0); courbe(e + vec2(2.0, 3.0), m + vec2(2.0, 4.0), p + vec2(1.0, 4.0), 50.0, 32.0, o); courbe(e, m, p, 46.0, 28.0, c); }
 
 /// Son visage, de face, tout près. On n'avait jamais vu ses yeux.
-fn face(m: &Monde, l: &Lumiere, t: f32, souffle: f32, essuie: bool, voit: bool) {
+pub fn face(m: &Monde, l: &Lumiere, t: f32, souffle: f32, essuie: bool, voit: bool) {
     let n = l.o(0x2a2436); let (peau, ombre, poil, poilo) = (l.c(0xf6c6a2), l.o(0xf6c6a2), l.c(0x8a6656), l.o(0x8a6656));
     // Le ciré et le col.
     trace("M-104 130C-104 74 -62 58 0 58C62 58 104 74 104 130Z", l.c(0xffcf44)); trace("M36 60C74 64 104 80 104 130L54 130C60 100 54 78 36 60Z", l.o(0xf0ac40)); trace("M-24 56L24 56L0 96Z", l.c(0xfff8ec)); for y in [66.0, 77.0] { let w = (96.0 - y) * 0.56; ligne(-w, y, w, y, 4.0, l.c(0x34507c)); } trace("M-34 54L0 98L-22 92L-46 66Z", l.c(0xffe07a)); trace("M34 54L0 98L22 92L46 66Z", l.o(0xffcf5c));

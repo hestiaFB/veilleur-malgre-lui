@@ -3,6 +3,7 @@ mod air;
 mod annee;
 mod bulles;
 mod canne;
+mod chutes;
 mod crabe;
 mod decor;
 mod dessin;

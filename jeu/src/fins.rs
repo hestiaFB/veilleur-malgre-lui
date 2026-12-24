@@ -9,6 +9,7 @@ use macroquad::prelude::*;
 
 /// Toute l'île bouge : elle s'affaisse quand la mer s'en va, ou elle part à la nage.
 pub fn ile(m: &Monde) -> Affine2 {
+    if m.gag(Gag::Impact).is_some() { return crate::chutes::ile(m); }
     if let Some(t) = m.effet(Effet::Nage) { let k = (t - 0.4).max(0.0); return en(-(k * k * 9.0).min(20.0 * k), (m.t * 2.6).sin() * 1.4 * lisse(k / 1.5)) * en(240.0, 240.0) * rot((m.t * 2.6 + 0.8).sin() * 0.008 * lisse(k)) * en(-240.0, -240.0); }
     if let Some(t) = m.effet(Effet::Bouchon) { return en(160.0, 244.0) * rot(-0.035 * lisse((t - 3.2) / 0.5)) * en(-160.0, -244.0); }
     Affine2::IDENTITY
@@ -129,32 +130,6 @@ fn dos(l: &Lumiere) {
     trace("M-9.500 -16.500C-8.500 -21.500 -4.500 -23 -1.500 -28.500L1.500 -28.500C4.500 -23 8.500 -21.500 9.500 -16.500Z", l.c(0xc89c68)); rect(-7.0, -17.0, 14.0, 17.0, l.c(0xc89c68)); arrondi(-14.5, -0.6, 29.0, 2.8, 1.2, l.c(0xc89c68));
     let b = l.o(0x8a6040); for s in [-1.0, 1.0] { ligne(s * 5.6, -14.0, s * 12.6, 112.0, 2.0, b); } for i in 0..5 { let y = 6.0 + i as f32 * 22.0; let (w, w2) = (tour(y) - 2.6, tour(y + 22.0) - 2.6); ligne(-w, y, w, y, 1.6, b); if i < 4 { ligne(if i % 2 == 0 { -w } else { w }, y, if i % 2 == 0 { w2 } else { -w2 }, y + 22.0, 1.2, b); } }
     ligne(0.0, 40.0, 0.0, 22.0, 2.2, l.c(0xd8483c)); poly(&[vec2(-4.4, 24.0), vec2(0.0, 15.0), vec2(4.4, 24.0)], l.c(0xd8483c));
-}
-/// Où il vole, à l'instant t : il part, il siffle, il fait des boucles.
-fn vol_du_ballon(m: &Monde, t: f32) -> Vec2 {
-    let fin = vec2(m.heros.x, m.heros.y - 34.0);
-    let p = vec2(236.0 + (t * 2.9 + 0.5).sin() * 128.0 * lisse(t / 0.8) + 34.0 * (t * 6.1).sin(), 78.0 + (t * 4.3 + 1.2).cos() * 42.0 - 16.0 * (t * 7.3).sin());
-    let d = vec2(PHARE_X, 148.0); let q = d.lerp(p, lisse(t / 0.7)); q.lerp(fin, lisse((t - 3.5) / 0.7))
-}
-fn ballon(m: &Monde, l: &Lumiere) {
-    let t = m.phare.depuis; if m.phare.panne != Some(Panne::Degonfle) { return; }
-    if t > 4.2 { chiffon(m, l); return; }
-    let p = vol_du_ballon(m, t); let u = (vol_du_ballon(m, t + 0.03) - p).normalize_or_zero(); let g = 1.0 - 0.62 * lisse(t / 4.2);
-    // Le souffle, derrière lui.
-    for i in 1..14 { let d = i as f32 * 0.035; if t < d { break; } let q = vol_du_ballon(m, t - d - 0.1); let k = i as f32 / 14.0; rond(q.x + (hasard(i + (t * 9.0) as i32) - 0.5) * 9.0, q.y + (hasard(i + 40) - 0.5) * 9.0, 2.0 + 6.0 * k, alpha(l.c(0xffffff), 0.6 * (1.0 - k))); }
-    let a = u.y.atan2(u.x) + 1.5708; let a = a * lisse(t / 0.25);
-    avec(en(p.x, p.y) * rot(a + (t * 34.0).sin() * 0.07) * ech(g * (1.0 + (t * 41.0).sin() * 0.08), g * (0.92 + (t * 37.0).cos() * 0.06)) * en(0.0, -56.0), || { fut(m, l, 0, 6); porte(l); lanterne(m, l, 0.0); trace("M-5 113L5 113L3 119L6 124L-6 124L-3 119Z", l.o(0xe0705c)); });
-}
-/// Ce qu'il en reste lui retombe sur la tête.
-fn chiffon(m: &Monde, l: &Lumiere) {
-    let (h, t) = (&m.heros, m.phare.depuis - 4.2); let q = (t * 9.0).sin() * 0.1 * (-t * 4.0).exp();
-    avec(en(h.x + if h.gauche { -2.0 } else { 2.0 }, h.y - 43.0) * rot(q), || {
-        trace("M-11 26C-13 14 -11 3 0 0C11 3 13 14 12 28C10 25 8 29 5 26C2 30 -1 26 -4 29C-7 25 -9 29 -11 26Z", l.c(0xfff3de));
-        for (y, w, c) in [(4.0, 8.6, 0xe0705c), (15.0, 12.0, 0xe0705c)] { let v: Vec<Vec2> = (0..=8).map(|i| { let u = i as f32 / 4.0 - 1.0; vec2(u * w, y + 2.4 * (1.0 - u * u)) }).chain((0..=8).rev().map(|i| { let u = i as f32 / 4.0 - 1.0; vec2(u * (w + 1.4), y + 6.0 + 2.4 * (1.0 - u * u)) })).collect(); forme(&v, l.c(c)); }
-        for (x, y0, y1) in [(-6.0, 7.0, 24.0), (1.4, 5.0, 26.0), (7.4, 9.0, 24.0)] { courbe(vec2(x * 0.6, y0), vec2(x * 1.1, (y0 + y1) * 0.5), vec2(x, y1), 0.4, 0.9, alpha(l.o(0x9c7468), 0.45)); }
-        // La lanterne, toute molle, pend sur le côté.
-        avec(en(-3.0, 1.0) * rot(-1.9 + (m.t * 1.4).sin() * 0.05) * ech(0.6, 0.6), || { rect(-6.0, -12.0, 12.0, 12.0, l.o(0x4c5c74)); trace("M-9.500 -11.500C-8.500 -16.500 -4.500 -18 -1.500 -23.500L1.500 -23.500C4.500 -18 8.500 -16.500 9.500 -11.500Z", l.c(0xd8604e)); });
-    });
 }
 
 // ------------------------------------------------------------- Les figurants
@@ -330,5 +305,5 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) { nageoires(m, l); saisie_mouette(m, l)
 /// Devant tout le monde.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
     if let Some(t) = m.effet(Effet::Fusees) { fusees(m, t); }
-    ballon(m, l); patte(m, l); plateau(m, l, v);
+    crate::chutes::ballon(m, l); patte(m, l); plateau(m, l, v);
 }

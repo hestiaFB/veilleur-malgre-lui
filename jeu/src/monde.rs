@@ -194,6 +194,8 @@ pub struct Monde {
     pub alea: i32,
     /// De combien d'heures l'horloge s'est trompée, et où elle va. Zéro, sauf au changement d'heure.
     decalage: (f32, f32),
+    /// À quelle vitesse le soir tombe, en heures par seconde.
+    crepuscule: f32,
     /// Heure imposée le temps d'une saynète de nuit choisie au menu en plein jour.
     pub heure_forcee: Option<f32>,
     /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
@@ -253,7 +255,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             sortes: vec![], sec: false, greffe: None, habits: vec![], batons: (0, 9.0), bois: 4, plan: LARGE, plan_vise: LARGE, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
@@ -382,7 +384,7 @@ impl Monde {
         }
         self.bulle = None;
         // L'horloge se remet à l'heure juste.
-        self.temps.heure = (self.temps.heure - self.decalage.0).rem_euclid(24.0); self.decalage = (0.0, 0.0);
+        self.temps.heure = (self.temps.heure - self.decalage.0).rem_euclid(24.0); (self.decalage, self.crepuscule) = ((0.0, 0.0), 9.0);
         if self.charge == Some(Charge::Seau) { self.poser_le_seau(); }
         (self.charge, self.perchee) = (None, false);
         self.effets.retain(|e| matches!(e.0, Effet::Gag(g) if g.reste()));
@@ -867,7 +869,7 @@ impl Monde {
         // Le tampon laisse sa croix au moment où il touche.
         if self.effets.iter().any(|(e, t, _)| *e == Effet::Tampon && *t < 0.4 && t + dt >= 0.4) { if self.objets.get(&Objet::Inspecteur).is_some_and(|i| i.gauche) { self.refuse = true; } else { self.phare.croix += 1; } }
         if self.decale() {
-            let d = (self.decalage.1 - self.decalage.0).clamp(-9.0 * dt, 9.0 * dt);
+            let d = (self.decalage.1 - self.decalage.0).clamp(-self.crepuscule * dt, self.crepuscule * dt);
             self.decalage.0 += d; self.temps.heure = (self.temps.heure + d).rem_euclid(24.0);
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
@@ -974,6 +976,7 @@ impl Monde {
             Etape::Penser(i, s) => { self.dire(None, i, debut); return c >= duree_bulle(s); }
             Etape::Parler(o, i, s) => { self.dire(Some(o), i, debut); return c >= duree_bulle(s); }
             Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
+            Etape::Soir => { let t = &self.temps; let d = t.coucher + 0.75 - t.heure; if d > 0.0 && t.heure > t.lever - 1.0 { self.decalage.1 = self.decalage.0 + d; self.crepuscule = d / 7.0; } }
             Etape::Raser => self.rase = true,
             Etape::Coller => self.affublee = true,
             Etape::Laisser(t) => { let v = &mut self.sauvegarde.traces; v.retain(|x| x.0 != t); v.push((t, 5)); if v.len() > 3 { v.remove(0); } if t == Trace::Cadeau && !self.traces.contains(&t) { self.traces.push(t); } self.enregistrer(); }
