@@ -402,6 +402,7 @@ impl Monde {
     fn possible(&self, s: &Scene) -> bool {
         (s.moments.is_empty() || s.moments.contains(&self.temps.moment()))
             && s.fete.map_or(true, |f| self.temps.est(f)) && s.saison.map_or(true, |x| x == self.temps.saison())
+            && s.jour.map_or(true, |j| self.temps.md() == j)
             && s.pluie.map_or(true, |p| p == self.pluie() || !p && self.sous_la_pluie(s))
             && s.seulement.map_or(true, |c| self.fait(c))
             && s.radio.map_or(true, |n| n == self.radio && (!self.bricole || s.role == Role::Chute))
@@ -750,8 +751,10 @@ impl Monde {
     /// Entre deux scénettes, les traces s'usent, et la mouette oublie un peu.
     fn se_souvenir(&mut self) {
         let s = &mut self.sauvegarde;
-        for t in &mut s.traces { t.1 = t.1.saturating_sub(1); }
-        s.traces.retain(|t| t.1 > 0);
+        // Le cadeau attend Noël, aussi longtemps qu'il le faut.
+        let noel = self.temps.noel();
+        for t in &mut s.traces { if t.0 != Trace::Cadeau || !noel { t.1 = t.1.saturating_sub(1); } }
+        s.traces.retain(|t| t.1 > 0 && (t.0 != Trace::Cadeau || noel));
         self.traces = s.traces.iter().map(|t| t.0).collect();
         self.etiquettes = s.traces.iter().find(|t| t.0 == Trace::Etiquettes).map_or(0, |t| t.1.min(4));
         (self.arrache, self.affublee) = (0, false);
@@ -875,6 +878,7 @@ impl Monde {
         // La dernière étiquette s'allonge : il recule.
         if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         if let Some((x, _)) = crate::dominos::recule(self) { self.heros.x = x; self.heros.y = sol(x); }
+        if let Some((x, y, g)) = crate::numeros::girouette(self) { (self.heros.x, self.heros.y, self.heros.gauche) = (x, y, g); }
         // Il vient vers nous à grands pas.
         if self.effet(Effet::Vitre).is_some() { self.heros.chemin += VITESSE * dt; }
         for a in self.objets.values_mut() {
@@ -970,7 +974,8 @@ impl Monde {
             Etape::Heure(h) => { self.decalage.1 = h; return !self.decale(); }
             Etape::Raser => self.rase = true,
             Etape::Coller => self.affublee = true,
-            Etape::Laisser(t) => { let v = &mut self.sauvegarde.traces; v.retain(|x| x.0 != t); v.push((t, 5)); if v.len() > 3 { v.remove(0); } self.enregistrer(); }
+            Etape::Laisser(t) => { let v = &mut self.sauvegarde.traces; v.retain(|x| x.0 != t); v.push((t, 5)); if v.len() > 3 { v.remove(0); } if t == Trace::Cadeau && !self.traces.contains(&t) { self.traces.push(t); } self.enregistrer(); }
+            Etape::Oublier(t) => { self.sauvegarde.traces.retain(|x| x.0 != t); self.traces.retain(|x| *x != t); self.enregistrer(); }
             Etape::Humeur(n) => { self.vexer(-n); }
             Etape::Piece | Etape::Demonter => { self.radio = if e == Etape::Piece { (self.radio + 1).min(4) } else { 0 }; }
             Etape::Suivre(o, dx, dy) => self.heros.suit = Some((o, dx, dy)),

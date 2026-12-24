@@ -15,11 +15,14 @@ pub fn objet(m: &Monde, l: &Lumiere, k: Truc, a: &Acteur) {
     let tourne = marche && matches!(k, Truc::Manivelle | Truc::Tartine | Truc::Pain | Truc::Morceau(_) | Truc::PieceRadio | Truc::Botte | Truc::Bouteille | Truc::Poisson | Truc::Casquette | Truc::CasquetteRouge | Truc::Page | Truc::HacheCoincee | Truc::Marteau | Truc::Enveloppe);
     let pose = !marche && a.y > 190.0 && a.y < 216.0;
     if pose && !matches!(k, Truc::Page | Truc::Bouton) { ovale(a.x, a.y + 0.8, 5.0, 0.9, alpha(l.o(0x4c5040), 0.35)); }
-    avec(en(a.x, a.y) * rot(if tourne { t * 8.0 } else { 0.0 }) * ech(f, 1.0), || dessin(m, l, k, a.age));
+    avec(en(a.x, a.y) * rot(if tourne { t * 8.0 } else { 0.0 }) * ech(f, 1.0), || if k == Truc::Facture { facture(l, 20.0 + (a.x - 166.0).max(0.0)) } else { dessin(m, l, k, a.age) });
 }
 
 /// Un bout de papier, avec ses lignes.
 fn papier(l: &Lumiere, w: f32, h: f32, n: usize) { rect(-w / 2.0, -h, w, h, l.c(0xfffaec)); rect(-w / 2.0, -0.7, w, 0.7, l.o(0xd8d0bc)); for i in 0..n { let y = -h + 1.6 + i as f32 * (h - 2.4) / n as f32; ligne(-w * 0.36, y, w * (0.36 - 0.14 * (i % 3) as f32), y, 0.4, l.o(0x7c86a0)); } }
+
+/// Longue comme l'appel : elle se déroule derrière elle.
+fn facture(l: &Lumiere, long: f32) { let v: Vec<(Vec2, f32)> = (0..=60).map(|i| { let s = long * i as f32 / 60.0; let p = if s < 20.0 { vec2(0.0, s - 22.0) } else { vec2(-(s - 20.0), -1.6 + (s * 0.35).sin() * 1.2) }; (p, 7.0 * if s < 20.0 { 1.0 } else { 0.42 }) }).collect(); ruban(&v, l.c(0xfffaec)); for (i, (p, e)) in v.iter().enumerate() { if i % 2 == 0 && i > 0 { if p.y < -3.0 { ligne(p.x - 2.4, p.y, p.x + 1.0 + (i % 4) as f32 * 0.5, p.y, 0.5, l.o(0x7c86a0)); } else { ligne(p.x, p.y - e * 0.3, p.x, p.y + e * 0.3, 0.5, l.o(0x7c86a0)); } } } }
 
 pub fn dessin(m: &Monde, l: &Lumiere, k: Truc, age: f32) {
     let t = m.t; let bois = l.c(BOIS);
@@ -46,7 +49,7 @@ pub fn dessin(m: &Monde, l: &Lumiere, k: Truc, age: f32) {
         Truc::Notice => { papier(l, 9.0, 11.0, 3); trace("M-1.600 -7.400L1.600 -7.400L1 -4.400C1 -3.800 -1 -3.800 -1 -4.400Z", l.c(0xd8584c)); ligne(0.0, -4.0, 0.0, -2.4, 0.5, l.c(0xd8584c)); ligne(-1.4, -2.2, 1.4, -2.2, 0.6, l.c(0xd8584c)); ligne(0.4, -7.2, -0.6, -5.4, 0.35, l.c(0xfffaec)); }
         Truc::Enveloppe | Truc::Lettre => { arrondi(-4.6, -6.0, 9.2, 6.0, 0.3, l.c(0xfff6e0)); trait_(vec2(-4.4, -5.8), vec2(0.0, -2.4), 0.5, l.o(0xc0b090)); trait_(vec2(4.4, -5.8), vec2(0.0, -2.4), 0.5, l.o(0xc0b090)); rond(0.0, -2.4, 0.9, l.c(0xd8584c)); }
         // Elle n'en finit pas de se dérouler.
-        Truc::Facture => { let long = 6.0 + 150.0 * lisse(age / 3.4); let v: Vec<(Vec2, f32)> = (0..=60).map(|i| { let s = long * i as f32 / 60.0; let p = if s < 20.0 { vec2(0.0, s - 22.0) } else { vec2(-(s - 20.0), -1.6 + (s * 0.35).sin() * 1.2) }; (p, 7.0 * if s < 20.0 { 1.0 } else { 0.42 }) }).collect(); ruban(&v, l.c(0xfffaec)); for (i, (p, e)) in v.iter().enumerate() { if i % 2 == 0 && i > 0 { if p.y < -3.0 { ligne(p.x - 2.4, p.y, p.x + 1.0 + (i % 4) as f32 * 0.5, p.y, 0.5, l.o(0x7c86a0)); } else { ligne(p.x, p.y - e * 0.3, p.x, p.y + e * 0.3, 0.5, l.o(0x7c86a0)); } } } }
+        Truc::Facture => facture(l, 6.0 + 150.0 * lisse(age / 3.4)),
         Truc::Constat => { papier(l, 10.0, 12.0, 0); ovale(0.4, -8.4, 2.6, 0.9, l.c(0xb4bcc8)); ovale(0.4, -9.1, 1.2, 0.9, l.c(0x8ce0b0)); trace("M-3 -2L-1.400 -6L-0.400 -6L0.600 -2Z", l.c(0xe0705c)); eclat(1.8, -6.0, 2.0, l.c(0xf79a3c)); ligne(1.0, -1.8, 4.0, -1.8, 0.4, l.o(0x7c86a0)); }
         Truc::Mouchoir => { let b = (t * 3.0).sin() * 0.5; forme(&[vec2(0.0, 0.0), vec2(-4.4, 2.0 + b), vec2(-3.4, 8.0), vec2(0.0, 6.6 - b), vec2(3.6, 8.4), vec2(4.6, 2.2 - b)], l.c(0xffffff)); for (x, y) in [(-2.0, 3.0), (1.6, 4.4), (0.0, 1.8)] { rond(x, y, 0.6, l.c(0x7ab0e0)); } }
         Truc::Tasse => { ovale(2.8, -2.6, 1.6, 1.6, l.o(0xd05c50)); ovale(2.8, -2.6, 0.8, 0.8, l.c(0xfff3de)); arrondi(-2.4, -5.0, 4.8, 5.0, 0.8, l.c(0xea6a5a)); ovale(0.0, -4.9, 2.3, 0.7, l.o(0x5c3830)); for i in 0..2 { let k = (t * 0.6 + i as f32 * 0.5).fract(); courbe(vec2(-0.6 + i as f32, -5.6 - k * 4.0), vec2(1.0, -7.6 - k * 4.0), vec2(0.0, -9.4 - k * 4.0), 0.7, 0.3, alpha(l.c(0xffffff), 0.7 * (1.0 - k))); } }

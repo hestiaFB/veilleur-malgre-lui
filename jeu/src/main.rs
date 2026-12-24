@@ -11,6 +11,7 @@ mod effets;
 mod ennuis;
 mod fins;
 mod gags;
+mod numeros;
 mod greffes;
 mod heros;
 mod hiver;

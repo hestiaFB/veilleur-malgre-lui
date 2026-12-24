@@ -155,7 +155,7 @@ fn bancs(m: &Monde, l: &Lumiere, v: &Vue, devant: bool) {
 }
 /// La brume derrière l'île : elle avale l'horizon, puis la mer.
 pub fn brume(m: &Monde, l: &Lumiere, v: &Vue) {
-    let b = m.air.brume.min(1.0);
+    let b = m.air.brume.min(1.0) * crate::numeros::trouee(m);
     if m.air.bancs > 0.0 { bancs(m, l, v, false); }
     if b <= 0.0 { return; }
     let c = mix(l.ciel[4], l.nuage[0], 0.4);
@@ -167,12 +167,12 @@ pub fn brume(m: &Monde, l: &Lumiere, v: &Vue) {
 }
 /// Et devant : quelques bancs au ras du rocher, assez légers pour qu'on voie toujours le gardien.
 pub fn brume_devant(m: &Monde, l: &Lumiere, v: &Vue) {
-    let b = m.air.brume.min(1.0);
+    let leve = crate::numeros::trouee(m); let b = m.air.brume.min(1.0) * leve;
     if m.air.bancs > 0.0 { bancs(m, l, v, true); }
     if b <= 0.0 { return; }
     let c = mix(l.ciel[4], l.nuage[0], 0.5);
     // Au-delà de 1, le brouillard dense : le phare et le gardien ne sont plus que des silhouettes.
-    rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, alpha(c, 0.16 * b + 0.76 * (m.air.brume - 1.0).max(0.0)));
+    rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, alpha(c, 0.16 * b + 0.76 * leve * (m.air.brume - 1.0).max(0.0)));
     for i in 0..7 { banc(m, v, i + 20, 206.0 + (i % 4) as f32 * 13.0, c, 0.34 * b); }
 }
 

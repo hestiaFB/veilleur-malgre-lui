@@ -71,7 +71,9 @@ pub enum Pose {
 
 /// Ce qu'il y a dans la poêle, ou dans sa main.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau }
+pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau,
+    /// À la cuillère, dans son seau.
+    Glace }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Objet {
@@ -124,6 +126,8 @@ pub enum Icone {
     Aie,
     Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
     Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone, Radio,
+    /// Son pourboire.
+    Sous,
     /// « Coupez ! »
     Clap,
     /// Des gros mots de bande dessinée.
@@ -298,6 +302,14 @@ pub enum Gag {
     Penche, PrendLEau, PleinFeu, Geant, VideLunette, Cordage,
     /// Le périscope fait non.
     Non,
+    /// La radio : la foudre sur l'antenne, l'antenne qui tourne au vent, la radio qui enfle, les essuie-glaces et le bras vert de la soucoupe, le piment à lunettes noires, le pain des passagers, un paquebot dans la brume.
+    FoudreAntenne, Girouette, PosteGonfle, EssuieGlaces, BrasVert, Piment, PainsLances, OmbreBateau,
+    /// L'encre coule sur la lettre. Le petit fait tout comme lui.
+    LettreEncre, PoussinCopie,
+    /// Le bonhomme de neige croise les bras, puis il a une plus grosse carotte. Le seau de grêlons, et la confiture. L'eau qui bout. L'étoile qui rit. Le nuage-mouette. La brume qui se lève.
+    BonhommeCroise, GrosNez, SeauGrele, Nappage, SeauBout, EtoileRit, NuageMouette, Trouee,
+    /// Le renne tire la tente. Le bateau s'échoue dans son dos. L'étiquette sort du feu.
+    Attelage, Echoue, EtiquetteFeu,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
@@ -306,7 +318,9 @@ impl Gag {
 
 /// Ce que l'île garde quelques histoires, après coup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles }
+pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles,
+    /// Le cadeau tombé du traîneau. Il attend le jour de Noël au pied du sapin.
+    Cadeau }
 
 /// Ce qu'on peut toucher du doigt, en plus du gardien, du phare, de la mouette et de la mer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -496,6 +510,8 @@ pub enum Etape {
     Piece, Demonter,
     /// L'île gardera cette trace pendant quelques scénettes.
     Laisser(Trace),
+    /// Elle n'est plus là.
+    Oublier(Trace),
     /// L'étiquette qu'il tenait est maintenant sur la mouette. Elle la garde jusqu'au fondu.
     Coller,
     /// La mouette est plus contente de lui, ou moins.
@@ -529,6 +545,9 @@ pub struct Scene {
     /// Seulement pendant cette fête. Choisie au menu, elle apporte sa date et son décor.
     #[serde(default)]
     pub fete: Option<Fete>,
+    /// Seulement ce jour-là : (mois, jour).
+    #[serde(default)]
+    pub jour: Option<(u32, u32)>,
     /// Seulement pendant cette saison.
     #[serde(default)]
     pub saison: Option<Saison>,

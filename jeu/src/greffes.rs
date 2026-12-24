@@ -75,6 +75,8 @@ pub fn flammes(x: f32, y: f32, k: f32, t: f32) {
 pub fn en_main(m: &Monde, l: &Lumiere, mains: [Vec2; 2], ep: Vec2, f: f32) {
     let _ = ep;
     for (h, q) in &m.habits { match h {
+        // Son parapluie fermé, c'est sa guitare.
+        Habit::Main(Truc::Parapluie) if m.heros.pose == Pose::Guitare => { let u = (mains[1] - mains[0]).normalize_or_zero(); let (a, b) = (mains[0] - u * 7.0, mains[1] + u * 7.0); let n = vec2(-u.y, u.x); trait_(a, b, 1.0, l.o(0x59606e)); poly(&[a - u * 1.0, a + u * 1.0 + n * 3.4, a + u * 9.0 + n * 1.6, a + u * 17.0, a + u * 9.0 - n * 1.6, a + u * 1.0 - n * 3.4], l.c(0xe8604c)); poly(&[a - u * 1.0, a + u * 1.0 + n * 1.2, a + u * 17.0, a + u * 1.0 - n * 1.2], l.c(0xfff3de)); courbe(b, b + u * 4.0, b + u * 3.0 - n * 3.4, 1.2, 1.2, l.o(0x8a5c40)); for p in mains { rond(p.x, p.y, 1.5, l.c(0xf6c6a2)); } }
         Habit::Main(k) => avec(en(mains[1].x, mains[1].y) * rot(incline(*k)) * if ecrit(*k) { ech(f, 1.0) } else { ech(1.0, 1.0) }, || dessin(m, l, *k, *q)),
         // Le parapluie se tient au-dessus de la tête, quoi que fasse l'autre main.
         Habit::Autre(Truc::Parapluie) => avec(en(ep.x - 3.4, ep.y + 2.0) * rot(0.08 + (m.t * 1.7).sin() * 0.03), || dessin(m, l, Truc::Parapluie, *q)),
@@ -142,7 +144,7 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
 
 /// Sur l'île, devant tout le monde.
 pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
-    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l);
+    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l); crate::numeros::sur_l_ile(m, l);
     if let Some(q) = m.gag(Gag::Pattes) { let a = 1.0 - lisse((q - 50.0) / 8.0); for i in 0..((q * 4.9) as i32).min(16) { let x = 288.0 - i as f32 * 7.4; let y = sol(x) + if i % 2 == 0 { 0.6 } else { 3.0 }; for d in [-0.7, 0.0, 0.7] { ligne(x + 1.2, y, x - 1.6, y + d * 1.6, 0.7, alpha(l.c(0xe8402c), a)); } } }
     if let Some(q) = m.gag(Gag::Jet) {
         // Tout ce que la bûche avait bu.
@@ -154,6 +156,7 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
 
 /// Devant toute l'île, et parfois tout près de nous.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
+    crate::numeros::devant(m, l, v);
     if let Some(q) = m.gag(Gag::Reflet) { let k = passage(q, 4.4); let (x, y) = (PHARE_X, GALERIE_Y - 8.0); avec(crate::decor::pivot(m) * en(x + 1.0, y) * ech(-0.62 * k, 0.62 * k), || { rond(0.4, -0.4, 12.0, alpha(hex(0xd8f0fc), 0.85)); crate::heros::buste(m, l, m.heros.pose, m.depuis); }); eclat(x + 7.0, y - 7.0, 3.4 * k * (0.7 + 0.3 * (m.t * 5.0).sin()), WHITE); }
     for (g, patte) in [(Gag::Page, false), (Gag::Signature, true)] { if let Some(q) = m.gag(g) { page(m, v, q, patte); } }
 }

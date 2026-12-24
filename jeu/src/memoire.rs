@@ -71,6 +71,7 @@ pub fn traces(m: &Monde, l: &Lumiere) {
         let marche = (m.t * 0.21).sin() > -0.2; let x = 312.0 + lisse(k) * 40.0;
         crate::ennuis::bernard_en(m, l, x, sol(x), !va, marche, 3);
     }
+    crate::numeros::cadeau(m, l);
     couvee(m, l);
 }
 // ---------------------------------------------------------------- L'œuf, et ce qui en sort.
@@ -97,7 +98,7 @@ pub fn poussin(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: boo
         for (i, d) in [-1.0, 1.0].into_iter().enumerate() { let p = if marche { s * if i == 0 { 1.4 } else { -1.4 } } else { 0.0 }; ligne(d, -1.6, d + p, 0.0, 0.5, l.c(0xf7a03c)); ligne(d + p, 0.0, d + p + 1.2, 0.0, 0.5, l.c(0xf7a03c)); }
         ovale(-0.4, -3.8, 3.8, 3.0, l.c(0xd8d0c8)); trace("M-3.800 -4L-6 -5L-4 -2.800Z", l.c(0xd8d0c8)); ovale(-0.8, -2.8, 2.8, 1.8, l.c(0xf0e8e0)); for (dx, dy) in [(-1.6, -5.2), (0.2, -4.6), (-2.4, -3.6)] { rond(dx, dy, 0.5, l.o(0x8c8480)); }
         rond(1.8, -7.0, 2.5, l.c(0xe0d8d0)); for (dx, dy) in [(0.6, -8.4), (1.4, -8.8)] { rond(dx, dy, 0.45, l.o(0x8c8480)); } ligne(1.4, -9.2, 0.8, -11.0, 0.4, l.c(0xe0d8d0)); ligne(1.9, -9.2, 2.2, -11.0, 0.4, l.c(0xe0d8d0));
-        trace("M3.800 -7.600L6.200 -6.700L3.800 -6Z", l.o(0x4c4a5c)); rond(2.6, -7.4, 0.65, l.o(0x20202c)); rond(2.8, -7.6, 0.22, WHITE);
+        trace("M3.800 -7.600L6.200 -6.700L3.800 -6Z", l.o(0x4c4a5c)); rond(2.6, -7.4, 0.65, l.o(0x20202c)); rond(2.8, -7.6, 0.22, WHITE); crate::numeros::poussin(m, l);
     });
 }
 /// Entre deux épisodes, le nid et le petit restent là.

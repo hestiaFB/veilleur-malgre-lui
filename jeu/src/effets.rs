@@ -194,6 +194,8 @@ pub fn silhouette(m: &Monde, l: &Lumiere) {
     avec(en(271.0, 205.0) * rot((m.t * 0.7).sin() * 0.01), || {
         for x in [-3.4, 3.4] { ligne(x, -14.0, x, 0.0, 4.6, c); }
         trace("M-8 -10L-7.500 -26C-7 -30 -3 -31.500 0 -31.500C3 -31.500 7 -30 7.500 -26L8 -10Z", c);
+        // Elle a bougé, là, non ?
+        let b = lisse((t - 4.6) / 0.4) * (1.0 - lisse((t - 6.2) / 0.5)); let u = Vec2::from_angle(1.3 - 2.5 * b + 0.3 * b * (m.t * 8.0).sin()); trait_(vec2(-6.4, -25.0), vec2(-6.4, -25.0) + vec2(-u.x.abs(), u.y) * 15.0, 4.2, c);
         rond(0.0, -36.0, 5.0, c); trace("M-9.500 -38.500L-5 -39.500L-4 -45L4 -45L5 -39.500L9.500 -38.500L9.500 -37L-9.500 -37Z", c);
     });
     for i in 0..5 { let x = 271.0 + (m.t * 0.3 + i as f32 * 1.7).sin() * 14.0; ovale(x, 172.0 + i as f32 * 8.0, 20.0, 4.0, alpha(b, 0.3 * f)); }

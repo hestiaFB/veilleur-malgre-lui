@@ -307,72 +307,127 @@
 
   // ---------------------------------------------------------------- La vraie météo. Seulement par ce temps-là.
   // La neige du toit attendait son tour.
-  (nom: "deneiger", titre: "Déneiger le chemin", role: Travail, poids: 3, seulement: NeigeAuSol, pluie: false, prudente: true, etapes: [
+  (nom: "deneiger", titre: "Déneiger le chemin", role: Travail, poids: 3, seulement: NeigeAuSol, pluie: false, prudente: true, sorte: [Chute], etapes: [
+    Evenement([
+      (fait: [Marcher(Feu), Regarder(Gauche), Pose(Soupire, 1), Aller(Goeland, 256, 200, 60), Regarder(Droite), Pose(Pelle, 1.6), Rejoindre(Goeland), Deneiger(Milieu), Regarder(Gauche), Pose(Pelle, 2), Habiller(MouetteNeige), Pose(Pelle, 2.6), Pose(Mouais, 1), Regarder(Droite), Pose(Surprise, 0.9), Pose(Doute, 1.6), Parler(Goeland, Points, 1.4), Pose(Louche, 0.8), Pose(Salue, 1), Parler(Goeland, Juron, 1.3), Pose(Facepalm, 1.4)]),
+    ], [
     Marcher(Feu), Regarder(Droite), Pose(Soupire, 1.3), Deneiger(Pied), Regarder(Gauche), Pose(Mouais, 1.5), Aller(Goeland, 304, 52, 90), Rejoindre(Goeland), Parler(Goeland, Note, 1.1), Effet(Avalanche, 1.5), Attendre(0.6), Reneiger, Pose(Enneige, 2.6), Aller(Goeland, 271, 167, 90), Regarder(Droite), Pose(Poing, 1.3), Rejoindre(Goeland), Pose(Soupire, 1.4), Regarder(Gauche), Deneiger(Milieu), Pose(Morose, 1.4),
+    ]),
   ]),
   // Elle sait très bien s'en servir.
-  (nom: "le_parapluie_retourne", titre: "Le parapluie retourné", role: Vie, poids: 3, seulement: PluieEtVent, prudente: true, etapes: [
+  (nom: "le_parapluie_retourne", titre: "Le parapluie retourné", role: Vie, poids: 3, seulement: PluieEtVent, prudente: true, sorte: [Vol], etapes: [
+    Evenement([
+      (sorte: Envole, fait: [Marcher(Feu), Regarder(Droite), Pose(Parapluie, 2.6), Pose(Surprise, 0.4), Montrer(ParapluieVole, 214, 158), Suivre(ParapluieVole, -3, 46), Pose(Suspendu, 0.2), Aller(ParapluieVole, 262, 60, 46), Rejoindre(ParapluieVole), Aller(ParapluieVole, 304, 10, 46), Parler(Goeland, Exclamation, 1), Rejoindre(ParapluieVole), Pose(Salue, 1.2), Pose(Suspendu, 0.2), Aller(ParapluieVole, 344, 60, 40), Rejoindre(ParapluieVole), Aller(ParapluieVole, 350, 158, 46), Rejoindre(ParapluieVole), Lacher, Placer(347, 204, Debout), Cacher(ParapluieVole), Regarder(Gauche), Pose(Parapluie, 1.4), Pose(Salue, 1.4), Parler(Goeland, Points, 1.2), Pose(Mouais, 1.6)]),
+    ], [
     Marcher(Milieu), Regarder(Droite), Pose(Parapluie, 2.6), Pose(Retourne, 3), Montrer(ParapluieVole, 262, 146), Aller(ParapluieVole, 166, 96, 130), Pose(Trempe, 0.3), Regarder(Gauche), Aller(Goeland, 166, 112, 150), Rejoindre(ParapluieVole), Rejoindre(Goeland), Accrocher(ParapluieVole, Goeland), Attendre(0.3), Aller(Goeland, 271, 167, 90), Rejoindre(Goeland), Regarder(Droite), Pose(Trempe, 2.4), Parler(Goeland, Coeur, 1.5), Pose(Croise, 1.8), Marcher(Ardoise), Regarder(Droite), Pose(Etend, 0.7), Aller(Goeland, -40, 70, 170), Pose(Surprise, 0.5), Regarder(Gauche), Pose(Poing, 1.2), Rejoindre(Goeland), Cacher(ParapluieVole), Pose(Trempe, 2),
+    ]),
   ]),
   // Le crabe aussi avait faim.
-  (nom: "l_oeuf_sur_la_pierre", titre: "Trop chaud", role: Vie, poids: 3, seulement: Chaud, pluie: false, prudente: true, moments: [Jour, Soir], etapes: [
+  (nom: "l_oeuf_sur_la_pierre", titre: "Trop chaud", role: Vie, poids: 3, seulement: Chaud, pluie: false, prudente: true, moments: [Jour, Soir], sorte: [Vol], etapes: [
+    Evenement([
+      (fait: [Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.3), Marcher(Milieu), Regarder(Gauche), Poser, Pose(Evente, 2.4), Plan(236, 184, 1.7), Effet(Gag(SeauBout), 14), Pose(Evente, 2.4), Montrer(Truc(Carotte), 268, 172), Accrocher(Truc(Carotte), Goeland), Aller(Goeland, 246, 176, 60), Rejoindre(Goeland), Decrocher(Truc(Carotte)), Cacher(Truc(Carotte)), Aller(Goeland, 271, 167, 60), Pose(Evente, 1.4), Pose(Doute, 1.4), Parler(Goeland, Coeur, 1.4), Pose(Surprise, 0.6), Glisser(262, 204, 60, Pince(false)), Plan(240, 135, 1), Pose(Trepigne, 1.6), Pose(Soupire, 1.2), RangerSeau]),
+    ], [
     Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.3), Marcher(Milieu), Regarder(Gauche), Poser, Pose(Evente, 2.4), Pose(Accroupi, 0.8), Montrer(Pierre, 217, 204), Montrer(Oeuf, 217, 204), Pose(Evente, 4.4), Montrer(Crabe, 116, 212), Aller(Crabe, 217, 204, 60), Rejoindre(Crabe), Attendre(0.4), Accrocher(Oeuf, Crabe), Aller(Crabe, 108, 222, 74), Pose(Surprise, 0.6), Pose(Poing, 1.1), Pose(Evente, 0.2), Rejoindre(Crabe), Plouf(106, 226), Cacher(Oeuf), Cacher(Crabe), Pose(Evente, 2), Pose(Soupire, 1.3), RangerSeau,
+    ]),
   ]),
   // Un homme bien élevé salue. L'autre aurait pu répondre.
   (nom: "perdu_dans_la_brume", titre: "Perdu dans la brume", role: Travail, poids: 3, seulement: Brume, etapes: [
-    Marcher(Quai), Regarder(Gauche), Pose(Morose, 1.6), Porter(Lanterne), Effet(Silhouette, 14), Pose(Debout, 0.4), Marcher(Feu), Regarder(Droite), Pose(Doute, 1.6), Pose(Coucou, 1.8), Penser(Points, 1.3), Pose(Coucou, 1.4), Penser(Question, 1.2), Pose(Poing, 1.1), Marcher(Milieu), Regarder(Droite), Poser, Pose(Lanterne, 2), Pose(Surprise, 0.8), Parler(Goeland, Note, 1.4), Pose(Facepalm, 1.8), Pose(Soupire, 1.3),
+    Evenement([
+      (fait: [Marcher(Feu), Regarder(Droite), Pose(Morose, 1.2), Porter(Lanterne), Pose(Doute, 1), Penser(Phare, 1.2), Penser(Question, 1.1), Poser, Glisser(238, 204, 16, Somnambule), Pose(Doute, 0.8), Glisser(284, 204, 18, Somnambule), Pose(Somnambule, 1.2), Penser(Question, 1.2), Effet(Gag(Trouee), 4.6), Attendre(1), Pose(Louche, 0.8), Pose(TeteEnLair, 1.6), Pose(Surprise, 0.7), Pose(Facepalm, 1.4), Parler(Goeland, Note, 1.2), Pose(Soupire, 1)]),
+    ], [
+    Marcher(Quai), Regarder(Gauche), Pose(Morose, 1.6), Porter(Lanterne), Effet(Silhouette, 14), Pose(Debout, 0.4), Marcher(Feu), Regarder(Droite), Pose(Doute, 1.6), Pose(Coucou, 1.2), Aller(Goeland, 292, 176, 60), Pose(Coucou, 0.8), Aller(Goeland, 271, 167, 40), Pose(Surprise, 0.7), Penser(Points, 1), Pose(Coucou, 1.4), Penser(Question, 1.2), Pose(Poing, 1.1), Marcher(Milieu), Regarder(Droite), Poser, Pose(Lanterne, 2), Pose(Surprise, 0.8), Parler(Goeland, Note, 1.4), Pose(Facepalm, 1.8), Pose(Soupire, 1.3),
+    ]),
   ]),
   // Plus aimable que lui. Ce n'était pas difficile.
   (nom: "le_bonhomme_de_neige", titre: "Le bonhomme de neige", role: Vie, poids: 3, seulement: NeigeAuSol, pluie: false, prudente: true, etapes: [
+    Evenement([
+      (sorte: Copie, fait: [Marcher(Milieu), Regarder(Gauche), Montrer(Bonhomme, 226, 204), Pose(Accroupi, 2.3), Pose(Etend, 1.9), Pose(Mouais, 1.1), Montrer(Casquette, 226, 173.4), Pose(Debout, 0.8), Pose(Mouais, 1), Pose(Croise, 1.2), Effet(Gag(BonhommeCroise), 60), Pose(Croise, 1.6), Pose(Surprise, 0.7), Pose(Doute, 1), Marcher(Feu), Regarder(Droite), Pose(Croise, 1.6), Penser(Points, 1.2), Pose(Poing, 1), Habiller(Main(Carotte)), Pose(Tend, 0.9), Oter(Main(Carotte)), Effet(Gag(GrosNez), 60), Pose(Mouais, 1.8), Parler(Goeland, Note, 1.4), Pose(Croise, 1.8)]),
+    ], [
     Marcher(Milieu), Regarder(Gauche), Montrer(Bonhomme, 226, 204), Pose(Accroupi, 2.3), Pose(Etend, 1.9), Pose(Mouais, 1.1), Montrer(Casquette, 226, 173.4), Pose(Debout, 0.8), Pose(Mouais, 1), Aller(Goeland, 226, 164, 70), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.7), Pose(Croise, 2), Parler(Goeland, Note, 1.3), Pose(Poing, 1.1), Pose(Etend, 0.5), Aller(Goeland, 226, 172, 40), Cacher(Casquette), Pose(Debout, 0.5), Parler(Goeland, Points, 1.3), Pose(Blase, 1.6), Pose(Croise, 1.8),
+    ]),
   ]),
 
   // Ça résonne là-dedans. C'est presque de la musique.
-  (nom: "le_casque", titre: "La casserole sur la tête", role: Vie, poids: 3, seulement: Grele, prudente: true, etapes: [
+  (nom: "le_casque", titre: "La casserole sur la tête", role: Vie, poids: 3, seulement: Grele, prudente: true, sorte: [Chute], etapes: [
+    Evenement([
+      (fait: [Marcher(Milieu), Regarder(Droite), Pose(Surprise, 0.6), Effet(Gag(SeauGrele), 60), Pose(Doute, 1.8), Penser(Idee, 1), Trotter(Maison), Regarder(Droite), Pose(Interrupteur, 0.4), Pose(Cache, 1.4), Effet(Casque, 40), Habiller(Main(Confiture)), Pose(Debout, 0.4), Placer(334, 204, Debout), Marcher(Ardoise), Regarder(Droite), Plan(262, 186, 1.8), Pose(Verse, 0.8), Effet(Gag(Nappage), 60), Pose(Verse, 1.2), Oter(Main(Confiture)), Pose(Mouais, 0.8), Pose(Mange(Glace), 5.2), Pose(Sourit, 1.2), Plan(240, 135, 1), Parler(Goeland, Question, 1.2), Pose(Croise, 1.4)]),
+    ], [
     Marcher(Milieu), Regarder(Droite), Pose(Surprise, 0.6), Pose(Sonne, 1.6), Trotter(Maison), Regarder(Droite), Pose(Interrupteur, 0.4), Pose(Cache, 1.6), Effet(Casque, 40), Pose(Debout, 0.5), Marcher(Milieu), Regarder(Gauche), Pose(Croise, 2.6), Parler(Goeland, Note, 1.8), Pose(Mouais, 1.6), Pose(Harmonica, 4), Parler(Goeland, Note, 1.6), Pose(Harmonica, 1.6),
     // La nature a toujours le dernier mot.
     Montrer(Grelon, 244, -30), Aller(Grelon, 244, 163, 330), Rejoindre(Grelon), Effet(Secousse, 0.6), Aller(Grelon, 214, 203, 120), Pose(Sonne, 2), Rejoindre(Grelon), Parler(Goeland, Etoile, 1.3), Pose(Croise, 1.6),
+    ]),
   ]),
   // Il a gardé la lessive. La lessive l'a gardé aussi.
-  (nom: "le_linge_au_vent", titre: "Étendre le linge en plein vent", role: Vie, poids: 3, seulement: Vent, pluie: false, prudente: true, etapes: [
+  (nom: "le_linge_au_vent", titre: "Étendre le linge en plein vent", role: Vie, poids: 3, seulement: Vent, pluie: false, prudente: true, sorte: [Sable], etapes: [
+    Evenement([
+      (si: Pluie, sorte: Envole, fait: [Marcher(Milieu), Regarder(Gauche), Montrer(Linge, 222, 204), Pose(Etend, 3.4), Pose(Trempe, 1.2), Effet(Gag(Brise), 2.4), Pose(Doute, 1.4), Effet(Gag(Brise), 2.4), Cacher(Linge), Montrer(Truc(CordeLinge), 222, 204), Aller(Truc(CordeLinge), 206, 150, 60), Pose(Surprise, 0.7), Rejoindre(Truc(CordeLinge)), Aller(Truc(CordeLinge), -60, 50, 130), Pose(TeteEnLair, 1.6), Parler(Goeland, Points, 1.2), Pose(Trempe, 2), Rejoindre(Truc(CordeLinge)), Pose(Blase, 1.2)]),
+    ], [
     Marcher(Milieu), Regarder(Gauche), Montrer(Linge, 222, 204), Pose(Etend, 3.4), Pose(Surprise, 0.5), Pose(Drapeau, 3.4), Parler(Goeland, Note, 1.6), Pose(Drapeau, 1.6), Placer(230, 204, Plante), Aller(Linge, -80, 90, 190), Pose(Plante, 1.8), Rejoindre(Linge), Cacher(Linge), Pose(Poing, 1.2), Parler(Goeland, Points, 1.2), Pose(Soupire, 1.4),
+    ]),
   ]),
   // Il y avait bien un trésor.
-  (nom: "l_arc_en_ciel", titre: "Le trésor de l'arc-en-ciel", role: Vie, poids: 4, seulement: Eclaircie, pluie: false, moments: [Jour, Matin, Soir], etapes: [
+  (nom: "l_arc_en_ciel", titre: "Le trésor de l'arc-en-ciel", role: Vie, poids: 4, seulement: Eclaircie, pluie: false, moments: [Jour, Matin, Soir], sorte: [Vol], etapes: [
+    Evenement([
+      (fait: [Marcher(Quai), Regarder(Droite), Effet(ArcEnCiel, 60), Pose(TeteEnLair, 2.6), Penser(Etoile, 1.4), Regarder(Gauche), Pose(Doute, 0.8), Regarder(Droite), Trotter(Milieu), Habiller(SeptCouleurs), Pose(Doute, 1), Regarder(Gauche), Pose(Creuse, 3), Pose(Soupire, 1), Regarder(Droite), Parler(Goeland, Exclamation, 1.2), Pose(Doute, 1.2), Parler(Goeland, Note, 1.6), Pose(Blase, 1.4), Pose(Croise, 1.6), Pose(Peigne, 1.6), Pose(Mouais, 1.2)]),
+    ], [
     Marcher(Quai), Regarder(Droite), Effet(ArcEnCiel, 60), Pose(TeteEnLair, 2.6), Penser(Etoile, 1.4), Regarder(Gauche), Pose(Doute, 0.8), Regarder(Droite), Trotter(Milieu), Regarder(Gauche), Pose(Creuse, 3), Montrer(Tas, 240, 204), Pose(Creuse, 2.6), Montrer(Botte, 229, 200), Aller(Botte, 229, 184, 40), Pose(Surprise, 0.6), Rejoindre(Botte), Pose(Doute, 1.5), Pose(Facepalm, 1.4), Aller(Botte, 60, 236, 210), Pose(Lance, 0.3), Rejoindre(Botte), Cacher(Botte), Regarder(Droite), Pose(Croise, 1.4),
     Aller(Goeland, 229, 198, 60), Rejoindre(Goeland), Attendre(0.7), Montrer(Piece, 229, 210), Accrocher(Piece, Goeland), Aller(Goeland, 271, 150, 60), Rejoindre(Goeland), Parler(Goeland, Etoile, 1.6), Pose(Surprise, 0.6), Aller(Goeland, -40, 60, 150), Regarder(Gauche), Pose(JetteCap, 2), Rejoindre(Goeland), Cacher(Piece), Pose(Soupire, 1.2),
+    ]),
   ]),
   // Il ne sait pas s'arrêter, mais il a du style.
-  (nom: "le_patinage", titre: "Patiner sur l'île gelée", role: Vie, poids: 4, seulement: Gel, pluie: false, prudente: true, etapes: [
+  (nom: "le_patinage", titre: "Patiner sur l'île gelée", role: Vie, poids: 4, seulement: Gel, pluie: false, prudente: true, sorte: [Eau], etapes: [
+    Evenement([
+      (sorte: Note, fait: [Marcher(Feu), Effet(Verglas, 60), Regarder(Droite), Aller(Goeland, 330, 204, 80), Montrer(Crabe, 372, 212), Aller(Crabe, 350, 206, 60), Pose(Mouais, 0.8), Glisser(262, 204, 62, Patine), Pose(Toupie, 1.4), Regarder(Gauche), Glisser(190, 204, 70, Patine), Pose(Toupie, 1.2), Regarder(Droite), Glisser(256, 204, 74, Patine), Pose(Toupie, 3), Pose(Salue, 1.4), Attendre(0.4), Montrer(Truc(Pancarte(2)), 336, 190), Attendre(0.5), Montrer(Truc(Pancarte(3)), 352, 192), Pose(Surprise, 0.8), Pose(Doute, 1.4), Pose(JetteCap, 1.8), Parler(Goeland, Note, 1.2), Cacher(Truc(Pancarte(2))), Aller(Goeland, 271, 167, 80), Pose(Croise, 1.2)]),
+    ], [
     Marcher(Feu), Effet(Verglas, 60), Regarder(Droite), Pose(Mouais, 0.8), Glisser(262, 204, 62, Derape), Pose(Derape, 0.7), Glisser(150, 205, 74, Derape), Placer(160, 204, Plante), Pose(Plante, 1.5), Parler(Goeland, Note, 1.4), Pose(Croise, 1.2),
     Regarder(Droite), Glisser(280, 204, 62, Patine), Pose(Toupie, 1.7), Parler(Goeland, Coeur, 1.2), Regarder(Gauche), Glisser(170, 204, 70, Patine), Pose(Toupie, 1.3), Parler(Goeland, Etoile, 1.2), Pose(Mouais, 1.1), Regarder(Gauche), Glisser(130, 206, 66, Patine), Glisser(102, 224, 80, Derape), Plouf(100, 226), Pose(Cache, 1.2), Placer(130, 205, Gele), Pose(Gele, 2.6), Parler(Goeland, Points, 1.5), Pose(Gele, 0.8), Pose(Eternue, 1.2), Pose(Soupire, 1),
+    ]),
   ]),
   // Chaque bâton vaut trois cents mètres. Il ne reste qu'un bâton.
-  (nom: "compter_l_orage", titre: "Compter entre l'éclair et le tonnerre", role: Travail, poids: 3, seulement: Orage, prudente: true, etapes: [
-    Marcher(Milieu), Regarder(Gauche), Effet(Tonnerre, 0.5), Pose(Compte, 3.9), Effet(Secousse, 0.7), Pose(Mouais, 1.4), Effet(Tonnerre, 0.5), Pose(Compte, 1.5), Effet(Secousse, 1), Pose(Surprise, 0.6), Trotter(Cable), Regarder(Droite), Pose(Tire, 1.4), Eteindre, Pose(Mouais, 1), Marcher(Milieu), Regarder(Gauche), Pose(Croise, 1.6),
-    Parler(Goeland, Phare, 1.7), Pose(Doute, 1), Regarder(Droite), Pose(Facepalm, 1.6), Trotter(Cable), Regarder(Droite), Pose(Bricole, 1.4), Allumer, Effet(Tonnerre, 0.5), Effet(Secousse, 1), Pose(Surprise, 0.6), Trotter(Maison), Pose(Interrupteur, 0.3), Pose(Cache, 2.4), Pose(Debout, 0.4),
+  (nom: "compter_l_orage", titre: "Compter entre l'éclair et le tonnerre", role: Travail, poids: 3, seulement: Orage, prudente: true, sorte: [Decharge], etapes: [
+    Evenement([(fait: [Marcher(Milieu), Regarder(Droite), Aller(Goeland, 258, 200, 60), Pose(Compte, 1), Rejoindre(Goeland), Habiller(Chapeau(Parapluie)), Attendre(0.4), Effet(Tonnerre, 0.5), Pose(Compte, 2), Effet(Secousse, 0.7), Oter(Chapeau(Parapluie)), Pose(Doute, 1), Pose(Compte, 1.8), Habiller(Chapeau(Parapluie)), Attendre(0.4), Effet(Tonnerre, 0.5), Pose(Surprise, 0.7), Effet(Secousse, 0.8), Oter(Chapeau(Parapluie)), Pose(Louche, 0.8), Pose(Compte, 1.8), Habiller(Chapeau(Parapluie)), Pose(Surprise, 0.3), Effet(Tonnerre, 0.5), Pose(Cache, 1.4), Effet(Secousse, 1), Oter(Chapeau(Parapluie)), Pose(Debout, 0.4), Parler(Goeland, Etoile, 1.4), Aller(Goeland, 271, 167, 60), Pose(Croise, 1.2)])], [Marcher(Milieu), Regarder(Gauche), Effet(Tonnerre, 0.5), Pose(Compte, 2.4), Effet(Secousse, 0.8), Pose(Surprise, 0.6), Trotter(Cable), Regarder(Droite), Pose(Tire, 1.2), Eteindre, Pose(Mouais, 1), Regarder(Gauche), Parler(Goeland, Phare, 1.7), Pose(Facepalm, 1.4), Regarder(Droite), Pose(Bricole, 1.2), Allumer, Effet(Tonnerre, 0.5), Effet(Secousse, 1), Habiller(Herissee), Pose(Surprise, 1.2), Pose(Louche, 1), Pose(Tire, 0.9), Eteindre, Pose(Croise, 1.8), Parler(Goeland, Phare, 1.2), Pose(Soupire, 1), Pose(Bricole, 0.8), Allumer, Pose(Blase, 0.8)]),
   ]),
   // Il n'avait demandé qu'une chose.
   (nom: "l_etoile_filante", titre: "Faire un vœu", role: Vie, poids: 3, seulement: Beau, pluie: false, moments: [Nuit], etapes: [
+    Evenement([
+      (fait: [Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1.6), Effet(Etoiles, 6), Pose(TeteEnLair, 2.8), Effet(Gag(EtoileRit), 6.8), Pose(TeteEnLair, 1), Penser(Phare, 2), Pose(Surprise, 0.6), Pose(TeteEnLair, 2.6), Pose(Doute, 1), Pose(Poing, 1.4), Parler(Goeland, Note, 1.2), Pose(Croise, 1.6)]),
+    ], [
     Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1.6), Effet(Etoiles, 15), Pose(TeteEnLair, 2.8), Regarder(Droite), Pose(Debout, 0.5), Regarder(Gauche), Pose(Mouais, 1.6), Penser(Phare, 2), Pose(Mouais, 0.8), Effet(PhareClignote, 1), Regarder(Droite), Attendre(1), Eteindre, Pose(Surprise, 0.9), Parler(Goeland, Note, 1.3), Regarder(Gauche), Pose(Poing, 1.6), Penser(Juron, 1),
     Marcher(Pied), Regarder(Droite), Pose(Doute, 0.9), Pose(CoupDePied, 0.4), Allumer, Pose(Mouais, 1.1), Regarder(Gauche), Pose(Croise, 2),
+    ]),
   ]),
   // Celui-là avait un petit goût de phare.
   (nom: "la_langue", titre: "Goûter la neige", role: Vie, poids: 3, seulement: Neige, pluie: false, prudente: true, etapes: [
+    Evenement([
+      (fait: [Marcher(Milieu), Regarder(Gauche), Pose(Debout, 0.6), Regarder(Droite), Pose(Doute, 0.8), Regarder(Gauche), Pose(Langue, 4.2), Pose(Mouais, 1.4), Pose(Langue, 2.6), Pose(Mouais, 1), Marcher(Pied), Regarder(Droite), Pose(Doute, 1.4), Pose(Langue, 0.6), Pose(Colle, 3.4), Montrer(Truc(Chaise), 270, 178), Accrocher(Truc(Chaise), Goeland), Aller(Goeland, 262, 191, 40), Parler(Goeland, Question, 1.1), Rejoindre(Goeland), Decrocher(Truc(Chaise)), Cacher(Truc(Chaise)), Montrer(Truc(Chaise), 258, 204), Aller(Goeland, 258, 196, 40), Habiller(Posee), Pose(Colle, 2), Parler(Goeland, Note, 1.4), Pose(Colle, 1.4), Parler(Goeland, Etoile, 1.2), Pose(Colle, 0.8), Placer(240, 204, Plante), Effet(Secousse, 0.3), Pose(Plante, 1.4), Oter(Posee), Aller(Goeland, 271, 167, 80), Regarder(Droite), Pose(Poing, 1.2), Pose(Croise, 1.2)]),
+    ], [
     Marcher(Milieu), Regarder(Gauche), Pose(Debout, 0.6), Regarder(Droite), Pose(Doute, 0.8), Regarder(Gauche), Pose(Langue, 4.2), Pose(Mouais, 1.4), Pose(Langue, 2.6), Pose(Mouais, 1), Marcher(Pied), Regarder(Droite), Pose(Doute, 1.4), Pose(Langue, 0.6), Pose(Colle, 3.4), Parler(Goeland, Note, 1.8), Aller(Goeland, 304, 52, 80), Pose(Colle, 1.8), Rejoindre(Goeland), Parler(Goeland, Question, 1.2), Pose(Colle, 1.2), Placer(262, 204, Plante), Pose(Plante, 1.5), Aller(Goeland, 271, 167, 80), Pose(Facepalm, 1.4), Pose(Croise, 1.4),
+    ]),
   ]),
   // L'eau courante, enfin. Elle ne court pas longtemps.
   (nom: "la_douche", titre: "La douche", role: Vie, poids: 3, seulement: Pluie, pluie: true, prudente: true, etapes: [
+    Evenement([
+      (fait: [Marcher(Maison), Regarder(Droite), Pose(Interrupteur, 0.5), Pose(Cache, 1.8), Effet(Mousse, 22), Pose(Debout, 0.3), Marcher(Milieu), Regarder(Gauche), Pose(Savonne, 2), Aller(Goeland, 262, 200, 60), Habiller(Chapeau(Serviette)), Rejoindre(Goeland), Habiller(Bec(Chrono)), Pose(Savonne, 3), Parler(Goeland, Points, 1.4), Pose(Savonne, 1.4), Regarder(Droite), Pose(Surprise, 0.7), Parler(Goeland, Colere, 1.2), Pose(Doute, 0.8), Regarder(Gauche), Pose(Savonne, 2.4), Parler(Goeland, Juron, 1.2), Regarder(Droite), Pose(Soupire, 1), Marcher(Feu), Regarder(Droite), Aller(Goeland, 244, 200, 60), Oter(Bec(Chrono)), Rejoindre(Goeland), Parler(Goeland, Note, 1.6), Pose(Trempe, 1.6)]),
+    ], [
     Marcher(Maison), Regarder(Droite), Pose(Interrupteur, 0.5), Pose(Cache, 1.8), Effet(Mousse, 22), Pose(Debout, 0.3), Marcher(Milieu), Regarder(Gauche), Pose(Savonne, 4.6), Effet(Eclaircie, 9), Pose(Savonne, 1.4), Pose(TeteEnLair, 1.6), Pose(Poing, 1.3), Parler(Goeland, Note, 1.2), Trotter(Maison), Regarder(Droite), Pose(Interrupteur, 0.4), Pose(Cache, 2.6), Pose(Debout, 0.4), Marcher(Milieu), Regarder(Gauche), Pose(Trempe, 2), Pose(Soupire, 1.2),
+    ]),
   ]),
   // Même moustache, même caractère.
   (nom: "le_nuage_a_moustache", titre: "Un nuage qui lui ressemble", role: Vie, poids: 3, seulement: Couvert, pluie: false, moments: [Jour, Matin, Soir], etapes: [
+    Evenement([
+      (sorte: Copie, fait: [Montrer(NuageLui, -60, 84), Aller(NuageLui, 238, 112, 34), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1.4), Pose(TeteEnLair, 2.4), Rejoindre(NuageLui), Penser(Question, 1.4), Pose(Coucou, 1.8), Parler(NuageLui, Points, 1.5), Pose(Croise, 1.4), Effet(Gag(NuageMouette), 16), Pose(TeteEnLair, 3.6), Parler(NuageLui, Colere, 1.4), Regarder(Droite), Parler(Goeland, Coeur, 1.4), Pose(Doute, 1), Regarder(Gauche), Pose(TeteEnLair, 1.6), Pose(Sourit, 1.2), Aller(NuageLui, 560, 80, 60), Pose(Salue, 1.6), Regarder(Droite), Pose(Coucou, 1.4), Rejoindre(NuageLui), Cacher(NuageLui), Pose(Soupire, 1)]),
+    ], [
     Montrer(NuageLui, -60, 84), Aller(NuageLui, 238, 112, 34), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1.4), Pose(TeteEnLair, 2.4), Rejoindre(NuageLui), Penser(Question, 1.4), Pose(Coucou, 1.8), Parler(NuageLui, Points, 1.5), Pose(Croise, 1.4), Parler(NuageLui, Juron, 1.3), Pose(Poing, 1), Effet(Averse, 5.5), Pose(Surprise, 0.6), Pose(Trempe, 3), Parler(Goeland, Note, 1.4), Aller(NuageLui, 540, 80, 60), Pose(Blase, 1.4), Regarder(Droite), Pose(Coucou, 1.4), Rejoindre(NuageLui), Cacher(NuageLui), Pose(Soupire, 1.2),
+    ]),
   ]),
   // Entre crustacés, on se comprend.
-  (nom: "le_coup_de_soleil", titre: "Le coup de soleil", role: Vie, poids: 3, seulement: Beau, pluie: false, moments: [Jour], etapes: [
+  (nom: "le_coup_de_soleil", titre: "Le coup de soleil", role: Vie, poids: 3, seulement: Beau, pluie: false, moments: [Jour], sorte: [Eau], etapes: [
+    Evenement([
+      (fait: [Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.9), Placer(236, 204, Bronze), Pose(Bronze, 1), Aller(Goeland, 234, 194, 60), Rejoindre(Goeland), Habiller(Posee), Parler(Goeland, Zzz, 1.4), Effet(CoupDeSoleil, 60), Penser(Zzz, 3), Pose(Bronze, 3), Parler(Goeland, Zzz, 1.4), Pose(Bronze, 1.4), Oter(Posee), Aller(Goeland, 271, 167, 60), Rejoindre(Goeland), Placer(236, 204, Debout), Habiller(Silhouette), Pose(Debout, 0.6), Plan(246, 180, 2), Pose(Louche, 1.8), Pose(Surprise, 0.7), Parler(Goeland, Note, 1.6), Pose(Doute, 1), Pose(Facepalm, 1.4), Plan(240, 135, 1), Pose(Croise, 1.2)]),
+    ], [
     Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.9), Placer(236, 204, Bronze), Pose(Bronze, 1), Effet(CoupDeSoleil, 60), Montrer(Crabe, 116, 212), Aller(Crabe, 206, 204, 20), Penser(Zzz, 4), Pose(Bronze, 0.4), Rejoindre(Crabe), Parler(Crabe, Coeur, 1.8), Pose(Bronze, 0.5), Regarder(Gauche), Pose(Surprise, 0.8), Penser(Question, 1.2), Parler(Crabe, Coeur, 1.5), Pose(Croise, 1), Parler(Goeland, Note, 1.4),
     Pose(Poing, 0.9), Aller(Crabe, 150, 205, 40), Trotter(Quai), Glisser(100, 224, 90, Surprise), Plouf(98, 226), Placer(84, 228, Nage), Aller(Crabe, 118, 212, 40), Pose(Nage, 2.6), Rejoindre(Crabe), Parler(Crabe, Larme, 1.6), Pose(Nage, 0.5), Placer(124, 208, Trempe), Pose(Trempe, 1.6), Pose(Soupire, 1.2),
+    ]),
   ]),
 
   // ---------------------------------------------------------------- Les jours de fête.
@@ -390,13 +445,18 @@
     Placer(211, 204, Debout), Aller(Fantome, 236, 186, 400), Rejoindre(Fantome), Parler(Fantome, Exclamation, 0.8), Regarder(Droite), Pose(Surprise, 0.5), Parler(Goeland, Note, 0.9), Trotter(Maison), Pose(Interrupteur, 0.2), Pose(Cache, 1.2), Parler(Fantome, Coeur, 1.4), Pose(Cache, 0.8), Pose(Debout, 0.3),
   ]),
   // Une fusée, ça se tient par l'autre bout.
-  (nom: "le_quatorze_juillet", titre: "14 juillet : il tire le feu d'artifice", role: Vie, poids: 6, fete: Some(QuatorzeJuillet), moments: [Nuit], etapes: [
+  (nom: "le_quatorze_juillet", titre: "14 juillet : il tire le feu d'artifice", role: Vie, poids: 6, fete: Some(QuatorzeJuillet), moments: [Nuit], sorte: [Noir], etapes: [
     Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 1), Effet(FeuArtifice, 16), Pose(TeteEnLair, 2.6), Parler(Goeland, Etoile, 1.4), Pose(Mouais, 1.6), Pose(Accroupi, 0.9), Pose(TeteEnLair, 2.2), Montrer(Crabes, 244, 204), Pose(Croise, 1.8), Pose(Accroupi, 1.1), Pose(Doute, 1.2), Pose(Accroupi, 0.5), Effet(Bouquet, 3), Effet(Secousse, 0.8), Pose(Carbonise, 2.6), Parler(Goeland, Coeur, 1.6), Pose(Carbonise, 0.8), Pose(Soupire, 1.2),
   ]),
   // Le GPS disait « tout droit ».
-  (nom: "le_traineau", titre: "Noël : le traîneau", role: Vie, poids: 5, fete: Some(Noel), moments: [Nuit, Soir], etapes: [
-    Marcher(Feu), Regarder(Droite), Pose(Mouais, 1), Montrer(Traineau, -70, 20), Regarder(Gauche), Aller(Traineau, 284, 66, 190), Pose(TeteEnLair, 0.6), Rejoindre(Traineau), Effet(Secousse, 0.9), Effet(PhareClignote, 1.4), Regarder(Droite), Pose(Surprise, 0.9), Montrer(Caisse, 290, 74), Aller(Caisse, 240, 198, 170), Rejoindre(Caisse), Montrer(Renne, 318, 80), Aller(Renne, 262, 204, 120), Parler(Traineau, Points, 1.2), Rejoindre(Renne), Parler(Renne, Zzz, 1.4), Pose(Facepalm, 1.2),
-    Aller(Traineau, 560, -30, 170), Pose(Coucou, 1.6), Pose(Doute, 1), Parler(Renne, Zzz, 1.6), Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 0.7), Cacher(Caisse), Echarpe, Parler(Goeland, Coeur, 1.6), Pose(Mouais, 1.4),
+  (nom: "le_traineau", titre: "Noël : le traîneau", role: Vie, poids: 5, fete: Some(Noel), moments: [Nuit, Soir], sorte: [Chute], etapes: [
+    Evenement([(sorte: Envole, fait: [Marcher(Feu), Regarder(Droite), Pose(Mouais, 1), Montrer(Traineau, -70, 20), Regarder(Gauche), Aller(Traineau, 284, 66, 190), Pose(TeteEnLair, 0.6), Rejoindre(Traineau), Effet(Secousse, 0.9), Effet(PhareClignote, 1.4), Regarder(Droite), Pose(Surprise, 0.9), Montrer(Caisse, 290, 74), Aller(Caisse, 241, 198, 170), Rejoindre(Caisse), Montrer(Renne, 318, 80), Aller(Renne, 262, 204, 120), Parler(Traineau, Points, 1.2), Rejoindre(Renne), Parler(Renne, Zzz, 1.4), Pose(Facepalm, 1.2),
+    Aller(Traineau, 560, -30, 170), Pose(Coucou, 1.6), Pose(Doute, 1), Parler(Renne, Zzz, 1.6), Laisser(Cadeau), Cacher(Caisse), Marcher(Tente), Regarder(Droite), Pose(Dort, 1.6), Effet(Gag(Attelage), 9), Parler(Renne, Exclamation, 1), Enlever(Tente), Montrer(Truc(TenteVole), 164, 205), Suivre(Truc(TenteVole), 0, -1), Aller(Renne, 330, 204, 62), Aller(Truc(TenteVole), 296, 205, 62), Pose(Surprise, 1.6), Parler(Goeland, Exclamation, 1), Rejoindre(Truc(TenteVole)), Rejoindre(Renne), Lacher, Placer(296, 204, Assis), Pose(Assis, 0.6), Parler(Renne, Question, 1.1), Regarder(Droite), Parler(Renne, Aie, 0.8), Aller(Renne, 540, -30, 190), Pose(Surprise, 0.9), Rejoindre(Renne), Cacher(Renne), Placer(296, 204, Debout), Pose(Coucou, 1.2), Pose(Facepalm, 1.4)])], [Marcher(Feu), Regarder(Droite), Pose(Mouais, 1), Montrer(Traineau, -70, 20), Regarder(Gauche), Aller(Traineau, 284, 66, 190), Pose(TeteEnLair, 0.6), Rejoindre(Traineau), Effet(Secousse, 0.9), Effet(PhareClignote, 1.4), Regarder(Droite), Pose(Surprise, 0.9), Montrer(Caisse, 290, 74), Aller(Caisse, 241, 198, 170), Rejoindre(Caisse), Montrer(Renne, 318, 80), Aller(Renne, 262, 204, 120), Parler(Traineau, Points, 1.2), Rejoindre(Renne), Parler(Renne, Zzz, 1.4), Pose(Facepalm, 1.2),
+    Aller(Traineau, 560, -30, 170), Pose(Coucou, 1.6), Pose(Doute, 1), Parler(Renne, Zzz, 1.6), Laisser(Cadeau), Cacher(Caisse), Marcher(Feu), Regarder(Droite), Pose(Doute, 1), Glisser(236, 204, 20, Marche), Pose(Tend, 1), Parler(Renne, Exclamation, 0.8), Pose(Surprise, 0.5), Effet(Gag(Attelage), 0.8), Aller(Renne, 300, 196, 160), Rejoindre(Renne), Parler(Renne, Aie, 0.8), Aller(Renne, 540, -30, 190), Pose(TeteEnLair, 1.6), Rejoindre(Renne), Cacher(Renne), Pose(Coucou, 1.2), Parler(Goeland, Coeur, 1.2), Pose(Louche, 1.2), Penser(Question, 1.2), Pose(Mouais, 1.4)]),
+  ]),
+  // 180. Le cadeau du traîneau, ouvert le bon jour.
+  (nom: "le_cadeau_de_noel", titre: "Noël : le cadeau", role: Vie, poids: 9, fete: Some(Noel), jour: Some((12, 25)), etapes: [
+    Evenement([(fait: [Oublier(Cadeau), Montrer(Caisse, 241, 198), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1), Pose(Surprise, 0.6), Plan(246, 184, 1.8), Pose(Accroupi, 1.2), Pose(Doute, 1), Regarder(Droite), Parler(Goeland, Note, 1.4), Pose(Doute, 0.8), Regarder(Gauche), Pose(Accroupi, 1.6), Cacher(Caisse), Effet(Secousse, 0.1), Habiller(Pull), Pose(Debout, 0.8), Pose(Louche, 1.4), Penser(Question, 1.2), Pose(Sourit, 1.4), Aller(Goeland, 244, 188, 60), Rejoindre(Goeland), Habiller(Posee), Parler(Goeland, Coeur, 1.4), Pose(Doute, 0.9), Parler(Goeland, Zzz, 1.6), Pose(Sourit, 2.4), Pose(Debout, 1.4), Parler(Goeland, Zzz, 1.4), Pose(Mouais, 1.2), Oter(Posee), Aller(Goeland, 271, 167, 60), Pose(Croise, 0.8)])], [Oublier(Cadeau), Montrer(Caisse, 241, 198), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1), Pose(Surprise, 0.6), Plan(246, 184, 1.8), Pose(Accroupi, 1.2), Pose(Doute, 1), Regarder(Droite), Parler(Goeland, Note, 1.4), Pose(Doute, 0.8), Regarder(Gauche), Pose(Accroupi, 1.6), Cacher(Caisse), Effet(Secousse, 0.1), Habiller(Pull), Pose(Debout, 0.8), Pose(Louche, 1.4), Penser(Question, 1.2), Pose(Sourit, 1.6), Parler(Goeland, Coeur, 1.4), Pose(Louche, 1), Penser(Larme, 1.4), Pose(Salue, 1.4), Parler(Goeland, Note, 1.2), Pose(Croise, 1.8)]),
   ]),
   // Il paraît qu'il faut tenir une pièce dans l'autre main.
   (nom: "la_chandeleur", titre: "Chandeleur : la crêpe", role: Vie, poids: 6, fete: Some(Chandeleur), etapes: [
@@ -412,7 +472,7 @@
     Parler(Goeland, Poisson, 1.5), Regarder(Droite), Pose(Doute, 1.2), Pose(Toupie, 2), Pose(Sonne, 1), Pose(JetteCap, 2),
   ]),
   // Personne ne les trouvera. Il avait raison.
-  (nom: "les_oeufs_de_paques", titre: "Pâques : les œufs", role: Vie, poids: 6, fete: Some(Paques), moments: [Jour, Matin, Soir], etapes: [
+  (nom: "les_oeufs_de_paques", titre: "Pâques : les œufs", role: Vie, poids: 6, fete: Some(Paques), moments: [Jour, Matin, Soir], sorte: [Vol, Dos], etapes: [
     Marcher(Quai), Pose(Accroupi, 0.8), Montrer(OeufPaques(0), 132, 206), Regarder(Droite), Pose(Mouais, 0.6), Montrer(Crabe, 104, 220), Montrer(Seau, 104, 220), Accrocher(Seau, Crabe), Aller(Crabe, 122, 208, 14), Marcher(Feu), Pose(Accroupi, 0.8), Montrer(OeufPaques(1), 218, 204), Aller(Crabe, 134, 206, 26), Rejoindre(Crabe), Cacher(OeufPaques(0)), Aller(Crabe, 200, 204, 40), Marcher(Milieu), Regarder(Droite), Pose(Accroupi, 0.8), Montrer(OeufPaques(2), 257, 204), Pose(Croise, 1.2), Rejoindre(Crabe), Aller(Crabe, 218, 204, 40), Rejoindre(Crabe), Cacher(OeufPaques(1)), Pose(Mouais, 0.8), Aller(Crabe, 258, 204, 46), Rejoindre(Crabe), Cacher(OeufPaques(2)), Pose(Doute, 1), Parler(Crabe, Coeur, 1.2), Pose(Surprise, 0.5), Aller(Crabe, 372, 226, 80), Pose(Poing, 1.2), Parler(Goeland, Note, 1.2), Pose(JetteCap, 1.6),
   ]),
   // Le plus beau concert de sa vie. Le courant n'a pas tenu.
@@ -426,16 +486,16 @@
 
   // ---------------------------------------------------------------- Une saison à la fois.
   // Il aime le printemps. Le printemps ne l'aime pas.
-  (nom: "le_rhume_des_foins", titre: "Printemps : le rhume des foins", role: Vie, poids: 4, saison: Some(Printemps), pluie: false, moments: [Jour, Matin, Soir], etapes: [
+  (nom: "le_rhume_des_foins", titre: "Printemps : le rhume des foins", role: Vie, poids: 4, saison: Some(Printemps), pluie: false, moments: [Jour, Matin, Soir], sorte: [Sable], etapes: [
     Marcher(Milieu), Regarder(Gauche), Pose(Mouais, 1), Effet(Papillons, 13), Pose(TeteEnLair, 2.6), Pose(Mouais, 1.4), Regarder(Droite), Pose(Eternue, 1.3), Parler(Goeland, Question, 1), Pose(Mouais, 0.8), Pose(Eternue, 1.4), Pose(Doute, 0.7), Pose(Eternue, 0.64), Effet(Petales, 9), Effet(Secousse, 0.6), Glisser(219, 204, 150, Plante), Pose(Plante, 1.8), Parler(Goeland, Points, 1.3), Pose(Assis, 1.6), Pose(Soupire, 1.4),
   ]),
   // Trois boules, c'était trop demander. Une aussi.
-  (nom: "la_glace", titre: "Été : la glace", role: Vie, poids: 4, saison: Some(Ete), pluie: false, moments: [Jour, Soir], etapes: [
+  (nom: "la_glace", titre: "Été : la glace", role: Vie, poids: 4, saison: Some(Ete), pluie: false, moments: [Jour, Soir], sorte: [Vol], etapes: [
     Marcher(Milieu), Regarder(Gauche), Pose(Accroupi, 0.7), Montrer(Chaise, 236, 204), Regarder(Droite), Effet(Lunettes, 26), Placer(236, 204, Transat), Pose(Transat, 4), Montrer(Boule, 242, 188), Aller(Boule, 246, 205, 60), Rejoindre(Boule), Pose(Transat, 1.6), Penser(Points, 1.3), Aller(Goeland, 258, 198, 70), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.4), Cacher(Boule), Aller(Goeland, 271, 167, 70), Penser(Juron, 1.4), Pose(Transat, 2.2), Penser(Soleil, 1.4), Pose(Transat, 2),
   ]),
   // Un si beau tas.
   // Elle ne glisse pas. Puis elle glisse beaucoup trop.
-  (nom: "la_luge", titre: "Hiver : la luge", role: Vie, poids: 4, saison: Some(Hiver), moments: [Jour, Matin, Soir], etapes: [
+  (nom: "la_luge", titre: "Hiver : la luge", role: Vie, poids: 4, saison: Some(Hiver), moments: [Jour, Matin, Soir], sorte: [Eau], etapes: [
     Marcher(Milieu), Montrer(Luge, 240, 204), Regarder(Gauche), Pose(Mouais, 1.2), Placer(240, 201, Assis), Pose(Assis, 1.6), Penser(Points, 1.4), Placer(258, 204, Pousse), Regarder(Gauche), Pose(Pousse, 1.8), Pose(Soupire, 1), Placer(240, 201, Assis), Regarder(Gauche), Pose(Assis, 0.9), Pose(Croise, 1), Placer(240, 201, Assis),
     Aller(Goeland, 254, 196, 60), Rejoindre(Goeland), Attendre(0.6), Parler(Goeland, Idee, 1), Aller(Goeland, 249, 196, 90), Suivre(Luge, 0, -3), Aller(Luge, 228, 204, 60), Rejoindre(Luge), Pose(Surprise, 0.1), Aller(Luge, 128, 204, 170), Aller(Goeland, 271, 167, 60), Rejoindre(Luge), Aller(Luge, 92, 176, 170), Rejoindre(Luge), Aller(Luge, 58, 228, 190), Rejoindre(Luge), Plouf(58, 228),
     Lacher, Placer(66, 230, Nage), Pose(Nage, 0.6), Glisser(110, 228, 40, Nage), Placer(126, 206, Trempe), Regarder(Droite), Pose(Trempe, 1), Placer(126, 206, Gele), Pose(Gele, 2.2), Parler(Goeland, Etoile, 1.4), Pose(Gele, 0.6), Pose(Eternue, 1.2), Pose(Soupire, 1),
@@ -446,13 +506,17 @@
     Parler(Goeland, Colere, 1.4), Aller(Goeland, 246, 130, 50), Rejoindre(Goeland), Pose(TeteEnLair, 1), Pose(Surprise, 0.2), Aller(RougeGorge, 327, 181, 110), Percher, Pose(Sonne, 1.6), Parler(Goeland, Coeur, 1.6), Pose(Blase, 1.8), Envoler, Parler(RougeGorge, Note, 1.2), Pose(Soupire, 1),
   ]),
   // Dos au feu, c'est mieux. Un peu plus près, c'est encore mieux.
-  (nom: "trop_pres_du_feu", titre: "Hiver : trop près du feu", role: Vie, poids: 4, saison: Some(Hiver), pluie: false, etapes: [
+  (nom: "trop_pres_du_feu", titre: "Hiver : trop près du feu", role: Vie, poids: 4, saison: Some(Hiver), pluie: false, sorte: [Eau], etapes: [
     Marcher(Feu), Regarder(Droite), Pose(Soupire, 1.2), Glisser(207, 204, 8, Debout), Regarder(Droite), Pose(Mouais, 1.6), Glisser(203, 204, 8, Debout), Regarder(Droite), Effet(Roussi, 12), Pose(Sourit, 1.6), Parler(Goeland, Question, 1), Pose(Mouais, 0.6), Parler(Goeland, Exclamation, 0.8), Pose(Doute, 1), Pose(Surprise, 0.7),
     Trotter(Quai), Glisser(104, 222, 110, Trot), Plouf(100, 228), Pose(Cache, 1.3), Placer(128, 205, Gele), Regarder(Droite), Pose(Gele, 2.4), Parler(Goeland, Points, 1.4), Pose(Gele, 0.6), Pose(Eternue, 1.2), Marcher(Feu), Regarder(Droite), Pose(Soupire, 0.8), Glisser(207, 204, 8, Debout), Regarder(Droite), Pose(Mouais, 1.4),
   ]),
   // Il éteint le phare pour mieux voir. C'est le seul moment où il a le droit.
-  (nom: "l_aurore", titre: "Hiver : l'aurore", role: Vie, poids: 4, saison: Some(Hiver), pluie: false, moments: [Nuit], etapes: [
+  (nom: "l_aurore", titre: "Hiver : l'aurore", role: Vie, poids: 4, saison: Some(Hiver), pluie: false, moments: [Nuit], sorte: [Dos], etapes: [
+    Evenement([
+      (sorte: Dos, fait: [Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1.4), Effet(Aurore, 19), Pose(Morose, 1.6), Pose(TeteEnLair, 2.6), Penser(Phare, 1), Marcher(Pied), Regarder(Droite), Pose(Interrupteur, 0.5), Eteindre, Marcher(Milieu), Regarder(Gauche), Montrer(Navire, 520, 200), Aller(Navire, 392, 204, 26), Pose(TeteEnLair, 2.6), Pose(Sourit, 1.4), Parler(Goeland, Exclamation, 1), Pose(Pointe, 1.2), Rejoindre(Navire), Effet(Gag(Echoue), 60), Effet(Secousse, 0.6), Pose(Surprise, 0.6), Pose(TeteEnLair, 1.4), Parler(Goeland, Points, 1.2), Marcher(Pied), Regarder(Droite), Pose(Interrupteur, 0.5), Allumer, Pose(Surprise, 1), Parler(Navire, Juron, 1.3), Pose(Louche, 1), Regarder(Gauche), Pose(Croise, 1.6), Penser(Note, 1.4)]),
+    ], [
     Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1.4), Effet(Aurore, 19), Pose(Morose, 1.6), Pose(TeteEnLair, 2.6), Penser(Phare, 1), Marcher(Pied), Regarder(Droite), Pose(Interrupteur, 0.5), Eteindre, Marcher(Milieu), Regarder(Gauche), Pose(TeteEnLair, 2.6), Pose(Sourit, 1.4), Parler(Goeland, Coeur, 1.2), Pose(Pointe, 1.4), Pose(TeteEnLair, 1.4), Pose(Doute, 1), Pose(Soupire, 1), Marcher(Pied), Regarder(Droite), Pose(Interrupteur, 0.5), Allumer, Pose(Blase, 0.8),
+    ]),
   ]),
   (nom: "les_feuilles", titre: "Automne : les feuilles", role: Travail, poids: 4, saison: Some(Automne), pluie: false, moments: [Jour, Matin, Soir], etapes: [
     Marcher(Milieu), Regarder(Gauche), Montrer(Feuilles, 226, 204), Pose(Balaye, 5), Pose(Mouais, 1.8), Aller(Goeland, 226, 120, 70), Rejoindre(Goeland), Pose(TeteEnLair, 0.8), Aller(Goeland, 226, 200, 260), Rejoindre(Goeland), Effet(Envol, 2.8), Effet(Secousse, 0.4), Cacher(Feuilles), Pose(Surprise, 1.6), Parler(Goeland, Coeur, 1.5), Pose(Facepalm, 1.6), Aller(Goeland, 271, 167, 80), Pose(Balaye, 2.6), Montrer(Feuilles, 226, 204), Pose(Balaye, 2.4), Pose(Croise, 1.8),
@@ -544,39 +608,63 @@
   // ---------------------------------------------------------------- L'établi : quatre soirées de travail, et une radio.
   // Il en a assez de parler à une mouette.
   (nom: "l_etabli", titre: "L'établi : il commence une radio", role: Vie, poids: 2, radio: Some(0), etapes: [
-    Marcher(Etabli), Regarder(Gauche), Pose(Morose, 1.6), Penser(Radio, 1.8), Pose(Marteau, 3), Pose(Surprise, 0.5), Penser(Juron, 1.2), Piece, Pose(Marteau, 1.8), Pose(Doute, 1.2), Parler(Goeland, Question, 1.2), Pose(Mouais, 1.4), Pose(Marteau, 1.4), Pose(Croise, 1.2),
+    Marcher(Etabli), Regarder(Gauche), Pose(Morose, 1.4), Penser(Radio, 1.8), Pose(Marteau, 2.4), Plan(136, 186, 2.2), Pose(Marteau, 0.9), Habiller(Pouce), Effet(Secousse, 0.3), Pose(Surprise, 0.5), Pose(Louche, 0.1), Pose(Tend, 1.6), Penser(Juron, 1.3), Plan(240, 135, 1), Piece, Pose(Trepigne, 1), Pose(Marteau, 2), Pose(Doute, 1.2), Parler(Goeland, Question, 1.2), Pose(Mouais, 1.4), Pose(Tend, 1.6), Pose(Soupire, 1.2),
   ]),
   // Une seule pièce en trop. Sûrement rien.
   (nom: "la_piece_en_trop", titre: "L'établi : une pièce en trop", role: Vie, poids: 2, radio: Some(1), etapes: [
+    Evenement([
+      (fait: [Marcher(Etabli), Regarder(Gauche), Pose(Soude, 4), Piece, Pose(Mouais, 1), Montrer(Vis, 133, 200), Pose(Accroupi, 1), Pose(Doute, 1.6), Pose(Compte, 1.8), Pose(Blase, 0.8), Pose(Lance, 0.2), Aller(Vis, 60, 160, 260), Rejoindre(Vis), Aller(Vis, 40, 230, 200), Rejoindre(Vis), Plouf(40, 230), Cacher(Vis), Attendre(0.3), Montrer(Truc(PieceRadio), 126, 184), Aller(Truc(PieceRadio), 131, 205, 90), Pose(Mouais, 0.6), Rejoindre(Truc(PieceRadio)), Aller(Truc(PieceRadio), 152, 205, 26), Pose(Morose, 0.9), Regarder(Droite), Pose(Surprise, 0.6), Rejoindre(Truc(PieceRadio)), Pose(Doute, 1), Parler(Goeland, Note, 1.3), Pose(Accroupi, 1), Cacher(Truc(PieceRadio)), Regarder(Gauche), Penser(Points, 1.2), Pose(Soude, 2.2), Pose(Mouais, 1.2)]),
+    ], [
     Marcher(Etabli), Regarder(Gauche), Pose(Soude, 4), Piece, Pose(Mouais, 1), Montrer(Vis, 133, 200), Pose(Accroupi, 1), Pose(Doute, 1.6), Pose(Compte, 1.8), Pose(Blase, 0.8), Pose(Lance, 0.2), Aller(Vis, 60, 160, 260), Rejoindre(Vis), Aller(Vis, 40, 230, 200), Rejoindre(Vis), Plouf(40, 230), Cacher(Vis), Pose(Mouais, 1.2), Pose(Soude, 2), Parler(Goeland, Points, 1.2), Pose(Croise, 1),
+    ]),
   ]),
   // Le cuivre brille. Elle aime ce qui brille.
-  (nom: "le_fil_vole", titre: "L'établi : le fil volé", role: Vie, poids: 2, radio: Some(2), etapes: [
+  (nom: "le_fil_vole", titre: "L'établi : le fil volé", role: Vie, poids: 2, radio: Some(2), sorte: [Vol], etapes: [
     Marcher(Etabli), Regarder(Gauche), Pose(Soude, 3), Aller(Goeland, 124, 180, 90), Rejoindre(Goeland), Montrer(Fil, 124, 190), Accrocher(Fil, Goeland), Aller(Goeland, 236, 150, 100), Pose(Surprise, 0.4), Trotter(Milieu), Pose(Poing, 1.1), Aller(Goeland, 190, 146, 90), Trotter(Feu), Pose(Lance, 0.3), Montrer(Poisson, 212, 170), Aller(Poisson, 190, 146, 120), Rejoindre(Poisson), Cacher(Poisson), Decrocher(Fil), Aller(Fil, 206, 200, 90), Parler(Goeland, Coeur, 1), Rejoindre(Fil), Aller(Goeland, 271, 167, 90), Pose(Accroupi, 0.6), Cacher(Fil), Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.4), Piece, Pose(Mouais, 1.2),
   ]),
   // Elle marche. Il y a mis du sien.
-  (nom: "l_antenne", titre: "L'établi : l'antenne", role: Vie, poids: 2, radio: Some(3), pluie: false, etapes: [
+  (nom: "l_antenne", titre: "L'établi : l'antenne", role: Vie, poids: 2, radio: Some(3), pluie: false, sorte: [Decharge], etapes: [
+    Evenement([
+      (si: Orage, sorte: Decharge, fait: [Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.6), Pose(TeteEnLair, 1.2), Pose(Bricole, 1.6), Piece, Pose(Montre, 0.8), Pose(Interrupteur, 0.5), Montrer(Poste, 124, 190), Parler(Poste, Points, 1), Pose(Doute, 1), Regarder(Droite), Pose(Soupire, 0.8), Effet(Gag(FoudreAntenne), 0.6), Effet(Secousse, 0.6), Effet(Zap, 0.7), Habiller(Allumee), Pose(Electrise, 0.7), Effet(Gag(PleinFeu), 5), Pose(Carbonise, 1.4), Parler(Poste, Note, 1.6), Pose(Louche, 1.6), Parler(Goeland, Exclamation, 1), Parler(Poste, Note, 1.4), Pose(Mouais, 1.6)]),
+      (si: Vent, fait: [Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.2), Pose(TeteEnLair, 1), Pose(Bricole, 1.2), Piece, Montrer(Poste, 124, 190), Pose(Montre, 0.8), Pose(Tend, 0.8), Pose(Surprise, 0.3), Effet(Gag(Girouette), 5.4), Pose(Drapeau, 2.6), Parler(Goeland, Question, 1.4), Pose(Drapeau, 1.45), Placer(176, 205, Plante), Effet(Secousse, 0.3), Pose(Plante, 1.4), Parler(Poste, Note, 1.4), Pose(Sonne, 1.6), Pose(Blase, 1.4)]),
+    ], [
     Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.6), Pose(TeteEnLair, 1.2), Pose(Bricole, 1.6), Piece, Pose(Montre, 0.8), Pose(Interrupteur, 0.5), Montrer(Poste, 124, 190), Parler(Poste, Points, 1), Pose(Doute, 1), Pose(CoupDePied, 0.4), Effet(Zap, 1.1), Pose(Electrise, 1.1), Pose(Carbonise, 1.8), Parler(Poste, Note, 1.6), Parler(Goeland, Exclamation, 1), Pose(Mouais, 1.8),
+    ]),
   ]),
   // Quelqu'un répond ! Quelqu'un de tout près.
   (nom: "la_radio_repond", titre: "La radio : quelqu'un répond", role: Vie, poids: 2, radio: Some(4), etapes: [
-    Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Interrupteur, 0.5), Pose(Appelle, 2.6), Parler(Poste, Points, 1.4), Pose(Appelle, 1.6), Montrer(Talkie, 271, 167), Accrocher(Talkie, Goeland), Parler(Poste, Coeur, 1.4), Pose(Surprise, 0.6), Pose(Appelle, 2), Parler(Goeland, Note, 1.2), Parler(Poste, Note, 1.2), Pose(Doute, 1), Parler(Goeland, Question, 1), Parler(Poste, Question, 1), Regarder(Droite), Pose(Surprise, 0.8), Pose(Facepalm, 1.4), Regarder(Gauche), Pose(CoupDePied, 0.3), Effet(PosteSaute, 2), Effet(Secousse, 0.4), Demonter, Pose(Carbonise, 1.6), Pose(Soupire, 1),
+    Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Interrupteur, 0.5), Pose(Appelle, 2.6), Parler(Poste, Points, 1.4), Pose(Appelle, 1.6), Montrer(Talkie, 271, 167), Accrocher(Talkie, Goeland), Parler(Poste, Coeur, 1.4), Pose(Surprise, 0.6), Pose(Appelle, 2), Parler(Goeland, Note, 1.2), Parler(Poste, Note, 1.2), Pose(Doute, 1), Parler(Goeland, Question, 1), Parler(Poste, Question, 1), Regarder(Droite), Pose(Surprise, 0.8), Pose(Facepalm, 1.4), Regarder(Gauche), Pose(CoupDePied, 0.3), Effet(Secousse, 0.3), Cacher(Poste), Demonter, Montrer(Truc(Pieces), 124, 192), Pose(Surprise, 1), Plan(130, 184, 2.2), Pose(Doute, 1.8), Penser(Points, 1.3), Plan(240, 135, 1), Pose(Soupire, 1.4),
   ]),
   // Il voulait des secours. Il aura des olives.
-  (nom: "la_radio_pizza", titre: "La radio : les secours arrivent", role: Vie, poids: 2, radio: Some(4), pluie: false, etapes: [
+  (nom: "la_radio_pizza", titre: "La radio : les secours arrivent", role: Vie, poids: 2, radio: Some(4), pluie: false, sorte: [Noir], etapes: [
+    Evenement([
+      (si: Pluie, fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Penser(Bateau, 1.4), Parler(Poste, Coeur, 1.3), Pose(Surprise, 0.6), Pose(Peigne, 2.4), Pose(Montre, 1), Montrer(Scooter, -20, 226), Aller(Scooter, 84, 226, 120), Pose(Coucou, 1), Rejoindre(Scooter), Parler(Scooter, Pizza, 1.6), Pose(Doute, 1.2), Pose(Tend, 0.5), Habiller(Main(Soupe)), Pose(Tend, 1.2), Pose(Louche, 1.2), Parler(Scooter, Sous, 1.8), Pose(Surprise, 0.7), Pose(Tend, 1), Parler(Scooter, Sous, 1.4), Pose(Doute, 1.2), Pose(Lance, 0.2), Oter(Main(Soupe)), Montrer(Truc(Soupe), 112, 184), Aller(Truc(Soupe), 84, 196, 110), Rejoindre(Truc(Soupe)), Plouf(84, 214), Cacher(Truc(Soupe)), Parler(Scooter, Juron, 1.2), Aller(Scooter, -40, 226, 160), Pose(Croise, 1.6), Pose(Soupire, 1.2)]),
+      (si: Brume, fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Penser(Bateau, 1.4), Parler(Poste, Coeur, 1.3), Pose(Surprise, 0.6), Pose(Peigne, 2.4), Pose(Montre, 1), Montrer(Scooter, -20, 226), Aller(Scooter, 520, 236, 150), Pose(Coucou, 1.2), Pose(Surprise, 0.6), Regarder(Droite), Rejoindre(Scooter), Aller(Scooter, -30, 240, 170), Trotter(Milieu), Pose(Poing, 1), Rejoindre(Scooter), Regarder(Gauche), Pose(Coucou, 0.8), Montrer(Baleine, 424, 189), Aller(Scooter, 392, 224, 170), Pose(Coucou, 1), Regarder(Droite), Rejoindre(Scooter), Parler(Scooter, Pizza, 1.4), Montrer(Pizza, 396, 210), Aller(Pizza, 408, 190, 60), Pose(Surprise, 0.6), Rejoindre(Pizza), Cacher(Pizza), Parler(Baleine, Coeur, 1.5), Aller(Scooter, 540, 230, 170), Pose(Facepalm, 1.4), Aller(Baleine, 424, 240, 24), Pose(Morose, 1.6), Rejoindre(Baleine), Cacher(Baleine), Pose(Soupire, 1)]),
+    ], [
     Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Penser(Bateau, 1.4), Parler(Poste, Coeur, 1.3), Pose(Surprise, 0.6), Pose(Peigne, 2.4), Pose(Montre, 1), Montrer(Scooter, -20, 226), Aller(Scooter, 84, 226, 120), Pose(Coucou, 1), Rejoindre(Scooter), Parler(Scooter, Pizza, 1.6), Pose(Doute, 1.2), Montrer(Pizza, 92, 205), Aller(Pizza, 124, 184, 90), Rejoindre(Pizza), Cacher(Pizza), Effet(PosteSaute, 2), Effet(Secousse, 0.4), Demonter, Aller(Scooter, -40, 226, 160), Pose(Carbonise, 1.6), Pose(Facepalm, 1.4), Pose(Blase, 1),
+    ]),
   ]),
   // Il visait le continent. C'est monté un peu trop haut.
-  (nom: "la_radio_etoiles", titre: "La radio : un peu trop loin", role: Vie, poids: 2, radio: Some(4), pluie: false, moments: [Nuit, Soir], etapes: [
+  (nom: "la_radio_etoiles", titre: "La radio : un peu trop loin", role: Vie, poids: 2, radio: Some(4), pluie: false, moments: [Nuit, Soir], sorte: [Vol], etapes: [
+    Evenement([
+      (sorte: Note, fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 3), Parler(Poste, Etoile, 1.6), Pose(Doute, 1.4), Pose(Appelle, 1.4), Montrer(Soucoupe, 520, 0), Aller(Soucoupe, 124, 70, 260), Rejoindre(Soucoupe), Pose(TeteEnLair, 0.8), Parler(Soucoupe, Telephone, 1.3), Effet(Rayon, 3), Demonter, Montrer(PosteVole, 124, 194), Aller(PosteVole, 124, 88, 50), Pose(Surprise, 0.6), Rejoindre(PosteVole), Cacher(PosteVole), Parler(Soucoupe, Coeur, 1.2), Aller(Soucoupe, -80, -30, 320), Pose(Coucou, 1.6), Pose(Morose, 1), Rejoindre(Soucoupe), Aller(Soucoupe, 150, 78, 300), Pose(Surprise, 0.8), Rejoindre(Soucoupe), Parler(Soucoupe, Telephone, 1.2), Parler(Soucoupe, Sous, 1.4), Montrer(Truc(Facture), 150, 92), Aller(Truc(Facture), 166, 205, 60), Rejoindre(Truc(Facture)), Aller(Soucoupe, -80, -30, 320), Regarder(Droite), Pose(Doute, 1.6), Aller(Truc(Facture), 330, 206, 70), Pose(Surprise, 1), Rejoindre(Truc(Facture)), Parler(Goeland, Points, 1.2), Pose(Facepalm, 1.6), Pose(Soupire, 1)]),
+      (si: Pluie, fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 3), Parler(Poste, Etoile, 1.6), Pose(Doute, 1.4), Pose(Appelle, 1.4), Effet(Gag(EssuieGlaces), 24), Montrer(Soucoupe, 520, 0), Aller(Soucoupe, 124, 70, 260), Rejoindre(Soucoupe), Pose(TeteEnLair, 0.8), Parler(Soucoupe, Telephone, 1.3), Effet(Rayon, 3), Demonter, Montrer(PosteVole, 124, 194), Aller(PosteVole, 124, 88, 50), Pose(Surprise, 0.6), Rejoindre(PosteVole), Cacher(PosteVole), Parler(Soucoupe, Coeur, 1.2), Aller(Soucoupe, -80, -30, 320), Pose(Coucou, 1.6), Pose(Morose, 1.6), Parler(Goeland, Points, 1), Pose(Soupire, 1.2)]),
+      (si: Brume, fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 3), Parler(Poste, Etoile, 1.6), Pose(Doute, 1.4), Pose(Appelle, 1.4), Marcher(Galerie), Regarder(Gauche), Pose(Longuevue, 1.4), Montrer(Soucoupe, -40, 20), Aller(Soucoupe, 262, 54, 150), Rejoindre(Soucoupe), Effet(Secousse, 0.6), Effet(PhareClignote, 1.2), Aller(Soucoupe, 226, 62, 90), Pose(Surprise, 0.8), Pose(Poing, 1.2), Effet(Gag(BrasVert), 6.4), Pose(Surprise, 0.6), Pose(Doute, 1.8), Pose(Ecrit, 2.4), Pose(Blase, 1), Parler(Soucoupe, Coeur, 1.2), Aller(Soucoupe, -80, -30, 320), Pose(Coucou, 1.2), Pose(Soupire, 1), Marcher(Porte)]),
+    ], [
     Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 3), Parler(Poste, Etoile, 1.6), Pose(Doute, 1.4), Pose(Appelle, 1.4), Montrer(Soucoupe, 520, 0), Aller(Soucoupe, 124, 70, 260), Rejoindre(Soucoupe), Pose(TeteEnLair, 0.8), Parler(Soucoupe, Telephone, 1.3), Effet(Rayon, 3), Demonter, Montrer(PosteVole, 124, 194), Aller(PosteVole, 124, 88, 50), Pose(Surprise, 0.6), Rejoindre(PosteVole), Cacher(PosteVole), Parler(Soucoupe, Coeur, 1.2), Aller(Soucoupe, -80, -30, 320), Pose(Coucou, 1.6), Pose(Morose, 1.6), Parler(Goeland, Points, 1), Pose(Soupire, 1.2),
+    ]),
   ]),
   // Pas une voix. Mais un sacré morceau.
-  (nom: "la_radio_musique", titre: "La radio : elle capte de la musique", role: Vie, poids: 2, radio: Some(4), etapes: [
-    Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Pose(Bricole, 1), Parler(Poste, Note, 1.6), Pose(Blase, 1), Parler(Poste, Note, 1.2), Marcher(Feu), Regarder(Gauche), Pose(Mouais, 0.8), Montrer(Crabes, 244, 204), Pose(Danse, 5), Regarder(Droite), Pose(Danse, 2), Parler(Goeland, Points, 1.2), Pose(Surprise, 0.5), Pose(Croise, 1.4), Effet(PosteSaute, 2), Effet(Secousse, 0.4), Demonter, Regarder(Gauche), Pose(Surprise, 0.6), Pose(Soupire, 1.4), Parler(Goeland, Larme, 1),
+  (nom: "la_radio_musique", titre: "La radio : elle capte de la musique", role: Vie, poids: 2, radio: Some(4), sorte: [Noir], etapes: [
+    Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Pose(Bricole, 1), Parler(Poste, Note, 1.4), Pose(Blase, 1), Pose(Bricole, 0.8), Parler(Poste, Note, 1.3), Pose(Louche, 0.8), Pose(Visse, 1), Effet(Gag(PosteGonfle), 24), Marcher(Feu), Regarder(Gauche), Pose(Mouais, 0.6), Montrer(Crabes, 244, 204), Pose(Danse, 5), Parler(Poste, Note, 1.2), Pose(Danse, 2.6), Regarder(Droite), Pose(Danse, 1.6), Parler(Goeland, Points, 1.2), Pose(Surprise, 0.5), Pose(Croise, 1.6), Effet(PosteSaute, 2), Effet(Secousse, 0.6), Cacher(Poste), Demonter, Regarder(Gauche), Pose(Surprise, 0.6), Pose(Soupire, 1.4), Parler(Goeland, Larme, 1),
   ]),
   // Il avait fait sa valise. Il a oublié de donner l'adresse.
-  (nom: "la_radio_bateau", titre: "La radio : un bateau vient le chercher", role: Vie, poids: 2, radio: Some(4), pluie: false, etapes: [
-    Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Parler(Poste, Bateau, 1.6), Pose(Surprise, 0.6), Montrer(Valise, 152, 204), Pose(Peigne, 1.4), Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 105), Pose(Coucou, 2.4), Effet(Photos, 3), Pose(Coucou, 1.4), Regarder(Droite), Pose(Coucou, 1.6), Pose(Morose, 1.6), Regarder(Gauche), Cacher(Poste), Demonter, Pose(Lance, 0.2), Montrer(PosteVole, 124, 186), Aller(PosteVole, 50, 228, 190), Rejoindre(PosteVole), Plouf(50, 228), Cacher(PosteVole), Pose(Croise, 1.2), Plouf(50, 228), Montrer(PosteVole, 50, 226), Aller(PosteVole, 138, 168, 230), Rejoindre(PosteVole), Cacher(PosteVole), Effet(Secousse, 0.3), Pose(Sonne, 1.8), Parler(Goeland, Note, 1),
+  (nom: "la_radio_bateau", titre: "La radio : un bateau vient le chercher", role: Vie, poids: 2, radio: Some(4), pluie: false, sorte: [Retour], etapes: [
+    Evenement([(si: Brume, sorte: Eau, fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Parler(Poste, Bateau, 1.6), Pose(Surprise, 0.6), Montrer(Valise, 152, 204), Pose(Peigne, 1.4), Marcher(Quai), Regarder(Gauche), Effet(Gag(OmbreBateau), 13), Montrer(Baleine, -70, 188), Aller(Baleine, 82, 188, 36), Pose(Coucou, 2.4), Rejoindre(Baleine), Pose(Mouais, 0.8), Cacher(Valise), Glisser(88, 186, 60, Marche), Placer(88, 183, Debout), Montrer(Truc(Sac), 98, 182), Regarder(Droite), Pose(Salue, 1.8), Parler(Goeland, Points, 1.2), Pose(Sourit, 1.4), Pose(Doute, 1.6), Pose(Surprise, 0.6), Regarder(Gauche), Pose(Louche, 1), Suivre(Baleine, 6, -5), Aller(Baleine, 70, 236, 34), Pose(Surprise, 0.8), Lacher, Plouf(76, 208), Cacher(Truc(Sac)), Montrer(Valise, 62, 222), Placer(84, 226, Nage), Rejoindre(Baleine), Cacher(Baleine), Glisser(110, 228, 40, Nage), Placer(126, 206, Trempe), Pose(Trempe, 1.4), Parler(Goeland, Note, 1.2), Pose(Soupire, 1.2)])], [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Appelle, 2), Parler(Poste, Bateau, 1.6), Pose(Surprise, 0.6), Montrer(Valise, 152, 204), Pose(Peigne, 1.4), Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 105), Pose(Coucou, 1.8), Effet(Gag(PainsLances), 8), Pose(Coucou, 1), Pose(Surprise, 0.6), Pose(Sonne, 1.6), Regarder(Droite), Pose(Coucou, 0.8), Pose(Morose, 1), Aller(Goeland, 176, 200, 120), Rejoindre(Goeland), Parler(Goeland, Coeur, 1.4), Aller(Goeland, 271, 167, 90), Pose(Poing, 1), Regarder(Gauche), Cacher(Poste), Demonter, Pose(Lance, 0.2), Montrer(PosteVole, 124, 186), Aller(PosteVole, 50, 228, 190), Rejoindre(PosteVole), Plouf(50, 228), Cacher(PosteVole), Pose(Croise, 1.2), Plouf(50, 228), Montrer(PosteVole, 50, 226), Aller(PosteVole, 138, 168, 230), Rejoindre(PosteVole), Cacher(PosteVole), Effet(Secousse, 0.3), Pose(Sonne, 1.8), Parler(Goeland, Note, 1)]),
+  ]),
+  // 179. Un clin d'œil, sans nom ni emblème de personne : un piment, des lunettes noires, et du rythme.
+  (nom: "l_histoire_de_fan", titre: "Une histoire de fan", role: Vie, poids: 4, radio: Some(4), sorte: [Eau], etapes: [
+    Evenement([(fait: [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Bricole, 1.2), Parler(Poste, Note, 1.4), Pose(Surprise, 0.5), Effet(Gag(Piment), 15), Marcher(Tente), Regarder(Gauche), Montrer(Crabes, 244, 204), Pose(Danse, 3.4), Regarder(Droite), Pose(Louche, 0.6), Habiller(Main(Parapluie)), Regarder(Gauche), Pose(Guitare, 5), Glisser(172, 188, 80, Guitare), Glisser(150, 204, 80, Guitare), Pose(Guitare, 1.6), Parler(Crabes, Note, 1.3), Glisser(132, 176, 90, Guitare), Glisser(102, 176, 90, Guitare), Glisser(84, 230, 180, Plante), Plouf(84, 230), Pose(Cache, 1.2), Placer(92, 226, Nage), Pose(Nage, 1), Glisser(110, 228, 40, Nage), Placer(126, 206, Trempe), Regarder(Droite), Pose(Trempe, 0.8), Parler(Crabes, Etoile, 1.6), Pose(Doute, 0.8), Pose(Salue, 1.2), Pose(Guitare, 2.6), Parler(Crabes, Coeur, 1.2), Pose(Croise, 1.2)])], [Marcher(Etabli), Regarder(Gauche), Montrer(Poste, 124, 190), Pose(Bricole, 1.2), Parler(Poste, Note, 1.4), Pose(Surprise, 0.5), Effet(Gag(Piment), 15), Marcher(Tente), Regarder(Gauche), Pose(Danse, 3.4), Regarder(Droite), Pose(Louche, 0.6), Habiller(Main(Parapluie)), Regarder(Gauche), Pose(Guitare, 5), Glisser(172, 188, 80, Guitare), Glisser(150, 204, 80, Guitare), Pose(Guitare, 1.4), Glisser(196, 182, 90, Guitare), Glisser(168, 204, 90, Guitare), Pose(Guitare, 1.2), Glisser(132, 176, 90, Guitare), Glisser(102, 176, 90, Guitare), Glisser(84, 230, 180, Plante), Plouf(84, 230), Pose(Cache, 1.2), Placer(92, 226, Nage), Pose(Nage, 1), Parler(Goeland, Points, 1.2), Glisser(110, 228, 40, Nage), Placer(126, 206, Trempe), Pose(Trempe, 1.6), Pose(Mouais, 1.2), Pose(Croise, 1)]),
   ]),
 
   // Elle lui prend sa casquette, pour faire son nid. Dans la lampe. Défense d'approcher.
@@ -610,12 +698,20 @@
   ]),
   // Il a fallu une nuit, et deux courants.
   (nom: "la_reponse", titre: "La correspondance, 2 : la réponse", role: Vie, histoire: Some((0, 1)), etapes: [
+    Evenement([
+      (si: Pluie, fait: [Marcher(Quai), Regarder(Gauche), Montrer(PhareLoin, 92, 0), Montrer(Bouteille, 40, 226), Aller(Bouteille, 106, 227, 22), Pose(Morose, 1.6), Rejoindre(Bouteille), Pose(Surprise, 0.6), Pose(Accroupi, 0.8), Cacher(Bouteille), Pose(Lettre, 1.4), Effet(Gag(LettreEncre), 6.4), Pose(Lettre, 3), Habiller(Bleu), Pose(Surprise, 0.8), Pose(Louche, 1.6), Pose(Doute, 1), Penser(Coeur, 1.4), Pose(Sourit, 1.4), Pose(Coucou, 1.6), Regarder(Droite), Parler(Goeland, Exclamation, 1.2), Pose(Surprise, 0.5), Pose(Croise, 1.2), Regarder(Gauche), Pose(SousCasquette, 1.5), Pose(Longuevue, 1.8), Pose(Mouais, 1)]),
+    ], [
     Marcher(Quai), Regarder(Gauche), Montrer(PhareLoin, 92, 0), Montrer(Bouteille, 40, 226), Aller(Bouteille, 106, 227, 22), Pose(Morose, 1.6), Rejoindre(Bouteille), Pose(Surprise, 0.6), Pose(Accroupi, 0.8), Cacher(Bouteille), Pose(Lettre, 3.6), Penser(Coeur, 1.3), Pose(Sourit, 1.4), Pose(Peigne, 1.8), Pose(Coucou, 1.8), Regarder(Droite), Parler(Goeland, Coeur, 1.3), Pose(Surprise, 0.5), Pose(Croise, 1.2), Regarder(Gauche), Pose(SousCasquette, 1.5), Pose(Longuevue, 2), Pose(Mouais, 1),
+    ]),
   ]),
   // Le même métier, et le même caractère.
   (nom: "la_visite", titre: "La correspondance, 3 : la visite", role: Vie, histoire: Some((0, 2)), etapes: [
+    Evenement([
+      (fait: [Marcher(Milieu), Regarder(Gauche), Montrer(Barque, -34, 226), Montrer(Gardienne, -34, 224), Aller(Barque, 98, 226, 74), Aller(Gardienne, 98, 224, 74), Pose(Surprise, 0.5), Pose(Peigne, 1.4), Rejoindre(Barque), Aller(Gardienne, 124, 207, 60), Pose(Croise, 0.2), Rejoindre(Gardienne), Aller(Gardienne, 221, 204, 62), Rejoindre(Gardienne), Pose(Croise, 0.6), Parler(Gardienne, Points, 1.1), Effet(PhareClignote, 7), Regarder(Droite), Pose(Facepalm, 1.2), Pose(Soupire, 0.8), Aller(Gardienne, 283, 204, 62), Regarder(Droite), Rejoindre(Gardienne), Attendre(0.4), Effet(Secousse, 0.2), Effet(Gag(Brille), 9), Parler(Gardienne, Note, 1.4), Pose(Surprise, 0.8), Pose(Mouais, 0.6), Aller(Gardienne, 262, 204, 62), Parler(Gardienne, Bateau, 1.3), Pose(Surprise, 0.4), Pose(Louche, 0.7), Trotter(Pied), Pose(CoupDePied, 0.4), Effet(Secousse, 0.4), Effet(PhareClignote, 6), Regarder(Gauche), Pose(Cachottier, 1.8), Parler(Gardienne, Points, 1.2), Pose(Montre, 0.8), Pose(Cachottier, 1), Parler(Gardienne, Coeur, 1.6), Pose(Sourit, 1.6), Marcher(Milieu), Aller(Gardienne, 124, 207, 62), Pose(Sourit, 0.6), Pose(Coucou, 1), Rejoindre(Gardienne), Aller(Gardienne, 98, 224, 60), Rejoindre(Gardienne), Aller(Gardienne, -60, 224, 66), Aller(Barque, -60, 226, 66), Pose(Coucou, 1.6), Parler(Goeland, Coeur, 1.2), Pose(Surprise, 0.4), Pose(Croise, 1)]),
+    ], [
     Marcher(Milieu), Regarder(Gauche), Montrer(Barque, -34, 226), Montrer(Gardienne, -34, 224), Aller(Barque, 98, 226, 74), Aller(Gardienne, 98, 224, 74), Pose(Surprise, 0.5), Pose(Peigne, 1.4), Rejoindre(Barque), Aller(Gardienne, 124, 207, 60), Pose(Croise, 0.2), Rejoindre(Gardienne), Aller(Gardienne, 221, 204, 62), Rejoindre(Gardienne), Pose(Croise, 0.6), Parler(Gardienne, Points, 1.1), Penser(Points, 1.1), Parler(Gardienne, UneEtoile, 1.3), Pose(Poing, 0.2), Penser(Juron, 1.1), Parler(Gardienne, Note, 1.3), Pose(Doute, 0.7), Pose(Sourit, 1.5), Parler(Gardienne, Coeur, 1.4),
     Aller(Gardienne, 124, 207, 62), Pose(Sourit, 0.6), Pose(Coucou, 1), Rejoindre(Gardienne), Aller(Gardienne, 98, 224, 60), Rejoindre(Gardienne), Aller(Gardienne, -60, 224, 66), Aller(Barque, -60, 226, 66), Pose(Coucou, 1.6), Parler(Goeland, Coeur, 1.2), Pose(Surprise, 0.4), Pose(Croise, 1),
+    ]),
   ]),
   // Il avait faim. Elle avait un autre projet.
   (nom: "l_oeuf_de_la_mouette", titre: "L'œuf, 1 : la surprise", role: Vie, histoire: Some((1, 0)), etapes: [
@@ -627,7 +723,11 @@
   ]),
   // Le premier visage qu'on voit, on le garde.
   (nom: "l_eclosion", titre: "L'œuf, 3 : l'éclosion", role: Vie, histoire: Some((1, 2)), etapes: [
+    Evenement([
+      (sorte: Copie, fait: [Marcher(Feu), Regarder(Droite), Montrer(NidAuSol(1), 226, 204), Pose(Morose, 0.8), Cacher(NidAuSol(1)), Montrer(NidAuSol(2), 226, 204), Pose(Surprise, 0.8), Pose(Accroupi, 1.8), Cacher(NidAuSol(2)), Montrer(NidAuSol(3), 226, 204), Montrer(Poussin, 226, 199), Pose(Surprise, 0.9), Parler(Poussin, Coeur, 1.5), Regarder(Gauche), Pose(Doute, 0.7), Aller(Poussin, 168, 205, 27), Marcher(Quai), Regarder(Droite), Rejoindre(Poussin), Pose(Doute, 0.5), Parler(Poussin, Coeur, 1.2), Pose(Facepalm, 1.1), Aller(Poussin, 228, 205, 30), Marcher(Feu), Regarder(Droite), Rejoindre(Poussin), Plan(220, 186, 1.9), Pose(Croise, 1), Effet(Gag(PoussinCopie), 20), Pose(Croise, 1.6), Pose(Doute, 0.8), Pose(Soupire, 1.8), Pose(Doute, 0.8), Pose(Poing, 1.8), Pose(Surprise, 0.6), Pose(Facepalm, 1.6), Plan(240, 135, 1), Pose(Accroupi, 1.2), Pose(Sourit, 1.6), Parler(Goeland, Coeur, 1.2), Pose(Croise, 1.4)]),
+    ], [
     Marcher(Feu), Regarder(Droite), Montrer(NidAuSol(1), 226, 204), Pose(Morose, 0.8), Cacher(NidAuSol(1)), Montrer(NidAuSol(2), 226, 204), Pose(Surprise, 0.8), Pose(Accroupi, 1.8), Cacher(NidAuSol(2)), Montrer(NidAuSol(3), 226, 204), Montrer(Poussin, 226, 199), Pose(Surprise, 0.9), Parler(Poussin, Coeur, 1.5), Regarder(Gauche), Pose(Doute, 0.7), Aller(Poussin, 168, 205, 27), Marcher(Quai), Regarder(Droite), Rejoindre(Poussin), Pose(Doute, 0.5), Parler(Poussin, Coeur, 1.2), Pose(Facepalm, 1.1), Aller(Poussin, 228, 205, 30), Marcher(Feu), Regarder(Droite), Rejoindre(Poussin), Pose(Accroupi, 1.2), Pose(Sourit, 1.4), Parler(Goeland, Coeur, 1.2), Pose(Croise, 1),
+    ]),
   ]),
   // Il a quelque chose dans l'œil.
   (nom: "le_premier_vol", titre: "L'œuf, 4 : le premier vol", role: Vie, histoire: Some((1, 3)), etapes: [
@@ -851,15 +951,15 @@
     Casser(Ecroule), Pose(Carbonise, 2), Plouf(90, 230), Pose(Carbonise, 1.3), Pose(Montre, 0.8), Trotter(Tente), Pose(Dort, 0.5), Penser(Zzz, 1.6),
   ]),
   // Après l'huissier, il fait le ménage : une étiquette par scénette. Celle de la tente finit au feu.
-  (nom: "l_etiquette_de_la_tente", titre: "L'étiquette de la tente", role: Vie, etiquettes: 4, etapes: [
-    Regarder(Gauche), Pose(Doute, 0.9), Marcher(Toile), Regarder(Gauche), Pose(Blase, 0.6), Effet(Arrache, 8.6), Pose(Decolle, 2.85), Regarder(Droite), Pose(Lance, 0.9), Pose(Mouais, 1.5), Pose(Croise, 1.6),
+  (nom: "l_etiquette_de_la_tente", titre: "L'étiquette de la tente", role: Vie, etiquettes: 4, sorte: [Retour], etapes: [
+    Regarder(Gauche), Pose(Doute, 0.9), Marcher(Toile), Regarder(Gauche), Pose(Blase, 0.6), Effet(Arrache, 8.6), Pose(Decolle, 2.85), Regarder(Droite), Pose(Lance, 0.9), Pose(Mouais, 1.6), Pose(Croise, 0.8), Effet(Gag(EtiquetteFeu), 9), Pose(Mouais, 1), Pose(Surprise, 0.8), Pose(Trepigne, 1.6), Penser(Aie, 1.2), Pose(Louche, 1.4), Parler(Goeland, Note, 1.2), Pose(Blase, 1.4),
   ]),
   // Celle de la maison va très bien à la mouette.
   (nom: "l_etiquette_de_la_maison", titre: "L'étiquette de la maison", role: Vie, etiquettes: 3, etapes: [
     Regarder(Droite), Pose(Doute, 0.8), Trotter(Pointe), Regarder(Gauche), Pose(Blase, 0.5), Effet(Arrache, 9), Pose(Decolle, 2.6), Pose(Debout, 0.4), Trotter(Ardoise), Regarder(Droite), Pose(Debout, 0.3), Coller, Effet(Secousse, 0.2), Parler(Goeland, Exclamation, 0.9), Pose(Mouais, 1.6), Parler(Goeland, Juron, 1.4), Pose(Croise, 1.4),
   ]),
   // Celle du pin vient d'un coup. Lui aussi.
-  (nom: "l_etiquette_du_pin", titre: "L'étiquette du pin", role: Vie, etiquettes: 2, etapes: [
+  (nom: "l_etiquette_du_pin", titre: "L'étiquette du pin", role: Vie, etiquettes: 2, sorte: [Eau], etapes: [
     Regarder(Gauche), Pose(Doute, 0.8), Marcher(Quai), Regarder(Droite), Pose(Blase, 0.5), Effet(Arrache, 9), Pose(Decolle, 1.95), Glisser(97, 226, 85, Vole), Plouf(97, 226), Placer(97, 229, Nage), Pose(Nage, 2.4), Glisser(110, 228, 40, Nage), Placer(126, 206, Trempe), Regarder(Gauche), Pose(Trempe, 1.4), Penser(Juron, 1.1), Pose(Soupire, 1.2),
   ]),
   // La dernière a de l'élastique, et de la suite dans les idées.
