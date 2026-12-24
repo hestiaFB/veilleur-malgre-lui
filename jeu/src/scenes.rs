@@ -26,6 +26,12 @@ pub enum Pose {
     Marteau, Peint, Frotte, Visse, Bricole, Pousse, Tire, Interrupteur, CoupDePied, Lanterne,
     /// Il saute sur un pied, l'autre dans les mains. Le crabe y est encore accroché, ou plus.
     Pince(bool),
+    /// Il ajoute un bâton à la craie sur l'ardoise. Il salue, la main à la casquette. Il applaudit. Il joue de la guitare, sur n'importe quoi.
+    Craie, Salue, Applaudit, Guitare,
+    /// Il porte quelque chose à bout de bras, au-dessus de sa tête. Il tend la main. Il se cache derrière son dos ce qu'il a cassé.
+    Souleve, Tend, Cachottier,
+    /// Il jette un œil à gauche, un œil à droite : personne ne regarde.
+    Louche,
     /// Son humeur, mauvaise en général : il croise les bras, soupire, ronchonne, brandit le poing.
     Croise, Soupire, Colere, Poing, Facepalm, Blase, Doute, Montre, Adosse,
     /// Quand ça va trop loin : il trépigne, il jette sa casquette par terre et saute dessus.
@@ -69,6 +75,8 @@ pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Objet {
+    /// Un accessoire, tout petit rôle : voir trucs.rs.
+    Truc(Truc),
     Croisiere, Tortue, BebeTortue, Canard, Iceberg, Poulpe, Navire, Baleine,
     /// Ce qu'il pêche sans le vouloir : la boîte de conserve, le pneu, le réveil, le caleçon, le panneau « pêche interdite ».
     Conserve, Pneu, Reveil, Calecon, PecheInterdite,
@@ -124,6 +132,8 @@ pub enum Icone {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Effet {
+    /// Un effet qui ne sert qu'à une scène : voir greffes.rs.
+    Gag(Gag),
     Tempete, FeuArtifice, PhareClignote,
     /// Arrête la pluie.
     Eclaircie,
@@ -227,6 +237,59 @@ pub enum Effet {
     Arrache,
 }
 
+/// Les accessoires. Chacun se pose sur l'île, se tient dans une main, dans un bec ou sur une tête.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Truc {
+    Crayon, Manivelle, HacheCoincee, Beret, Etoile, Haltere, Marguerite, Parapluie, Savon, Tonneau, Chaussette, PantalonGele,
+    Chaise, Serviette, Pancarte(u8), Billet, Notice, Enveloppe, Facture, Constat, Mouchoir, Tasse, Cocktail, Soupe,
+    BoiteLettres, ToitMoulin, PetitColis, PansementGeant, Pain, Carotte, Tartine, Assiette, GlaconPoisson, LigneGelee,
+    TenteVole, TentePeriscope, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
+    Allumette, Bouton, Clou, Marteau, Morceau(u8), Lunettes, Tampon, Bouteille, Lettre, Ampoule, Ventouse, Chapeau, Colis, Peigne,
+    Journal, Page, Crabe, Bouee, Canne, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture,
+}
+
+/// Ce que quelqu'un porte. Ce qu'on tient se range à la fin de la scène ; le reste dure jusqu'au fondu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Habit {
+    /// Dans sa main de devant, dans l'autre, ou sur sa tête.
+    Main(Truc), Autre(Truc), Tete(Truc),
+    /// La mouette : dans son bec, sur sa tête, à sa patte.
+    Bec(Truc), Chapeau(Truc), Patte(Truc),
+    /// La mouette tient en l'air sur quelque chose, sans voler.
+    Posee,
+    /// Lui : une rayure de peinture dans le dos, puis tout le reste. De l'encre, une figure bleue, sept couleurs, la marque blanche d'une mouette.
+    Raye, Rouge, Encre, Bleu, SeptCouleurs, Silhouette,
+    /// Sa moustache : en ressort, gelée, hérissée, allumée, à l'horizontale.
+    Ressort, Gelee, Herissee, Allumee, Couchee,
+    /// Ficelé dans sa corde. Le pouce énorme. Un pied nu. Deux glaçons aux pieds. Le pied en feu. Sans son manteau. Son pull à trois manches. Dans un tonneau.
+    Ficele, Pouce, PiedNu, Glacons, PiedEnFeu, SansManteau, Pull, Tonneau,
+    /// Tout le métal de l'île est collé sur lui. L'ampoule s'allume dans sa bouche.
+    Aimant, AmpouleBouche,
+    /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée, avoir des bâtons de craie sur le ventre.
+    MouetteMoustache, MouetteNeige, MouetteScotch, MouetteCraie, MouetteRouge,
+}
+impl Habit {
+    /// Ce qu'on a en main ou au bec ne survit pas à la scène.
+    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons) }
+}
+
+/// Les effets d'une seule scène, dessinés dans greffes.rs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Gag {
+    /// Le registre en gros plan : trois jours, trois fois rien. Avec la patte de la mouette pour signature.
+    Page, Signature,
+    /// Il se voit dans la vitre toute propre. L'équipage sort sur le pont.
+    Reflet, Equipage,
+    /// La peinture fraîche sur le mur, et des pas rouges partout.
+    Fraiche, Pattes,
+    /// Un grand jet d'eau sort de la bûche. Les bâtons qui débordent de l'ardoise sur le phare.
+    Jet, BatonsPhare,
+}
+impl Gag {
+    /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare) }
+}
+
 /// Ce que l'île garde quelques histoires, après coup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles }
@@ -275,8 +338,32 @@ pub enum Role {
     Reparation,
     /// La grosse catastrophe finale, et sa chute, juste avant le fondu. Rien n'est réparé.
     Chute,
+    /// Une histoire sur trois finit bien : le phare tient, et le soir tombe.
+    Fin,
     /// Réaction à un clic.
     Clic,
+}
+
+/// Ce qui fait rire dans une scène. Jamais deux fois le même effet dans une histoire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Sorte {
+    /// Ce qu'il lance lui revient dessus. Une décharge. Quelque chose passe dans son dos. Quelqu'un le copie.
+    Retour, Decharge, Dos, Copie,
+    /// Il finit à l'eau. Il finit la tête dans le sable. Quelqu'un lui prend quelque chose. Quelque chose s'envole.
+    Eau, Sable, Vol, Envole,
+    /// Il finit tout noir. La mouette le note, ou lui présente la facture. Quelque chose lui tombe dessus.
+    Noir, Note, Chute,
+}
+
+/// Un événement qui vient, de temps en temps, se greffer sur une scène ordinaire.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Greffe {
+    /// Seulement par ce temps-là, observé pour de vrai, et jamais pendant une vigilance.
+    #[serde(default)]
+    pub si: Option<Ciel>,
+    #[serde(default)]
+    pub sorte: Option<Sorte>,
+    pub fait: Vec<Etape>,
 }
 
 /// Le temps qui rend une carte plus probable.
@@ -352,6 +439,14 @@ pub enum Etape {
     RenverserSeau,
     Enlever(Decor),
     Remettre(Decor),
+    /// De temps en temps, un de ces événements prend la place de la suite normale.
+    Evenement(Vec<Greffe>, Vec<Etape>),
+    /// La vue se rapproche de (x, y), N fois plus près. (240, 135, 1) revient au plan large.
+    Plan(f32, f32, f32),
+    /// Il porte quelque chose de drôle, ou la mouette. Il le garde jusqu'à la fin de l'histoire, sauf Oter.
+    Habiller(Habit), Oter(Habit),
+    /// Il ajoute son bâton sur l'ardoise. Une bûche de plus sur le tas, ou une de moins.
+    Baton, Bois(i8),
     /// Joue une seule des suites proposées, tirée au sort.
     Hasard(Vec<Vec<Etape>>),
     Repeter(u32, Vec<Etape>),
@@ -441,10 +536,10 @@ pub struct Scene {
     /// Vrai : elle se tait pendant une vigilance orange ou rouge.
     #[serde(default)]
     pub prudente: bool,
-    /// Un épisode d'une histoire à suivre : (histoire, épisode). Un par jour au plus, et toujours dans l'ordre.
+    /// Un chapitre d'une grande histoire : (histoire, chapitre). Tous se jouent dans l'ordre, pendant la même partie.
     #[serde(default)]
     pub histoire: Option<(u8, u8)>,
-    /// Une visite rare : une fois sur cent.
+    /// Une scène rare : une histoire sur quinze en contient une.
     #[serde(default)]
     pub rare: bool,
     /// Seulement quand la mouette est contente (1) ou vexée (-1).
@@ -453,6 +548,9 @@ pub struct Scene {
     /// Seulement quand il reste tant d'étiquettes de l'huissier. Elle ouvre alors la scénette.
     #[serde(default)]
     pub etiquettes: Option<u8>,
+    /// Ce qui fait rire dans cette scène, pour ne pas rejouer deux fois le même effet.
+    #[serde(default)]
+    pub sorte: Vec<Sorte>,
     pub role: Role,
     /// Pour une réparation : la panne qu'elle répare.
     #[serde(default)]
@@ -461,10 +559,17 @@ pub struct Scene {
 }
 
 impl Scene {
+    /// Les événements qui peuvent se greffer sur elle.
+    pub fn greffes(&self) -> Vec<&Greffe> {
+        fn chercher<'a>(l: &'a [Etape], v: &mut Vec<&'a Greffe>) {
+            for e in l { match e { Etape::Evenement(g, n) => { v.extend(g); chercher(n, v); } Etape::Repeter(_, n) => chercher(n, v), Etape::Hasard(h) => h.iter().for_each(|n| chercher(n, v)), _ => {} } }
+        }
+        let mut v = vec![]; chercher(&self.etapes, &mut v); v
+    }
     /// Ce que cette carte casse, si elle casse quelque chose.
     pub fn casse(&self) -> Option<Panne> {
         fn chercher(l: &[Etape]) -> Option<Panne> {
-            l.iter().find_map(|e| match e { Etape::Casser(p) => Some(*p), Etape::Salir(_) => Some(Panne::Vitres), Etape::Hasard(v) => v.iter().find_map(|l| chercher(l)), Etape::Repeter(_, v) => chercher(v), _ => None })
+            l.iter().find_map(|e| match e { Etape::Casser(p) => Some(*p), Etape::Salir(_) => Some(Panne::Vitres), Etape::Hasard(v) => v.iter().find_map(|l| chercher(l)), Etape::Repeter(_, v) | Etape::Evenement(_, v) => chercher(v), _ => None })
         }
         chercher(&self.etapes)
     }

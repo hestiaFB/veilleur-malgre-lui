@@ -300,8 +300,9 @@ fn ardoise(m: &Monde, l: &Lumiere) {
         let craie = mix(l.c(0xfffdf0), hex(0xfffdf0), 0.4);
         avec(en(0.0, -22.6) * ech(0.34, 0.34), || crate::bulles::dessin(Icone::Idee, 0.0));
         ligne(-3.2, -25.6, 3.2, -19.8, 0.7, mix(l.c(0xf0705c), hex(0xf0705c), 0.4));
-        for k in 0..m.phare.compte.min(5) as i32 {
-            let q = if k + 1 == m.phare.compte as i32 { lisse(m.phare.depuis / 0.3) } else { 1.0 };
+        // Un bâton n'y est que quand il l'a écrit.
+        for k in 0..m.batons.0.min(5) as i32 {
+            let q = if k + 1 == m.batons.0 as i32 { lisse(m.batons.1 / 0.35) } else { 1.0 };
             if k == 4 { ligne(-6.4, -12.4, -6.4 + 12.0 * q, -12.4 - 4.0 * q, 0.9, craie); } else { let x = -4.6 + k as f32 * 2.9; ligne(x, -17.4, x + 0.3, -17.4 + 6.0 * q, 0.9, craie); }
         }
     });
@@ -420,6 +421,7 @@ pub fn phare(m: &Monde, l: &Lumiere) {
         if m.temps.noel() && !p.pansement { guirlande(m, l); }
         crate::hiver::echarpe(m, l, tour);
         marques(m, l);
+        crate::greffes::sur_le_phare(m, l);
         if m.promenade().is_some() { bras(m, l); }
     }));
     if let Some((x, ..)) = m.promenade() { if x < -186.0 { crate::visiteurs::ecume(m, l, PHARE_X + x, NIVEAU, 40.0); } }
@@ -787,6 +789,7 @@ pub fn fumee(m: &Monde, l: &Lumiere, x: f32, y: f32, e: f32) {
 pub fn camp(m: &Monde, l: &Lumiere) {
     cable(m, l);
     ardoise(m, l);
+    crate::hiver::tas_de_bois(m, l, 357.0, sol(357.0) + 2.0);
     if m.temps.noel() { sapin(m, l); }
     if m.enleves.contains(&Decor::Tente) { matelas(l); return; }
     let y = sol(TENTE_X) + 1.0;

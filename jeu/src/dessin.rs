@@ -32,6 +32,13 @@ pub fn cadrer(l: f32, h: f32) -> Vue {
     Vue { x0: xc - w / 2.0, y0, x1: xc + w / 2.0, y1: y0 + haut }
 }
 
+/// Où se pose la vue, et de combien elle se rapproche, sans jamais montrer le bord du décor.
+pub fn plan(m: &Monde, v: &Vue, z: f32) -> (Vec2, f32) {
+    let (x, y, g) = m.plan; let c = vec2((v.x0 + v.x1) * 0.5, (v.y0 + v.y1) * 0.5); let k = lisse((g - 1.0) / 0.25);
+    let (w, h) = ((v.x1 - v.x0) * 0.5, (v.y1 - v.y0) * 0.5); let d = 1.0 - 1.0 / g.max(1.0);
+    let p = c.lerp(vec2(x, y), k); (vec2(p.x.clamp(c.x - w * d, c.x + w * d), p.y.clamp(c.y - h * d, c.y + h * d)), z * g.max(1.0))
+}
+
 /// Force du grain de papier selon la largeur affichée : rien jusqu'à 1000 points, entier à partir de 1400.
 fn grain(largeur: f32) -> f32 { lisse((largeur - 1000.0) / 400.0) }
 
@@ -64,6 +71,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
         }
     }
     brume(m, l, v);
+    crate::greffes::derriere(m, l, v);
     for o in visiteurs::DERRIERE { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     memoire::traces_loin(m, l);
     rares::ile_voisine(m, l, |l| ile(m, l));
@@ -93,6 +101,7 @@ pub fn tout(m: &Monde, at: &Atelier, v: &Vue) {
     // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
     if zap { effets::penombre(m, v); avec(if m.heros.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
     effets::devant_scene(m, l, v);
+    crate::greffes::devant(m, l, v);
     effets::intemperies(m, l, v);
     devant(m, l, v);
     effets::extinction(m, l, v);
@@ -162,6 +171,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     // Ses dominos sont si petits que la lavande les cacherait.
     if let Some(a) = m.objets.get(&Objet::Dominos) { visiteurs::objet(m, l, Objet::Dominos, a); }
     fins::sur_l_ile(m, l);
+    crate::greffes::sur_l_ile(m, l);
 }
 /// Ce qui flotte devant l'île, et ne la suit pas.
 const SUR_L_EAU: [Objet; 2] = [Objet::TeteTortue, Objet::Grue];

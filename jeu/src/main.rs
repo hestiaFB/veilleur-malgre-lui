@@ -10,6 +10,7 @@ mod dominos;
 mod effets;
 mod ennuis;
 mod fins;
+mod greffes;
 mod heros;
 mod hiver;
 mod huissier;
@@ -25,6 +26,7 @@ mod scenes;
 mod seau;
 mod sieste;
 mod temps;
+mod trucs;
 mod vie;
 mod visiteurs;
 
@@ -48,6 +50,7 @@ const AIDE: &str = "Veilleur malgré lui
   --lieu 48.85,2.35   le lieu, pour le lever et le coucher du soleil (latitude,longitude)
   --ambiance 'neige 1,vent 0.5'   un temps précis : nuages, pluie, neige, grele, brume, vent, orage, chaleur, gel, duree
   --traces Epave,Girafe   ce que l'île a gardé ; --humeur 4, --nid 2 : la mouette et son nid ; --doigt 196,195 : touche l'île
+  --greffe 0          impose l'événement qui se greffe sur la carte (0 : le premier)
   --recommencer       oublie ce qui a été vu, et reprend à l'arrivée du gardien
   --capture F.png --apres S   enregistre une image après S secondes simulées
   --capture F.png --pas S     enregistre une image toutes les S secondes, jusqu'à la fin de la carte
@@ -61,7 +64,7 @@ struct Options {
     scene: Option<String>, reglages: Reglages,
     ambiance: Option<air::Ambiance>,
     traces: Vec<scenes::Trace>, humeur: i8, nid: u8, doigt: Option<(f32, f32)>,
-    capture: Option<String>, apres: f32, pas: Option<f32>, taille: (i32, i32),
+    greffe: Option<usize>, capture: Option<String>, apres: f32, pas: Option<f32>, taille: (i32, i32),
 }
 
 fn options(mut a: impl Iterator<Item = String>) -> Result<Options, String> {
@@ -85,6 +88,7 @@ fn options(mut a: impl Iterator<Item = String>) -> Result<Options, String> {
             "--ambiance" => o.ambiance = Some(air::Ambiance::lire(&v()?)),
             "--traces" => { let s = v()?; o.traces = ron::from_str(&format!("[{s}]")).map_err(|_| faux(&s))?; }
             "--humeur" => { let s = v()?; o.humeur = s.parse().map_err(|_| faux(&s))?; }
+            "--greffe" => { let s = v()?; o.greffe = Some(s.parse().map_err(|_| faux(&s))?); }
             "--nid" => { let s = v()?; o.nid = s.parse().map_err(|_| faux(&s))?; }
             "--doigt" => { let s = v()?; o.doigt = Some(s.split_once(',').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).ok_or(faux(&s))?); }
             "--taille" => { let s = v()?; o.taille = s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).filter(|(a, b)| (100..8000).contains(a) && (100..8000).contains(b)).ok_or(faux(&s))?; }
@@ -138,7 +142,7 @@ async fn jeu(o: Options) {
     let graine = if o.capture.is_some() { 7 } else { macroquad::miniquad::date::now() as u64 as u32 };
     let mut m = Monde::new(charger_scenes(), s, Temps::maintenant(&o.reglages), o.ambiance, graine);
     actualiser(&mut m, &o.reglages);
-    m.persistant = !essai;
+    m.persistant = !essai; m.greffe = o.greffe;
     if let Some(n) = &o.scene { if let Err(e) = m.forcer(n) { eprintln!("{e}"); if !cfg!(target_arch = "wasm32") { std::process::exit(2); } } }
     if !o.traces.is_empty() { m.traces = o.traces.clone(); if m.traces.contains(&scenes::Trace::Etiquettes) && m.arrache == 0 { m.etiquettes = 4; } }
     if o.humeur != 0 { m.sauvegarde.humeur = o.humeur; }
@@ -147,9 +151,9 @@ async fn jeu(o: Options) {
     let peindre = |m: &Monde| {
         let v = dessin::cadrer(screen_width(), screen_height());
         // Un choc fait trembler le plan. Le léger zoom cache les bords pendant ce temps.
-        let (d, z) = effets::tremblement(m);
+        let (d, z) = effets::tremblement(m); let (c, z) = dessin::plan(m, &v, z);
         // Le haut de l'image est en haut de l'écran : zoom vertical positif avec macroquad 0.4.
-        set_camera(&Camera2D { target: vec2((v.x0 + v.x1) / 2.0, (v.y0 + v.y1) / 2.0) + d, zoom: vec2(2.0 / (v.x1 - v.x0), 2.0 / (v.y1 - v.y0)) * z, ..Default::default() });
+        set_camera(&Camera2D { target: c + d, zoom: vec2(2.0 / (v.x1 - v.x0), 2.0 / (v.y1 - v.y0)) * z, ..Default::default() });
         dessin::tout(m, &atelier, &v);
         set_default_camera();
         v
