@@ -10,6 +10,7 @@ mod dominos;
 mod effets;
 mod ennuis;
 mod fins;
+mod degats;
 mod gags;
 mod numeros;
 mod greffes;

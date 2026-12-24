@@ -15,6 +15,7 @@ pub fn objet(m: &Monde, l: &Lumiere, k: Truc, a: &Acteur) {
     let tourne = marche && matches!(k, Truc::Manivelle | Truc::Tartine | Truc::Pain | Truc::Morceau(_) | Truc::PieceRadio | Truc::Botte | Truc::Bouteille | Truc::Poisson | Truc::Casquette | Truc::CasquetteRouge | Truc::Page | Truc::HacheCoincee | Truc::Marteau | Truc::Enveloppe);
     let pose = !marche && a.y > 190.0 && a.y < 216.0;
     if pose && !matches!(k, Truc::Page | Truc::Bouton) { ovale(a.x, a.y + 0.8, 5.0, 0.9, alpha(l.o(0x4c5040), 0.35)); }
+    if k == Truc::Passager { let nage = a.y > 212.0; avec(en(a.x, a.y + if nage { (t * 2.2).sin() } else { 0.0 }) * ech(f, 1.0), || passager(l, t, nage, marche)); if nage { crate::visiteurs::ecume(m, l, a.x, a.y + 1.0, 22.0); } return; }
     avec(en(a.x, a.y) * rot(if tourne { t * 8.0 } else { 0.0 }) * ech(f, 1.0), || if k == Truc::Facture { facture(l, 20.0 + (a.x - 166.0).max(0.0)) } else { dessin(m, l, k, a.age) });
 }
 
@@ -27,6 +28,9 @@ fn facture(l: &Lumiere, long: f32) { let v: Vec<(Vec2, f32)> = (0..=60).map(|i| 
 pub fn dessin(m: &Monde, l: &Lumiere, k: Truc, age: f32) {
     let t = m.t; let bois = l.c(BOIS);
     match k {
+        Truc::Passager => {}
+        Truc::PartPizza => avec(en(3.0, -2.0) * ech(0.8, 0.8), || crate::visiteurs::part_pizza(l)),
+        Truc::Chiffon => { let b = (t * 4.0).sin() * 0.6; forme(&[vec2(-1.0, -1.0), vec2(4.6, 0.0), vec2(5.0, 6.0 + b), vec2(1.0, 7.6), vec2(-3.4, 6.0 - b)], l.c(0xffd860)); courbe(vec2(0.0, 1.0), vec2(2.0, 3.6), vec2(1.0, 6.4), 0.5, 0.4, l.o(0xd8a838)); }
         Truc::Crayon | Truc::Plume => { trait_(vec2(-3.2, 0.0), vec2(3.0, 0.0), 1.5, l.c(0xf0b848)); trace("M3 -0.800L5 0L3 0.800Z", l.o(0x3a3448)); rect(-4.4, -0.8, 1.4, 1.6, l.c(0xe8708c)); }
         Truc::Manivelle => { trait_(vec2(0.0, 0.0), vec2(0.0, -7.0), 1.3, l.o(0x59606e)); trait_(vec2(0.0, -7.0), vec2(5.0, -7.0), 1.3, l.o(0x59606e)); arrondi(-1.4, -0.6, 2.8, 4.0, 1.0, l.c(0xd8584c)); rond(5.4, -7.0, 1.5, l.o(0x7a8698)); }
         // La bûche est venue avec la hache.
@@ -56,7 +60,7 @@ pub fn dessin(m: &Monde, l: &Lumiere, k: Truc, age: f32) {
         Truc::Cocktail => { trace("M-3.600 -8L3.600 -8L0 -3.600Z", alpha(l.c(0xf79a6c), 0.95)); ligne(0.0, -3.8, 0.0, 0.0, 0.5, l.c(0xe8f4f8)); ligne(-1.8, 0.0, 1.8, 0.0, 0.7, l.c(0xe8f4f8)); ligne(1.0, -7.0, 3.6, -12.0, 0.4, l.c(0xd8584c)); trace("M0.800 -12L6 -13L3.800 -10.400Z", l.c(0xf47ca0)); }
         Truc::Soupe => { arrondi(-7.0, -1.6, 14.0, 2.0, 0.4, l.c(0xe8d0a4)); trace("M-7 -1.600L7 -1.600L9 -6L-5 -6Z", l.o(0xd8bc8c)); ovale(0.0, -1.8, 6.0, 0.8, l.c(0xf4b440)); for i in 0..3 { let q = (t * 1.4 + i as f32 / 3.0).fract(); ovale(-4.0 + i as f32 * 4.0, 0.6 + q * q * 9.0, 0.8, 1.6, l.c(0xf4b440)); } }
         Truc::BoiteLettres => { ligne(0.0, 0.0, 0.0, 3.0, 0.8, bois); arrondi(-3.0, -4.4, 6.0, 4.6, 1.8, l.c(0xe8604c)); rect(-3.0, -2.0, 6.0, 2.2, l.c(0xe8604c)); rect(-1.8, -2.8, 3.6, 0.6, l.o(0x5c2830)); ligne(3.0, -2.0, 3.0, -5.4, 0.5, l.o(0x59606e)); rect(3.0, -5.6, 1.9, 1.3, l.c(0xffd860)); }
-        Truc::ToitMoulin => { trace("M-10 -16.500C-9 -22 -5 -26 0 -28C5 -26 9 -22 10 -16.500Z", l.c(0xa88458)); trace("M2 -16.500C3 -21 2 -25 0 -28C5 -26 9 -22 10 -16.500Z", l.o(0x8c6a46)); avec(en(0.0, -21.0) * rot(t * 0.9), || for i in 0..4 { avec(rot(i as f32 * 1.5708), || { ligne(0.0, 0.0, 0.0, -21.0, 0.9, l.c(0x8a5c40)); poly(&[vec2(0.4, -5.0), vec2(5.0, -5.0), vec2(5.0, -20.4), vec2(0.4, -20.4)], alpha(l.c(0xfff6e0), 0.95)); for k in 0..4 { ligne(0.4, -8.0 - k as f32 * 3.6, 5.0, -8.0 - k as f32 * 3.6, 0.35, l.o(0xa8906c)); } }); }); rond(0.0, -21.0, 1.6, l.o(0x5c4038)); }
+        Truc::ToitMoulin => toit_de_moulin(l, t),
         Truc::PetitColis => { rect(-2.6, -4.4, 5.2, 4.4, l.c(0xdcb27a)); rect(-0.5, -4.4, 1.0, 4.4, l.c(0xf0ca90)); }
         Truc::PansementGeant => { avec(rot(-0.5), || { arrondi(-11.0, -3.4, 22.0, 6.8, 3.0, l.c(0xf4d0a8)); rect(-3.6, -3.0, 7.2, 6.0, l.c(0xfff0dc)); for (x, y) in [(-7.6, -1.2), (-7.6, 1.2), (7.6, -1.2), (7.6, 1.2), (-5.6, 0.0), (5.6, 0.0)] { rond(x, y, 0.4, l.o(0xd0a880)); } }); }
         Truc::Pain => { ovale(0.0, -1.6, 3.6, 1.7, l.c(0xe0a458)); for x in [-1.6, 0.0, 1.6] { ligne(x - 0.5, -2.6, x + 0.5, -1.4, 0.4, l.c(0xf8dca0)); } }
@@ -149,3 +153,16 @@ fn periscope(m: &Monde, l: &Lumiere) {
     rect(-2.0, -24.0, 4.0, 25.0, o); rect(-2.0, -24.0, 1.8, 25.0, c); ovale(0.0, 0.8, 7.0, 1.6, l.o(0x6a5040)); for d in [-5.0, 0.0, 4.6] { rond(d, 0.6, 1.4, l.o(0x8a6a50)); }
     arrondi(-4.2 + non * 0.3, -31.0, 8.4, 8.0, 2.4, c); rond(non, -27.0, 3.8, l.o(0x34505c)); rond(non, -27.0, 3.0, l.c(0xffffff)); if (t * 0.4).fract() > 0.94 { rond(non, -27.0, 3.1, c); } else { rond(non * 1.3 - 0.5, -27.0, 1.5, l.o(0x2a2436)); rond(non * 1.3 - 1.0, -27.6, 0.5, WHITE); }
 }
+/// Le toit d'un moulin, avec ses ailes. Ce n'est pas le bon.
+pub fn toit_de_moulin(l: &Lumiere, t: f32) { trace("M-10 -16.500C-9 -22 -5 -26 0 -28C5 -26 9 -22 10 -16.500Z", l.c(0xa88458)); trace("M2 -16.500C3 -21 2 -25 0 -28C5 -26 9 -22 10 -16.500Z", l.o(0x8c6a46)); avec(en(0.0, -21.0) * rot(t * 0.9), || for i in 0..4 { avec(rot(i as f32 * 1.5708), || { ligne(0.0, 0.0, 0.0, -21.0, 0.9, l.c(0x8a5c40)); poly(&[vec2(0.4, -5.0), vec2(5.0, -5.0), vec2(5.0, -20.4), vec2(0.4, -20.4)], alpha(l.c(0xfff6e0), 0.95)); for k in 0..4 { ligne(0.4, -8.0 - k as f32 * 3.6, 5.0, -8.0 - k as f32 * 3.6, 0.35, l.o(0xa8906c)); } }); }); rond(0.0, -21.0, 1.6, l.o(0x5c4038)); }
+/// Oublié par la vague : chapeau de paille, lunettes noires, et son cocktail toujours plein.
+fn passager(l: &Lumiere, t: f32, nage: bool, marche: bool) {
+    let peau = l.c(0xf4ccb0); let buste = |y: f32| {
+        ovale(0.4, y - 7.0, 4.0, 5.0, peau); trace_chapeau(l, y - 9.6); arrondi(1.0, y - 8.8, 4.2, 2.0, 0.7, l.o(0x20202c)); courbe(vec2(0.8, y - 4.6), vec2(2.4, y - 3.6), vec2(3.8, y - 5.0), 0.6, 0.6, l.o(0x8a4c4c));
+        let m = vec2(9.0, y - 5.0 + (t * 2.0).sin() * 0.6); courbe(vec2(3.0, y + 1.0), vec2(8.0, y + 1.0), m, 2.4, 2.0, peau); avec(en(m.x, m.y - 0.6), || { poly(&[vec2(-3.6, -8.0), vec2(3.6, -8.0), vec2(0.0, -3.6)], l.c(0xf79a6c)); ligne(0.0, -3.8, 0.0, 0.0, 0.5, l.c(0xe8f4f8)); ligne(1.0, -7.0, 3.6, -12.0, 0.4, l.c(0xd8584c)); poly(&[vec2(0.8, -12.0), vec2(6.0, -13.0), vec2(3.8, -10.4)], l.c(0xf47ca0)); });
+    };
+    if nage { let b = t * 6.0; courbe(vec2(-3.0, -3.0), vec2(-7.0, -9.0 - 3.0 * b.sin()), vec2(-10.0 + 3.0 * b.cos(), -2.0), 2.4, 2.0, peau); buste(-3.0); ovale(0.0, -1.4, 5.0, 2.0, l.c(0xf6f0dc)); for i in 0..4 { let u = (t * 1.6 + i as f32 * 0.25).fract(); ovale(-9.0 - u * 12.0, 1.0, 2.6 * (1.0 - u), 0.9, l.c(0xffffff)); } return; }
+    let w = t * 10.0; for i in 0..2 { let q = if marche { (w + i as f32 * 3.14).sin() * 4.0 } else { i as f32 * 3.6 - 1.8 }; trait_(vec2(i as f32 * 1.6 - 0.8, -13.0), vec2(q, -1.0), 2.6, if i == 0 { l.o(0xe0b498) } else { peau }); arrondi(q - 1.2, -1.4, 4.2, 1.6, 0.7, l.o(0xd8584c)); }
+    trace("M-4.600 -30C-4.600 -32 4.600 -32 4.800 -30L4.600 -17L-4.600 -17Z", l.c(0x58b8b0)); for (x, y) in [(-2.4, -27.0), (2.0, -25.0), (-1.0, -21.6), (3.0, -20.4)] { rond(x, y, 1.1, l.c(0xffe48a)); rond(x, y, 0.4, l.c(0xe8604c)); } rect(-4.6, -17.6, 9.2, 5.4, l.c(0xf0e4cc)); courbe(vec2(-3.6, -29.0), vec2(-6.4, -24.0), vec2(-4.6, -18.0), 2.4, 2.0, peau); buste(-30.6);
+}
+fn trace_chapeau(l: &Lumiere, y: f32) { ovale(0.4, y, 7.4, 1.5, l.c(0xf0d08a)); arrondi(-3.4, y - 4.6, 7.6, 4.8, 2.0, l.c(0xf0d08a)); rect(-3.4, y - 1.8, 7.6, 1.2, l.c(0xd8584c)); }

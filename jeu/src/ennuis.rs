@@ -153,7 +153,7 @@ fn phare_loin(m: &Monde, l: &Lumiere, a: &Acteur) {
     let y = HORIZON + 3.0; let mort = m.phare.panne.is_some();
     avec(en(a.x, y) * ech(1.25, 1.25), || {
         ovale(0.0, 0.4, 15.0, 3.0, l.o(0x8a7c84)); trace("M-3.200 0L-2 -17L2 -17L3.200 0Z", l.c(0xfff3de)); for (y, w) in [(-5.0, 2.9), (-12.0, 2.4)] { rect(-w, y, w * 2.0, 3.4, l.c(0x5c8cc0)); } rect(-2.0, -20.6, 4.0, 3.6, l.o(0x4c5468)); trace("M-3 -20.400L0 -24L3 -20.400Z", l.c(0x4a78ac)); rect(-3.0, -17.4, 6.0, 0.9, l.c(0xf0e2c8));
-        let on = match m.effet(Effet::Duel) { Some(q) => !mort && duel(q) >= 0.5, None => !mort && (a.age * 0.8).fract() < 0.5 };
+        let on = if let Some(v) = crate::degats::sa_lampe(m) { v } else { match m.effet(Effet::Duel) { Some(q) => !mort && duel(q) >= 0.5, None => !mort && (a.age * 0.8).fract() < 0.5 } };
         if on { lueur(0.0, -18.8, 40.0, 26.0, hex(0xd4ecff), 0.9); rond(0.0, -18.8, 2.2, WHITE); for s in [-1.0, 1.0] { poly(&[vec2(0.0, -19.4), vec2(s * 90.0, -25.0), vec2(s * 90.0, -12.0), vec2(0.0, -18.2)], P::H(0.0, alpha(hex(0xd4ecff), 0.6), s * 90.0, alpha(hex(0xd4ecff), 0.0))); } }
         if mort { for i in 0..5 { let k = (m.t * 0.45 + i as f32 / 5.0).fract(); rond((k * 6.0 + i as f32).sin() * 2.0, -20.0 - k * 22.0, 1.4 + k * 4.0, alpha(l.o(0x5a5666), 0.65 * (1.0 - k))); } }
     });

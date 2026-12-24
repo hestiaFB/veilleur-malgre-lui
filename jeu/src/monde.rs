@@ -350,7 +350,7 @@ impl Monde {
         let vacille = self.effet(Effet::Vacille).map_or(0.0, |t| if t < 0.95 { 0.075 * (t / 0.95 * 3.1416).sin() } else { 0.24 * lisser((t - 0.95) / 1.3) });
         let corde = self.barque().map_or(0.0, |x| -0.3 * lisser((96.0 - x) / 17.0));
         let chat = self.effet(Effet::Chat).map_or(0.0, |t| -crate::fins::poussee(t));
-        p.angle + vacille + corde + chat + 0.04 * p.croix as f32
+        p.angle + vacille + corde + chat + 0.04 * p.croix as f32 + crate::degats::penche(self)
     }
     /// La barque attachée au phare, avec ou sans lui dedans.
     pub fn barque(&self) -> Option<f32> {
@@ -811,7 +811,8 @@ impl Monde {
             Panne::Ampoule => { let k = de(4); self.phare.teinte = if k > 2 { 0 } else { k }; }
             Panne::Vitres => {}
             Panne::Courant => self.phare.scotch = true,
-            Panne::Toit => { let k = de(4); self.phare.toit = k; }
+            // 5 : le toit du moulin. 6 : le sien, de travers. 7 : le sien, comme avant.
+            Panne::Toit => { let k = de(4); if k == 8 { self.phare.teinte = 3; } self.phare.toit = match k { 7 => 0, 8 => 1, k => k }; }
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
             Panne::Penche => { self.phare.vise = -0.045; self.phare.etai = true; }
             Panne::Casse => self.phare.pansement = true,
@@ -879,6 +880,7 @@ impl Monde {
         if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         if let Some((x, _)) = crate::dominos::recule(self) { self.heros.x = x; self.heros.y = sol(x); }
         if let Some((x, y, g)) = crate::numeros::girouette(self) { (self.heros.x, self.heros.y, self.heros.gauche) = (x, y, g); }
+        if let Some((x, y)) = crate::degats::accroche(self) { (self.heros.x, self.heros.y) = (x, y); }
         // Il vient vers nous à grands pas.
         if self.effet(Effet::Vitre).is_some() { self.heros.chemin += VITESSE * dt; }
         for a in self.objets.values_mut() {

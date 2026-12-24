@@ -25,6 +25,7 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
     let ys = [v.y0.min(0.0), 45.0, 92.0, 132.0, HORIZON + 1.0];
     for i in 0..4 { rect(v.x0, ys[i], v.x1 - v.x0, ys[i + 1] - ys[i], P::V(ys[i], l.ciel[i], ys[i + 1], l.ciel[i + 1])); }
     let ouvert = (1.0 - l.gris) * (1.0 - 0.55 * m.air.voile);
+    let ouvert = ouvert * (1.0 - crate::degats::noir_partout(m));
     if l.nuit > 0.05 && ouvert > 0.2 {
         for i in 0..150 {
             let x = v.x0 + hasard(i * 3) * (v.x1 - v.x0);
@@ -39,7 +40,7 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
     // L'astre s'efface en douceur derrière la grisaille.
     let (mut x, y, soleil) = astre(m);
     // Un voile pâlit le soleil. La lune, elle, reste nette.
-    let k = m.air.astre() * if soleil { 1.0 - 0.3 * m.air.voile } else { 1.0 };
+    let k = m.air.astre() * if soleil { 1.0 - 0.3 * m.air.voile } else { 1.0 } * (1.0 - crate::degats::noir_partout(m));
     if k <= 0.02 { return; }
     if let Some(t) = m.effet(Effet::Extinction) {
         // Éteint. Puis quelque chose lâche, là-haut.
@@ -355,11 +356,12 @@ pub fn pin(m: &Monde, l: &Lumiere) {
 pub fn allume(_: &Monde, l: &Lumiere) -> bool { l.nuit > 0.35 }
 pub fn lampe(m: &Monde) -> f32 {
     if let Some(v) = crate::ennuis::ma_lampe(m) { return v; }
+    if let Some(v) = crate::degats::ma_lampe(m).filter(|_| m.eclaire()) { return v; }
     if let Some(t) = m.effet(Effet::PhareClignote) { return if (t * 7.0).sin() > -0.2 { 1.0 } else { 0.1 }; }
     // Il hésite une fraction de seconde avant de repartir.
     if m.eclaire() { if m.phare.repare < 0.3 && (m.phare.repare * 22.0).sin() < 0.0 { 0.2 } else { 1.0 } } else { 0.0 }
 }
-fn couleur_lampe(m: &Monde) -> u32 { match m.phare.teinte { 1 => 0xffb0dc, 2 => 0xb4ffb0, _ => annee::teinte_lampe(m).unwrap_or(0xfff2c0) } }
+fn couleur_lampe(m: &Monde) -> u32 { match m.phare.teinte { 1 => 0xffb0dc, 2 => 0xb4ffb0, 3 => 0xff9a34, _ => annee::teinte_lampe(m).unwrap_or(0xfff2c0) } }
 /// Tout ce que subit le phare en bloc : il penche, décolle, suit la main ou se retrouve sur la tête.
 pub fn pivot(m: &Monde) -> Affine2 {
     let bas = GALERIE_Y + 113.0;
@@ -408,7 +410,7 @@ pub fn phare(m: &Monde, l: &Lumiere) {
         if p.etai { for (a, b, c) in [(-30.0, 113.0, 0xd8ac74), (-24.0, 113.5, 0xc89a60)] { trait_(vec2(a, b), vec2(-10.0, 58.0), 2.4, l.c(c)); } arrondi(-32.0, 111.0, 10.0, 2.6, 0.8, l.o(0x8a6048)); }
         fut(m, l, if casse || p.pansement { 3 } else { 0 }, 6);
         if casse { arrachement(l, 56.7); }
-        porte(l);
+        if let Some((dx, large)) = crate::degats::facade(m, 105.0, 0.0) { avec(en(dx, 0.0) * ech(large, 1.0), || porte(l)); }
         clou(m, l);
         if casse { return; }
         if !p.pansement { fut(m, l, 0, 3); lanterne(m, l, lampe(m)); }
@@ -570,8 +572,9 @@ pub fn fut(m: &Monde, l: &Lumiere, a: usize, b: usize) {
     for (n, y) in [31.0, 66.0].into_iter().enumerate() {
         if !((a as f32 * 18.9)..(b as f32 * 18.9)).contains(&y) || (n == 1 && p.panne == Some(Panne::Ecroule)) { continue; }
         // La fenêtre du haut a été remise à l'envers.
-        let t = en(-1.0, y) * if p.refait { if n == 0 { rot(3.0) } else { rot(0.22) } } else { rot(0.0) };
-        if on { lueur(-1.0, y, 15.0, 15.0, hex(0xffc860), 0.6); }
+        let Some((dx, large)) = crate::degats::facade(m, y, n as f32 * 2.2) else { continue };
+        let t = en(-1.0 * large + dx, y) * ech(large, 1.0) * if p.refait { if n == 0 { rot(3.0) } else { rot(0.22) } } else { rot(0.0) };
+        if on { lueur(dx - 1.0, y, 15.0, 15.0, hex(0xffc860), 0.6); }
         avec(t, || {
             trace("M-3.600 5.500L-3.600 -1.500C-3.600 -7 3.600 -7 3.600 -1.500L3.600 5.500Z", l.c(0xfffcec));
             trace("M-2.600 4.600L-2.600 -1.300C-2.600 -5.400 2.600 -5.400 2.600 -1.300L2.600 4.600Z", if on { P::V(-5.0, hex(0xffe89a), 5.0, hex(0xffc658)) } else { P::V(-5.0, l.o(0x8fb4c4), 5.0, l.c(0xb8d4de)) });
@@ -608,7 +611,13 @@ fn trou(m: &Monde, l: &Lumiere) {
         if m.phare.rond { rond(0.0, 0.0, 6.4, l.c(0xd08e6c)); rond(0.0, 0.0, 5.4, l.o(0x3c3440)); ovale(0.0, -4.6, 3.6, 0.6, alpha(l.o(0x20202c), 0.5)); }
         else { trace("M-6 -5L-2 -7L2.500 -5.500L6.500 -2L5 3L6 6L0.500 7L-4 5.500L-7 2Z", l.c(0xd08e6c)); trace("M-4.600 -3.800L-1.600 -5.200L2 -4L5 -1.400L3.800 2.600L4.400 4.600L0.400 5.400L-3 4.200L-5.400 1.400Z", l.o(0x3c3440)); }
         match m.phare.trou {
-            1 => for (y, a) in [(-4.0, 0.2), (0.4, -0.16), (4.6, 0.1)] { avec(en(0.0, y) * rot(a), || { arrondi(-9.6, -1.6, 19.2, 3.2, 0.5, l.c(0xd8a870)); rect(-9.6, 0.7, 19.2, 0.8, l.o(0xb08254)); for x in [-7.8, 7.8] { rond(x, 0.0, 0.5, l.o(0x504040)); } }); },
+            // La mouette, en peinture. Elle ne se trouve pas ressemblante : elle le retourne.
+            n @ (3 | 4) => avec(rot(0.05), || {
+                ligne(-5.0, -8.0, 0.0, -12.0, 0.35, l.o(0x6a5450)); ligne(5.0, -8.0, 0.0, -12.0, 0.35, l.o(0x6a5450));
+                if n == 3 { arrondi(-8.8, -8.4, 17.6, 17.0, 0.8, l.c(0xe8bc60)); rect(-7.2, -6.8, 14.4, 13.8, l.c(0xb8dcec)); avec(en(-0.4, 0.6) * ech(0.86, 0.86), || crate::vie::poulet(l)); }
+                else { arrondi(-8.8, -8.4, 17.6, 17.0, 0.8, l.o(0xb08254)); rect(-7.2, -6.8, 14.4, 13.8, l.c(0xd8bc90)); ligne(-7.2, -6.8, 7.2, 7.0, 1.0, l.o(0xb08254)); ligne(7.2, -6.8, -7.2, 7.0, 1.0, l.o(0xb08254)); }
+            }),
+            1 => for (y, a) in [(-4.0, 0.2), (0.4, -0.16), (4.6, 0.1)] { avec(en(0.0, y - 1.6 * crate::degats::frappe(m)) * rot(a + 0.12 * crate::degats::frappe(m)), || { arrondi(-9.6, -1.6, 19.2, 3.2, 0.5, l.c(0xd8a870)); rect(-9.6, 0.7, 19.2, 0.8, l.o(0xb08254)); for x in [-7.8, 7.8] { rond(x, 0.0, 0.5, l.o(0x504040)); } }); },
             2 => avec(rot(0.09), || { ligne(-5.0, -7.0, 0.0, -11.0, 0.35, l.o(0x6a5450)); ligne(5.0, -7.0, 0.0, -11.0, 0.35, l.o(0x6a5450)); arrondi(-8.4, -7.4, 16.8, 14.6, 0.8, l.c(0xe8bc60)); arrondi(-6.8, -5.8, 13.6, 11.4, 0.3, l.c(0x9cd0e8)); trace("M-6.800 2C-3 0.500 3 3 6.800 1.500L6.800 5.600L-6.800 5.600Z", l.c(0x5c9ab8)); rect(-1.0, -3.0, 2.4, 5.6, l.c(0xfff3de)); rect(-1.0, -1.4, 2.4, 1.6, l.c(0xe0705c)); rond(3.8, -3.6, 1.2, l.c(0xffd860)); }),
             _ => {}
         }
@@ -658,6 +667,8 @@ pub fn dome(l: &Lumiere, n: u8) {
         2 => { ligne(0.0, -17.0, 0.0, -34.0, 0.8, l.o(0x59606e)); avec(en(0.0, -25.0) * ech(1.15, 1.0), || { trace("M-13 7C-12 -4 -5 -8 0 -8C5 -8 12 -4 13 7C10.500 5 8 5.200 6.500 7C4 5 2 5 0 7C-2 5 -4 5 -6.500 7C-8 5.200 -10.500 5 -13 7Z", l.c(0x6ca4d0)); trace("M0 -8C5 -8 12 -4 13 7C10.500 5 8 5.200 6.500 7C6 0 4 -6 0 -8Z", l.o(0x5a90bc)); trace("M0 -8C-4 -6 -6 0 -6.500 7C-4 5 -2 5 0 7Z", l.c(0xfff3de)); }); }
         3 => { trace("M-15 -17C-13 -25 -7 -28 0 -28C7 -28 13 -25 15 -17Z", l.c(0xc8764c)); trace("M3 -17C5 -22 4 -26 2 -28C8 -27.600 13 -25 15 -17Z", l.o(0xb06440)); for y in [-19.6, -23.2] { courbe(vec2(-12.0, y + 0.6), vec2(0.0, y - 1.0), vec2(12.0, y + 0.6), 0.4, 0.4, l.o(0x8a4c34)); } arrondi(-16.0, -18.0, 32.0, 1.9, 0.9, l.c(0xf0d0a0)); }
         4 => { trace("M-8.800 -16L-6 -28L6 -28L8.800 -16Z", l.c(0xf0b848)); trace("M2 -16L1.600 -28L6 -28L8.800 -16Z", l.o(0xd89a38)); arrondi(-9.4, -17.4, 18.8, 1.8, 0.8, l.c(0xffd878)); courbe(vec2(-8.0, -17.0), vec2(-15.0, -9.0), vec2(-7.6, -6.0), 0.5, 0.5, l.o(0x59606e)); }
+        5 => crate::trucs::toit_de_moulin(l, 0.4),
+        6 => avec(en(2.6, -16.5) * rot(0.24) * en(0.0, 16.5), || dome(l, 0)),
         _ => {
             trace("M-9.500 -16.500C-8.500 -21.500 -4.500 -23 -1.500 -28.500L1.500 -28.500C4.500 -23 8.500 -21.500 9.500 -16.500Z", l.c(0xd8604e));
             trace("M2.200 -16.500C3 -21 1.500 -25 0.800 -28.500L1.500 -28.500C4.500 -23 8.500 -21.500 9.500 -16.500Z", l.o(0xc8584c));
@@ -682,7 +693,9 @@ pub fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
     if v <= 0.5 { poly(&[vec2(-5.0, -16.0), vec2(-2.4, -16.0), vec2(-5.8, -3.0), vec2(-6.6, -3.0)], alpha(WHITE, 0.16)); }
     for x in [-6.8, -2.4, 2.4, 6.8] { ligne(x, -17.0, x, 0.0, 0.8, l.o(0x59606e)); }
     if p.panne == Some(Panne::Vitres) { salissure(m, l); }
-    if !nu { dome(l, p.toit); } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
+    // La casserole n'était pas vide.
+    if p.teinte == 3 { for (i, (x, h)) in [(-5.6, 12.0), (-3.6, 16.6), (-1.0, 9.0), (1.4, 15.0), (3.8, 11.0), (5.8, 16.0)].into_iter().enumerate() { let h = h * lisse(p.repare / (0.6 + 0.3 * i as f32)); trait_(vec2(x, -17.4), vec2(x, -17.4 + h), 2.8, l.c(0xf08838)); rond(x, -17.4 + h, 1.7, l.c(0xf08838)); } rect(-7.4, -18.2, 14.8, 2.0, l.c(0xf49a48)); }
+    if !nu { if p.toit == 5 { crate::trucs::toit_de_moulin(l, m.t); } else if p.toit != 2 || !crate::degats::parapluie_ferme(m, l) { dome(l, p.toit); } } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
     // La neige du toit, tant qu'elle ne lui est pas tombée dessus.
     if !nu && p.toit == 0 && !m.toit_nu && m.neige_au_sol() > 0.0 {
         trace("M-10.500 -16C-10 -21.500 -5 -24 -2 -29.500L2 -29.500C5 -24 10 -21.500 10.500 -16C8.500 -14.200 7.500 -17.400 5 -16.600C3 -13.800 1.500 -17.600 -1 -16.800C-3.500 -14 -5 -17.600 -7 -16.400C-8.500 -14.600 -9.500 -15 -10.500 -16Z", alpha(l.c(0xfbfdff), m.neige_au_sol()));
@@ -724,7 +737,7 @@ fn guirlande(m: &Monde, l: &Lumiere) {
     for i in 0..30 {
         let q = p(i as f32 / 29.0).0 + vec2(0.0, 1.0);
         let c = hex([0xff6a5c, 0x7fe08a, 0xffd860, 0x78b4ff][i % 4]);
-        let on = 0.35 + 0.65 * lisse(0.5 + 0.8 * (m.t * 1.6 + i as f32 * 2.1).sin());
+        let on = (0.35 + 0.65 * lisse(0.5 + 0.8 * (m.t * 1.6 + i as f32 * 2.1).sin())) * (1.0 - crate::degats::noir_partout(m));
         if l.nuit > 0.2 { lueur(q.x, q.y, 6.5, 6.5, c, 0.6 * on * l.nuit); }
         ovale(q.x, q.y, 1.0, 1.3, mix(l.c(0x908080), c, on));
     }
@@ -804,10 +817,10 @@ pub fn camp(m: &Monde, l: &Lumiere) {
     // Lanterne suspendue.
     ligne(161.0, y - 24.0, 161.0, y - 18.0, 0.4, l.o(0x4c4450)); arrondi(159.2, y - 18.0, 3.6, 4.6, 0.8, if l.nuit > 0.3 { hex(0xffe49a) } else { l.c(0xe8dcc0) }); arrondi(158.8, y - 18.8, 4.4, 1.2, 0.4, l.o(0x6a5a58));
     // Toile, en lés clairs et foncés, avec un bord festonné.
-    let haut = |k: f32| y - 28.0 + k * 7.0 + (k * 3.14).sin() * (3.4 - crate::gags::gonfle(m)) + b(k);
+    let cor = crate::degats::corne(m); let haut = |k: f32| y - 28.0 + k * 7.0 + (k * 3.14).sin() * (3.4 - crate::gags::gonfle(m)) + b(k) - cor * (k * 13.0 + (m.t * 34.0 + k * 9.0).sin() * 2.2 * k);
     for i in 0..8 {
         let (a, c) = (i as f32 / 8.0, (i + 1) as f32 / 8.0);
-        let xs = |k: f32| 138.0 + k * 52.0;
+        let xs = |k: f32| 138.0 + k * (52.0 + 20.0 * cor);
         let mut v: Vec<Vec2> = (0..=4).map(|j| { let k = a + (c - a) * j as f32 / 4.0; vec2(xs(k), haut(k) - 1.0) }).collect();
         v.extend((0..=6).map(|j| { let u = j as f32 / 6.0; let k = c - (c - a) * u; vec2(xs(k), haut(k) + 5.0 + (u * 3.14).sin() * 2.2) }));
         forme(&v, P::V(y - 29.0, l.c(if i % 2 == 0 { 0xf79a4c } else { 0xffe6c4 }), y - 13.0, l.o(if i % 2 == 0 { 0xe88640 } else { 0xf0d0ac })));
@@ -830,14 +843,14 @@ fn sapin(m: &Monde, l: &Lumiere) {
             forme(&[vec2(s, b - h), vec2(w * 0.45, b - 1.2), vec2(w, b), vec2(w * 0.4, b + 1.4), vec2(0.8, b + 0.9)], l.o(0x4c8060));
         }
         for (i, (dx, dy)) in [(-5.0, -0.6), (0.6, -1.6), (5.6, -0.4), (-3.0, -6.4), (3.4, -6.2), (-0.8, -11.4), (2.0, -12.6)].into_iter().enumerate() {
-            let c = hex([0xffd860, 0xff7a68, 0x9cd4ff][i % 3]); let on = 0.5 + 0.5 * (m.t * 1.7 + i as f32 * 1.9).sin();
+            let c = hex([0xffd860, 0xff7a68, 0x9cd4ff][i % 3]); let on = (0.5 + 0.5 * (m.t * 1.7 + i as f32 * 1.9).sin()) * (1.0 - crate::degats::noir_partout(m)); let c = mix(c, l.o(0x5c5468), crate::degats::noir_partout(m));
             lueur(dx, dy, 4.0, 4.0, c, 0.5 * on * l.nuit); rond(dx, dy, 0.9, mix(l.c(0xffe0c0), c, 0.4 + on * 0.6));
         }
         lueur(0.0, -20.0, 7.0, 7.0, hex(0xffe490), 0.5 * l.nuit); eclat(0.0, -19.6, 3.2, hex(0xffdf7c));
     });
 }
 
-pub fn feu_eteint(m: &Monde) -> bool { m.air.pluie + m.air.grele > 0.3 || m.enleves.contains(&Decor::Feu) }
+pub fn feu_eteint(m: &Monde) -> bool { m.air.pluie + m.air.grele > 0.3 || m.enleves.contains(&Decor::Feu) || crate::degats::noir_partout(m) > 0.5 }
 pub fn halo_feu(m: &Monde, l: &Lumiere) {
     if feu_eteint(m) { return; }
     let s = 1.0 + (m.t * 5.0).sin() * 0.03 + (m.t * 7.7).sin() * 0.02;

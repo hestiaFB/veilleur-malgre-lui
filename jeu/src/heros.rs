@@ -214,7 +214,8 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
             ovale(0.0, 1.4, 14.0, 1.5, alpha(l.c(0xffffff), 0.7)); for i in 0..5 { rond(-9.0 - i as f32 * 2.6, 0.4 + (t * 6.0 + i as f32).sin() * 0.8, 1.0, alpha(l.c(0xffffff), 0.6)); }
         }
         // Les mains sur le poteau gauche du linge, et le reste au vent.
-        Pose::Drapeau => avec(en((h.x - 205.0) / ECH, (177.0 - h.y) / ECH) * rot(-1.57 + (t * 6.3).sin() * 0.09) * en(0.0, 33.0), || debout(m, l, f, coiffe)),
+        // Au poteau du linge, ou au phare.
+        Pose::Drapeau => avec({ let (px, py) = if h.x > 260.0 { (318.0, 150.0) } else { (205.0, 177.0) }; en((h.x - px) / ECH, (py - h.y) / ECH) } * rot(-1.57 + (t * 6.3).sin() * 0.09) * en(0.0, 33.0), || debout(m, l, f, coiffe)),
         Pose::Toupie => avec(ech({ let c = (t * 13.0).cos(); c.abs().max(0.22) * c.signum() }, 1.0), || debout(m, l, f, coiffe)),
         Pose::Gele => {
             let q = (t * 40.0).sin() * 0.25 * (1.0 - lisse(m.depuis - 1.0));

@@ -250,6 +250,10 @@ pub enum Truc {
     TenteVole, TentePeriscope, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
     Allumette, Bouton, Clou, Marteau, Morceau(u8), Lunettes, Tampon, Bouteille, Lettre, Ampoule, Ventouse, Chapeau, Colis, Peigne,
     Journal, Page, Crabe, Bouee, Barquette, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture, Crepe, Periscope, PetiteTortue,
+    /// Un passager du paquebot, son cocktail à la main.
+    Passager,
+    /// Une part de pizza. Un chiffon.
+    PartPizza, Chiffon,
 }
 
 /// Ce que quelqu'un porte. Ce qu'on tient se range à la fin de la scène ; le reste dure jusqu'au fondu.
@@ -310,10 +314,20 @@ pub enum Gag {
     BonhommeCroise, GrosNez, SeauGrele, Nappage, SeauBout, EtoileRit, NuageMouette, Trouee,
     /// Le renne tire la tente. Le bateau s'échoue dans son dos. L'étiquette sort du feu.
     Attelage, Echoue, EtiquetteFeu,
+    /// Les pannes : la mouette tire (sur la lampe, sur lui, sur elle), puis elle souffle sur sa patte. La corne de brume, et le mur de tôle.
+    Tir, TirRate, TirRetour, Fumette, Corne, Tole,
+    /// Le crabe clignote, puis il rend le bout de câble. La pluie du petit nuage. Le toit fait le tour de l'horizon. La baleine a le nez rouge, et son éternuement gèle.
+    CrabePhare, BoutCable, PluiePerso, ToitHorizon, Enrhume, EternueGele,
+    /// La moustache du phare. Le parachute sur toute l'île. Les canetons. Le bras de fer. La photo de la mouette. Le papillon sur son nez. Les deux phares se répondent. Sa moustache dans le ciel.
+    MoustachePhare, VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, Reponse, MoustacheCiel,
+    /// Les réparations : le phare tourne, il éternue des étincelles, sa moustache s'ouvre en parapluie, tout s'éteint sauf la lampe, il frotte avec sa moustache.
+    Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
+    /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
+    ScotchEtire, BouleScotch, ManteauCloue, ParapluieFerme, Souleve, Frappe, PencheTrop,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
-    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue) }
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue | Gag::MoustachePhare | Gag::BouleScotch | Gag::ManteauCloue) }
 }
 
 /// Ce que l'île garde quelques histoires, après coup.

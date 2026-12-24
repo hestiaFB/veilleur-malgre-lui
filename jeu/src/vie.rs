@@ -50,7 +50,7 @@ pub fn poste(m: &Monde, l: &Lumiere, etape: u8, marche: bool) {
 /// Le hamac tourne sur lui-même : de combien, en radians.
 pub fn tour(m: &Monde) -> f32 { m.effet(Effet::Tonneau).map_or((m.t * 1.3).sin() * 0.04, |q| lisse(q / 0.75) * std::f32::consts::TAU) }
 
-fn poulet(l: &Lumiere) {
+pub fn poulet(l: &Lumiere) {
     // Très ressemblant, selon lui.
     ovale(0.4, 1.6, 4.6, 3.8, l.c(0xfff3de)); trace("M4 0C7 -1 7.400 -4 6.600 -5.400C5 -4 3.600 -3 3 -1Z", l.c(0xf0d0a0)); rond(-3.4, -2.8, 2.2, l.c(0xfff3de));
     for x in [-4.4, -3.2, -2.0] { rond(x, -5.0, 0.9, l.c(0xe8483c)); } trace("M-5.400 -3L-7.600 -2.200L-5.400 -1.600Z", l.c(0xf7a03c)); rond(-5.0, -0.8, 0.8, l.c(0xe8483c));

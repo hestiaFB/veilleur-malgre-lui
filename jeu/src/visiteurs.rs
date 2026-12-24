@@ -67,6 +67,7 @@ pub fn poisson(l: &Lumiere) { trace("M-6 0C-3 -4 2.500 -3.600 4.500 -0.500L8 -3.
 /// La mouette de l'île : posée, elle observe le gardien, et se moque de lui.
 fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
+    if crate::degats::avalee(m) { return; }
     // Posée : sur l'ardoise, sur le toit du phare ou sur la tête du gardien.
     let posee = (a.x - PERCHOIR.0).abs() < 1.0 || (a.x - PHARE_X).abs() < 3.0 && a.y < 60.0 || m.objets.get(&Objet::Bonhomme).is_some_and(|b| (a.x - b.x).abs() < 2.0) || a.y > 182.0 || (a.x - m.heros.x).abs() < 14.0 && a.y > m.heros.y - 52.0;
     let posee = posee || m.objets.contains_key(&Objet::Nid) && (a.x - PHARE_X).abs() < 2.0;
@@ -374,17 +375,19 @@ fn tortue(m: &Monde, l: &Lumiere, a: &Acteur, bebe: bool) {
 }
 
 fn canard(m: &Monde, l: &Lumiere, a: &Acteur) {
-    avec(en(a.x, a.y + (m.t * 0.9).sin() * 1.6) * rot((m.t * 0.7).sin() * 0.03), || {
-        let (h, b) = (l.c(0xffe46c), l.o(0xf4b83c));
-        trace("M-62 -22C-62 -44 -40 -52 -14 -50C10 -48 34 -46 46 -58C54 -66 68 -66 66 -52C64 -20 48 8 0 8C-40 8 -62 0 -62 -22Z", P::V(-60.0, h, 8.0, b));
-        trace("M66 -52C64 -20 48 8 0 8C-20 8 -36 6 -46 0C-10 4 36 -6 50 -44C54 -56 60 -62 66 -52Z", alpha(l.o(0xe8983c), 0.4));
-        rond(-31.0, -76.0, 31.0, P::V(-107.0, h, -40.0, mix(h, b, 0.6))); trace("M-10 -99C4 -88 4 -62 -11 -53C-16 -50 -24 -46 -34 -45.500C-14 -56 -6 -80 -10 -99Z", alpha(l.o(0xe8983c), 0.35));
-        trace("M-10 -30C6 -42 34 -40 40 -34C36 -18 18 -8 4 -12C-6 -15 -12 -22 -10 -30Z", P::V(-40.0, l.c(0xfff09a), -8.0, b)); courbe(vec2(-6.0, -24.0), vec2(8.0, -8.0), vec2(34.0, -26.0), 1.2, 0.6, alpha(l.o(0xc87830), 0.5));
-        trace("M-56 -74C-66 -82 -84 -80 -86 -74C-86 -69 -70 -64 -55 -67Z", l.c(0xf79a4c)); trace("M-85.500 -73C-76 -71 -64 -71 -55 -71L-55 -67C-70 -64 -84 -68 -85.500 -73Z", l.o(0xe07c40));
-        ovale(-44.0, -84.0, 5.4, 6.8, l.c(0xffffff)); ovale(-45.4, -83.4, 3.4, 4.8, l.o(0x2a2436)); rond(-46.6, -86.0, 1.4, WHITE); ovale(-34.0, -70.0, 5.0, 3.0, alpha(l.c(0xf08a60), 0.4));
-        avec(en(-22.0, -98.0) * rot(0.5), || ovale(0.0, 0.0, 8.0, 3.0, alpha(WHITE, 0.55 * (1.0 - l.nuit * 0.7))));
-    });
+    avec(en(a.x, a.y + (m.t * 0.9).sin() * 1.6) * rot((m.t * 0.7).sin() * 0.03), || canard_nu(m, l));
     if a.y > 195.0 { ecume(m, l, a.x, a.y + 7.0, 126.0); }
+}
+/// Lui seul, sans la houle. Ses petits sont pareils.
+pub fn canard_nu(_m: &Monde, l: &Lumiere) {
+    let (h, b) = (l.c(0xffe46c), l.o(0xf4b83c));
+    trace("M-62 -22C-62 -44 -40 -52 -14 -50C10 -48 34 -46 46 -58C54 -66 68 -66 66 -52C64 -20 48 8 0 8C-40 8 -62 0 -62 -22Z", P::V(-60.0, h, 8.0, b));
+    trace("M66 -52C64 -20 48 8 0 8C-20 8 -36 6 -46 0C-10 4 36 -6 50 -44C54 -56 60 -62 66 -52Z", alpha(l.o(0xe8983c), 0.4));
+    rond(-31.0, -76.0, 31.0, P::V(-107.0, h, -40.0, mix(h, b, 0.6))); trace("M-10 -99C4 -88 4 -62 -11 -53C-16 -50 -24 -46 -34 -45.500C-14 -56 -6 -80 -10 -99Z", alpha(l.o(0xe8983c), 0.35));
+    trace("M-10 -30C6 -42 34 -40 40 -34C36 -18 18 -8 4 -12C-6 -15 -12 -22 -10 -30Z", P::V(-40.0, l.c(0xfff09a), -8.0, b)); courbe(vec2(-6.0, -24.0), vec2(8.0, -8.0), vec2(34.0, -26.0), 1.2, 0.6, alpha(l.o(0xc87830), 0.5));
+    trace("M-56 -74C-66 -82 -84 -80 -86 -74C-86 -69 -70 -64 -55 -67Z", l.c(0xf79a4c)); trace("M-85.500 -73C-76 -71 -64 -71 -55 -71L-55 -67C-70 -64 -84 -68 -85.500 -73Z", l.o(0xe07c40));
+    ovale(-44.0, -84.0, 5.4, 6.8, l.c(0xffffff)); ovale(-45.4, -83.4, 3.4, 4.8, l.o(0x2a2436)); rond(-46.6, -86.0, 1.4, WHITE); ovale(-34.0, -70.0, 5.0, 3.0, alpha(l.c(0xf08a60), 0.4));
+    avec(en(-22.0, -98.0) * rot(0.5), || ovale(0.0, 0.0, 8.0, 3.0, alpha(WHITE, 0.55 * (1.0 - l.nuit * 0.7))));
 }
 
 fn poulpe(m: &Monde, l: &Lumiere, a: &Acteur) {
@@ -579,6 +582,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
                 trace("M-32 22C-34 2 -20 -8 0 -7C18 -6 24 6 34 4C38 3 40 -2 40 -6L46 -4C46 10 36 22 20 24Z", P::V(-8.0, l.c(0x7a9cc4), 20.0, l.o(0x5c7cac)));
                 avec(en(42.0, -5.0) * rot((t * 1.4).sin() * 0.14), || trace("M-2 1C-6 -5 -12 -6 -13 -5C-10 -1 -6 2 0 2C6 2 12 -2 14 -7C10 -7 4 -4 2 1Z", l.o(0x5c7cac)));
                 rond(-20.0, 5.0, 1.5, l.o(0x20202c)); rond(-20.5, 4.5, 0.5, WHITE); courbe(vec2(-31.0, 9.0), vec2(-24.0, 13.0), vec2(-16.0, 10.0), 0.8, 0.6, l.o(0x40587c)); ovale(-14.0, 7.6, 3.0, 1.6, alpha(l.c(0xf0a0a8), 0.5));
+                crate::degats::enrhumee(m, l);
             }));
             if y < 194.0 { for i in 0..22 { let k = (t * 0.8 + i as f32 / 22.0).fract(); let d = (hasard(i) - 0.5) * 26.0; rond(a.x - 8.0 + d * k, y - 7.0 - (k * 3.0).sin() * 24.0, 1.3 * (1.0 - k * 0.5), alpha(l.c(0xe8f8ff), 0.9 * (1.0 - k * 0.6))); } }
             crate::numeros::ombre_de_bateau(m, l, a.x, y);

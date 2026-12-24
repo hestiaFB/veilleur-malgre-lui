@@ -11,7 +11,7 @@ use macroquad::prelude::*;
 /// Où en est le vol du phare, sur une échelle de 22 s jouée 2,6 fois plus vite.
 fn vol(m: &Monde) -> Option<f32> { m.effet(Effet::Decollage).map(|t| t * 2.6) }
 pub fn phare_dy(m: &Monde) -> f32 {
-    let Some(t) = vol(m) else { return 0.0 };
+    let Some(t) = vol(m) else { return crate::degats::souleve(m) };
     if t < 3.5 { -0.6 - (m.t * 47.0).sin() * 0.6 * (t / 3.0).min(1.0) }
     else if t < 7.5 { -((t - 3.5) / 4.0).powi(2) * 260.0 }
     else if t < 12.0 { -260.0 }

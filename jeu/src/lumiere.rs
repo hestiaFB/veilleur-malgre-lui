@@ -24,6 +24,9 @@ impl Lumiere {
         let nuit = 1.0 - lisse(((t.heure - (t.lever - 1.1)) / 1.0).min((t.coucher + 1.0 - t.heure) / 1.1));
         let gris = m.gris();
         let f = |s: fn(&Tons) -> u32| mix(mix(hex(s(&a)), hex(s(&b)), k), mix(hex(s(&PLUIE)), hex(s(&PLUIE_NUIT)), nuit), gris);
+        let b = |c: Color| mix(c, Color::new(c.r * 0.3, c.g * 0.32, c.b * 0.42, c.a), crate::degats::noir_partout(m));
+        let f = |s: fn(&Tons) -> u32| b(f(s));
+        let nuit = nuit.max(crate::degats::noir_partout(m));
         Lumiere {
             ciel: [f(|t| t.ciel[0]), f(|t| t.ciel[1]), f(|t| t.ciel[2]), f(|t| t.ciel[3]), f(|t| t.ciel[4])],
             mer: [f(|t| t.mer[0]), f(|t| t.mer[1]), f(|t| t.mer[2])],
