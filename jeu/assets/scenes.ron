@@ -184,12 +184,13 @@
     ]),
   ]),
   (nom: "le_journal", titre: "Lire le journal", role: Vie, poids: 2, prefere: [Soir], etapes: [
+    // Ses gestes sont dans journal.rs : un film par histoire.
     Evenement([
-      (fait: [Marcher(Tente), Regarder(Droite), Effet(Gag(AEnvers), 10.7), Pose(Lit, 6), Montrer(Crabe, 250, 204), Aller(Crabe, 186, 204, 34), Rejoindre(Crabe), Aller(Crabe, 179, 193, 30), Rejoindre(Crabe), Parler(Crabe, Exclamation, 1), Pose(Tend, 0.5), Montrer(Truc(Journal), 178, 184), Attendre(0.5), Cacher(Truc(Journal)), Pose(Surprise, 0.4), Aller(Crabe, 186, 204, 40), Placer(166, 204, Debout), Pose(Doute, 0.7), Pose(Mouais, 1), Aller(Crabe, 256, 206, 50), Pose(Lit, 7)]),
-      (sorte: Vol, fait: [Marcher(Tente), Regarder(Droite), Pose(Lit, 4.6), Montrer(Crabe, 250, 204), Aller(Crabe, 186, 204, 34), Pose(Lit, 1.8), Rejoindre(Crabe), Aller(Crabe, 180, 194, 40), Rejoindre(Crabe), Effet(Gag(PageArrachee), 60), Montrer(Truc(Page), 184, 186), Aller(Crabe, 226, 204, 50), Aller(Truc(Page), 232, 196, 50), Pose(Surprise, 0.7), Pose(Poing, 1), Rejoindre(Crabe), Parler(Crabe, Points, 1.3), Pose(Lit, 3), Parler(Crabe, Idee, 1.2), Pose(Blase, 1), Pose(Lit, 2.4)]),
-      (fait: [Marcher(Tente), Regarder(Droite), Effet(Gag(AEnvers), 9.2), Pose(Lit, 6.4), Parler(Goeland, Note, 1.4), Pose(Doute, 1.2), Pose(Louche, 0.8), Pose(Lit, 6), Pose(Mouais, 1)]),
+      (fait: [Marcher(Tente), Regarder(Droite), Effet(Gag(AEnvers), 20.8), Pose(Lit, 21)]),
+      (sorte: Vol, fait: [Marcher(Tente), Regarder(Droite), Effet(Gag(PageArrachee), 20.2), Pose(Lit, 20.4), Pose(Mouais, 1)]),
+      (fait: [Marcher(Tente), Regarder(Droite), Effet(Gag(Travers), 18.4), Pose(Lit, 9.4), Parler(Goeland, Note, 1.4), Pose(Lit, 7.6)]),
     ], [
-    Marcher(Tente), Regarder(Droite), Pose(Lit, 9), Pose(Mouais, 1), Pose(Lit, 5), Pose(Soupire, 1),
+    Marcher(Tente), Regarder(Droite), Effet(Gag(Journal), 16.8), Pose(Lit, 17), Pose(Soupire, 1),
     ]),
   ]),
   // Il ne dira pas pour qui c'est.
@@ -625,7 +626,7 @@
   // Elle marche. Il y a mis du sien.
   (nom: "l_antenne", titre: "L'établi : l'antenne", role: Vie, poids: 2, radio: Some(3), pluie: false, sorte: [Decharge], etapes: [
     Evenement([
-      (si: Orage, sorte: Decharge, fait: [Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.6), Pose(TeteEnLair, 1.2), Pose(Bricole, 1.6), Piece, Pose(Montre, 0.8), Pose(Interrupteur, 0.5), Montrer(Poste, 124, 190), Parler(Poste, Points, 1), Pose(Doute, 1), Regarder(Droite), Pose(Soupire, 0.8), Effet(Gag(FoudreAntenne), 0.6), Effet(Secousse, 0.6), Effet(Zap, 0.7), Habiller(Allumee), Pose(Electrise, 0.7), Effet(Gag(PleinFeu), 5), Pose(Carbonise, 1.4), Parler(Poste, Note, 1.6), Pose(Louche, 1.6), Parler(Goeland, Exclamation, 1), Parler(Poste, Note, 1.4), Pose(Mouais, 1.6)]),
+      (si: Orage, sorte: Decharge, fait: [Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.6), Pose(TeteEnLair, 1.2), Pose(Bricole, 1.6), Piece, Pose(Montre, 0.8), Pose(Interrupteur, 0.5), Montrer(Poste, 124, 190), Parler(Poste, Points, 1), Pose(Doute, 1), Regarder(Droite), Pose(Soupire, 0.8), Effet(Gag(FoudreAntenne), 0.6), Effet(Secousse, 0.6), Effet(Zap, 0.7), Habiller(Allumee), Pose(Electrise, 0.7), Effet(Gag(PleinFeu), 9), Pose(Carbonise, 1.4), Parler(Poste, Note, 1.6), Pose(Louche, 1.6), Parler(Goeland, Exclamation, 1), Parler(Poste, Note, 1.4), Pose(Mouais, 1.6)]),
       (si: Vent, fait: [Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.2), Pose(TeteEnLair, 1), Pose(Bricole, 1.2), Piece, Montrer(Poste, 124, 190), Pose(Montre, 0.8), Pose(Tend, 0.8), Pose(Surprise, 0.3), Effet(Gag(Girouette), 5.4), Pose(Drapeau, 2.6), Parler(Goeland, Question, 1.4), Pose(Drapeau, 1.45), Placer(176, 205, Plante), Effet(Secousse, 0.3), Pose(Plante, 1.4), Parler(Poste, Note, 1.4), Pose(Sonne, 1.6), Pose(Blase, 1.4)]),
     ], [
     Marcher(Etabli), Regarder(Gauche), Pose(Soude, 2.6), Pose(TeteEnLair, 1.2), Pose(Bricole, 1.6), Piece, Pose(Montre, 0.8), Pose(Interrupteur, 0.5), Montrer(Poste, 124, 190), Parler(Poste, Points, 1), Pose(Doute, 1), Pose(CoupDePied, 0.4), Effet(Zap, 1.1), Pose(Electrise, 1.1), Pose(Carbonise, 1.8), Parler(Poste, Note, 1.6), Parler(Goeland, Exclamation, 1), Pose(Mouais, 1.8),
@@ -669,8 +670,12 @@
 
   // Elle lui prend sa casquette, pour faire son nid. Dans la lampe. Défense d'approcher.
   (nom: "le_nid", titre: "Le nid", role: Vie, poids: 2, sorte: [Vol], etapes: [
-    Marcher(Milieu), Regarder(Droite), Pose(Morose, 1.4), Aller(Goeland, 246, 160, 70), Rejoindre(Goeland), Montrer(Casquette, 246, 172), Accrocher(Casquette, Goeland), Aller(Goeland, 304, 84, 90), Pose(Surprise, 0.6), Pose(Poing, 0.8), Rejoindre(Goeland), Cacher(Casquette), Montrer(Nid, 304, 92), Parler(Goeland, Coeur, 1), Montrer(Truc(Pancarte(0)), 322, 96), Pose(Doute, 1),
-    Marcher(Galerie), Regarder(Droite), Pose(Debout, 0.4), Pose(Doute, 0.9), Pose(Pointe, 1), Parler(Goeland, Zzz, 1.3), Pose(Croise, 0.8), Penser(Idee, 0.9), Pose(Interrupteur, 0.5), Plan(298, 86, 2.2), Effet(Gag(PleinFeu), 7), Pose(Mouais, 1.4), Parler(Goeland, Exclamation, 0.8), Habiller(Chapeau(Lunettes)), Parler(Goeland, Soleil, 1.6), Humeur(1), Pose(Surprise, 0.7), Pose(Facepalm, 1.2), Plan(240, 135, 1), Marcher(Porte), Regarder(Gauche), Pose(Soupire, 1.4),
+    // Elle lui prend sa casquette sur la tête, et la retourne tout en haut du toit : c'est un nid.
+    Marcher(Milieu), Regarder(Droite), Pose(Morose, 1.2), Aller(Goeland, 246, 160, 70), Rejoindre(Goeland), Montrer(Casquette, 246, 172), Accrocher(Casquette, Goeland), Aller(Goeland, 304, 57, 80), Pose(Surprise, 0.6), Pose(Poing, 0.8), Rejoindre(Goeland), Cacher(Casquette), Montrer(Nid, 304, 63), Pose(Doute, 2.4), Parler(Goeland, Coeur, 1.1), Pose(Croise, 0.6),
+    // Il monte, la gronde : elle dort. Alors il allume à fond pour la déloger.
+    Marcher(Galerie), Regarder(Droite), Pose(TeteEnLair, 1), Pose(Pointe, 1), Parler(Goeland, Zzz, 1.3), Pose(Poing, 1), Penser(Idee, 0.9), Pose(Interrupteur, 0.6), Effet(Gag(PleinFeu), 9), Pose(TeteEnLair, 1.2), Parler(Goeland, Exclamation, 0.8),
+    // Un grand soleil rien que pour elle : elle sort les lunettes noires et bronze.
+    Habiller(Chapeau(Lunettes)), Pose(TeteEnLair, 1.2), Parler(Goeland, Soleil, 1.8), Humeur(1), Pose(Surprise, 0.8), Pose(Facepalm, 1.2), Marcher(Porte), Regarder(Gauche), Pose(Soupire, 1.4), Pose(Blase, 0.8),
   ]),
   // Un seau, c'est bien. Un chapeau, c'est mieux.
   (nom: "le_bernard_l_ermite", titre: "Le bernard-l'ermite", role: Vie, poids: 2, sorte: [Vol], pluie: false, etapes: [
@@ -894,7 +899,8 @@
   ]),
   (nom: "l_iceberg", titre: "L'iceberg accoste", role: Panne, aime: Neige, etapes: [
     Evenement([
-      (fait: [Montrer(Iceberg, -60, 212), Montrer(Pingouin, -56, 190), Aller(Iceberg, 78, 212, 130), Aller(Pingouin, 82, 190, 130), Regarder(Gauche), Rejoindre(Iceberg), Plouf(104, 222), Casser(Penche), Pose(Surprise, 0.4), Aller(Pingouin, 122, 205, 60), Rejoindre(Pingouin), Regarder(Gauche), Aller(Pingouin, 176, 206, 34), Pose(Doute, 1), Rejoindre(Pingouin), Parler(Pingouin, Phare, 1), Aller(Pingouin, 268, 206, 40), Regarder(Droite), Rejoindre(Pingouin), Parler(Pingouin, Points, 1.2), Pose(Blase, 0.8), Regarder(Gauche), Aller(Pingouin, 122, 205, 34), Rejoindre(Pingouin), Aller(Pingouin, 82, 190, 60), Rejoindre(Pingouin), Aller(Iceberg, -80, 212, 90), Aller(Pingouin, -76, 190, 90), Pose(Poing, 0.8), Pose(Croise, 0.6)]),
+      // Il le répare lui-même. Avec un cric.
+      (fait: [Montrer(Iceberg, -60, 212), Montrer(Pingouin, -56, 190), Aller(Iceberg, 78, 212, 130), Aller(Pingouin, 82, 190, 130), Regarder(Gauche), Rejoindre(Iceberg), Plouf(104, 222), Casser(Penche), Pose(Surprise, 0.4), Trotter(Feu), Regarder(Gauche), Pose(Poing, 0.7), Aller(Pingouin, 122, 208, 60), Rejoindre(Pingouin), Aller(Pingouin, 262, 204, 52), Pose(Doute, 1.7), Regarder(Droite), Rejoindre(Pingouin), Effet(Gag(Cric), 18.2), Pose(Doute, 2.4), Pose(Croise, 2.6), Pose(Blase, 1.9), Pose(Surprise, 1.2), Pose(Debout, 1.6), Pose(Doute, 1.9), Pose(Applaudit, 2), Pose(Debout, 1.6), Pose(Montre, 0.7), Pose(Lance, 0.7), Pose(Salue, 1.6), Aller(Pingouin, 122, 208, 60), Regarder(Gauche), Rejoindre(Pingouin), Aller(Pingouin, 82, 190, 60), Rejoindre(Pingouin), Aller(Iceberg, -80, 212, 60), Aller(Pingouin, -76, 190, 60), Pose(Coucou, 1.6), Pose(Debout, 0.6)]),
       (si: Neige, fait: [Montrer(Iceberg, -60, 212), Montrer(Pingouin, -56, 190), Aller(Iceberg, 78, 212, 130), Aller(Pingouin, 82, 190, 130), Regarder(Gauche), Rejoindre(Iceberg), Plouf(104, 222), Casser(Penche), Pose(Surprise, 0.4), Trotter(Feu), Regarder(Gauche), Pose(Assis, 0.6), Aller(Pingouin, 122, 205, 60), Rejoindre(Pingouin), Aller(Pingouin, 186, 205, 40), Rejoindre(Pingouin), Pose(Assis, 1.6), Parler(Pingouin, Points, 1.1), Pose(Assis, 1.2), Penser(Coeur, 1.1), Pose(Assis, 1), Aller(Pingouin, 122, 205, 34), Rejoindre(Pingouin), Aller(Pingouin, 82, 190, 60), Rejoindre(Pingouin), Aller(Iceberg, -80, 212, 90), Aller(Pingouin, -76, 190, 90), Pose(Coucou, 1.2), Pose(Soupire, 0.8)]),
     ], [
     Montrer(Iceberg, -60, 212), Montrer(Pingouin, -56, 190), Aller(Iceberg, 78, 212, 130), Aller(Pingouin, 82, 190, 130), Regarder(Gauche), Rejoindre(Iceberg), Plouf(104, 222), Casser(Penche), Pose(Surprise, 0.4), Parler(Pingouin, Points, 0.7), Aller(Iceberg, -80, 212, 90), Aller(Pingouin, -76, 190, 90), Regarder(Droite), Raler,
@@ -1202,10 +1208,11 @@
     Trotter(Quai), Regarder(Gauche), Pose(Peche, 1.5), Pose(Surprise, 0.4), Montrer(Bouchon, 58, 244), Pose(Tire, 2.2), Effet(Secousse, 0.5), Plouf(58, 240), Aller(Bouchon, 112, 190, 170), Pose(Tire, 0.1), Rejoindre(Bouchon), Cacher(Bouchon), Porter(Bouchon), Effet(Bouchon, 120), Pose(Debout, 0.9), Pose(Surprise, 1.1), Pose(TeteEnLair, 1.2),
     Regarder(Droite), Pose(Surprise, 1.4), Pose(Doute, 1.4), Pose(TeteEnLair, 2), Casser(Saisi), Effet(Secousse, 0.4), Pose(Surprise, 1.3), Effet(Secousse, 0.4), Pose(Morose, 0.9), Regarder(Gauche), Penser(Question, 1.2), Regarder(Droite), Penser(Question, 1), Pose(Louche, 1.3), Pose(Surprise, 0.6), Penser(Idee, 0.9), Aller(Goeland, 520, 94, 260), Pose(Facepalm, 0.9), Rejoindre(Goeland), Effet(Gag(Robinet), 120), Pose(TeteEnLair, 1.8), Pose(Surprise, 1.4), Pose(Doute, 1.4), Aller(Goeland, 271, 167, 150), Pose(Mouais, 1.6), Pose(Louche, 1.6), Pose(Croise, 1.6), Pose(Blase, 2),
   ]),
-  // Le stock de fusées était au sec. C'est l'essentiel.
-  (nom: "le_mauvais_bouton", titre: "L'allumette de trop", role: Chute, poids: 2, sorte: [Noir], etapes: [
-    Porter(Fusees), Marcher(Pied), Regarder(Droite), Poser, Montrer(CaisseFusees, 294, 204), Pose(Pousse, 0.2), Aller(CaisseFusees, 303, 204, 14), Pose(Pousse, 0.6), Rejoindre(CaisseFusees), Cacher(CaisseFusees), Pose(Mouais, 0.8), Marcher(Porte), Pose(Cache, 0.4), Effet(Gag(DansLePhare), 6.95), Pose(Cache, 6.9), Effet(Fusees, 60), Pose(Surprise, 0.5), Trotter(Feu), Aller(Goeland, 226, 180, 90), Regarder(Droite), Pose(Surprise, 0.8),
-    Laisser(Fusee), Casser(Explose), Pose(Carbonise, 3), Parler(Goeland, Coeur, 1.2), Pose(TeteEnLair, 1), Pose(Mouais, 1.6),
+  // Un fil qui pend, ça se tire. C'était une mèche.
+  (nom: "le_mauvais_bouton", titre: "Le feu d'artifice", role: Chute, poids: 2, sorte: [Noir], etapes: [
+    Effet(Gag(Fil), 60), Marcher(Pied), Regarder(Droite), Effet(Gag(Meche), 60), Pose(Surprise, 0.7), Pose(Louche, 1.2), Pose(Doute, 0.9), Pose(Tire, 2.2), Glisser(248, 204, 90, Derape), Regarder(Droite), Pose(Surprise, 0.6), Pose(TeteEnLair, 3), Pose(Mouais, 0.7), Pose(Doute, 1.1), Marcher(Pied), Pose(TeteEnLair, 0.5),
+    Effet(Fusees, 60), Pose(Surprise, 0.5), Trotter(Milieu), Regarder(Droite), Pose(TeteEnLair, 1), Parler(Goeland, Coeur, 1.2), Pose(Applaudit, 1.4), Effet(Secousse, 1), Pose(Surprise, 0.6),
+    Laisser(Fusee), Casser(Explose), Pose(Carbonise, 3), Pose(Mouais, 1.6),
   ]),
   // Il campait dessus depuis des années.
   (nom: "l_ile_etait_une_tortue", titre: "L'île était une tortue", role: Chute, poids: 2, rare: true, etapes: [

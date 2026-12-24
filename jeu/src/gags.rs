@@ -54,8 +54,15 @@ fn trace_neige(l: &Lumiere, k: f32) { let v: Vec<Vec2> = (0..=10).map(|i| { let 
 
 // ------------------------------------------------------------------ Derrière l'île, sur le phare
 
+/// Combien de temps la lampe reste à fond, dans les deux scènes où elle le fait.
+const PLEIN_FEU: f32 = 9.0;
 /// Devant la mer, derrière l'île.
 pub fn derriere(m: &Monde, _l: &Lumiere, v: &Vue) {
+    if let Some(q) = m.gag(Gag::PleinFeu) {
+        let k = passage(q, PLEIN_FEU) * (0.95 + 0.05 * (m.t * 30.0).sin()); let o = crate::decor::pivot(m).transform_point2(vec2(PHARE_X, GALERIE_Y - 8.0));
+        lueur(o.x, o.y, 190.0 * k, 150.0 * k, hex(0xffe890), 0.9);
+        for i in 0..16 { let u = Vec2::from_angle(i as f32 * 0.3927 + m.t * 0.12); let n = vec2(-u.y, u.x); let e = 1.0 + 0.16 * (m.t * 5.0 + i as f32 * 2.0).sin(); poly(&[o + u * 12.0 + n * 4.6, o + u * 100.0 * e * k, o + u * 12.0 - n * 4.6], alpha(hex(0xfffbe0), 0.42 * k)); }
+    }
     if let Some(q) = m.gag(Gag::Geant) {
         // Une ombre énorme dans la brume : une tête, deux yeux, un bras qui fait coucou.
         let k = passage(q, 7.0); let x = 112.0 - 170.0 * (1.0 - lisse(q / 1.8)) - 190.0 * lisse((q - 5.4) / 1.6); let y = 116.0 + (m.t * 1.2).sin() * 2.0; let c = alpha(hex(0x4c5a70), 0.55 * k); let b = 0.4 * (m.t * 6.0).sin() * passage(q - 2.2, 3.0);
@@ -69,7 +76,8 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
     let t = m.t; let tour = crate::decor::tour;
     if let Some(q) = m.gag(Gag::VitreFendue) { let k = lisse(q / 0.25); for v in [[(-6.0, -15.0), (-2.6, -11.0), (-4.4, -8.0), (0.4, -3.4)], [(-2.6, -11.0), (1.6, -12.4), (3.0, -9.0), (6.2, -7.4)]] { for w in v.windows(2) { let (a, b) = (Vec2::from(w[0]), Vec2::from(w[1])); ligne(a.x, a.y, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 0.6, l.o(0x2c3850)); } } if q < 0.6 { for i in 0..6 { let u = Vec2::from_angle(i as f32 * 1.05); trait_(u * 6.0 + vec2(-1.0, -10.0), u * (8.0 + q * 14.0) + vec2(-1.0, -10.0), 0.7, alpha(WHITE, 1.0 - q / 0.6)); } } }
     if let Some(q) = m.gag(Gag::Brille) { let k = passage(q, 9.0); for i in 0..9 { let u = (t * 0.7 + hasard(i)).fract(); let y = -14.0 + (i as f32 * 0.618).fract() * 118.0; eclat(((i as f32 * 0.38).fract() - 0.5) * 1.7 * tour(y.max(0.0)), y, 7.0 * (u * 3.1416).sin() * k, WHITE); } lueur(0.0, -8.0, 90.0 * k, 90.0 * k, hex(0xfff2c0), 0.5 * k); }
-    if let Some(q) = m.gag(Gag::PleinFeu) { let k = lisse(q / 0.2) * (0.94 + 0.06 * (t * 30.0).sin()); lueur(0.0, -8.0, 210.0 * k, 170.0 * k, hex(0xfff2b0), 0.95); for i in 0..14 { let u = Vec2::from_angle(i as f32 * 0.4488 + t * 0.12); let e = 1.0 + 0.2 * (t * 8.0 + i as f32 * 2.0).sin(); poly(&[u * 16.0 + vec2(-u.y, u.x) * 1.4 + vec2(0.0, -8.0), u * 74.0 * e * k + vec2(0.0, -8.0), u * 16.0 - vec2(-u.y, u.x) * 1.4 + vec2(0.0, -8.0)], alpha(hex(0xfffbe0), 0.7)); } }
+    // La lampe à fond : l'essentiel de la lumière est derrière lui, pour qu'on voie qui est là-haut.
+    if let Some(q) = m.gag(Gag::PleinFeu) { let k = passage(q, PLEIN_FEU); lueur(0.0, -8.0, 34.0 * k, 26.0 * k, hex(0xfff8d8), 0.8); }
     // Il prend l'eau de partout, par jets.
     if let Some(q) = m.gag(Gag::PrendLEau) { let k = passage(q, 8.0); for (i, (y, s)) in [(20.0, -1.0), (38.0, 1.0), (55.0, -1.0), (72.0, 1.0), (88.0, -1.0), (6.0, 1.0)].into_iter().enumerate() { let e = k * lisse((q - i as f32 * 0.35) / 0.3); if e <= 0.0 { continue; } let a = vec2(s * tour(y), y); let b = a + vec2(s * 26.0, 40.0) * e; courbe(a, a + vec2(s * 17.0 * e, 2.0), b, 2.2, 3.6, alpha(l.c(0x9cd4f0), 0.9)); courbe(a, a + vec2(s * 17.0 * e, 2.0), b, 0.8, 1.4, l.c(0xf0faff)); rond(a.x, a.y, 1.8, l.o(0x3c4c60)); for j in 0..4 { let u = (t * 2.0 + j as f32 / 4.0).fract(); rond(b.x + s * u * 5.0, b.y - (u * 3.1416).sin() * 4.0, 1.2 * (1.0 - u), l.c(0xe4f6ff)); } } }
 }

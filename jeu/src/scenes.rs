@@ -110,7 +110,7 @@ pub enum Objet {
     /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 3 la casquette).
     Bernard(u8),
     /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
-    Bouchon, CaisseFusees, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, Medaille,
+    Bouchon, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, Medaille,
     /// Les histoires : la gardienne de l'autre phare, le nid au sol (0 l'œuf, 1 avec son bonnet, 2 fêlé, 3 vide), le petit, le chiffon de la mouette.
     Gardienne, NidAuSol(u8), Poussin, Chiffon,
     /// Les visites rares : la sirène, le sous-marin, l'île d'en face.
@@ -296,8 +296,8 @@ pub enum Gag {
     Jet, BatonsPhare,
     /// La toile se gonfle quand il ronfle. Le phare brille comme neuf. Le seau déborde. Une petite brise.
     TenteGonfle, Brille, SeauDeborde, Brise,
-    /// Le journal : à l'envers, ou sans sa page des sports.
-    AEnvers, PageArrachee,
+    /// Le journal : tranquille, à l'envers avec le crabe, tourné dans tous les sens, ou sans sa page des sports.
+    Journal, AEnvers, Travers, PageArrachee,
     /// Les dames : la partie, les pions avalés, emportés, sous la neige.
     Partie, Gobe, PionsVent, PionsNeige,
     /// La vitre fendue par une note trop haute, les poissons qui fuient, la mouette partie comme une fusée, la queue de la baleine.
@@ -326,8 +326,8 @@ pub enum Gag {
     Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
     /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
     ScotchEtire, BouleScotch, ManteauCloue, ParapluieFerme, Souleve, Frappe, PencheTrop,
-    /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Dans le noir du phare. Le bec aiguisé, le trou, la fuite.
-    Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, DansLePhare, Aiguise, Pique, Fuite,
+    /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Le fil qui pend, puis la mèche qui fait le tour du phare. Le bec aiguisé, le trou, la fuite.
+    Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, Fil, Meche, Aiguise, Pique, Fuite,
     /// Quand tout finit bien.
     FeuFinal,
     /// Les scènes rares : la fêlure de notre écran. L'île jumelle arrive, puis repart ; la grimace, les casquettes échangées. La girafe dans sa caisse. La montagne de bouteilles, la lettre retournée, puis tout s'écroule.
@@ -336,8 +336,8 @@ pub enum Gag {
     Pichenette, Passage, Bras, File, Boule,
     /// Le robinet se rouvre. L'île se lève et s'en va. On démonte tout le décor. Le chat chasse la lumière.
     Robinet, Tortue, Demonte, Chat,
-    /// Le crabe ne veut pas être balayé.
-    Balai,
+    /// Le crabe ne veut pas être balayé. Le pingouin redresse le phare avec son cric.
+    Balai, Cric,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
@@ -373,7 +373,7 @@ impl Panne {
 
 /// Ce qu'il peut porter dans les bras en marchant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Charge { Bois, Seau, Linge, Poisson, Damier, Lanterne, Bouchon, Fusees, Ampoule }
+pub enum Charge { Bois, Seau, Linge, Poisson, Damier, Lanterne, Bouchon, Ampoule }
 
 /// Ce qui recouvre les vitres.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

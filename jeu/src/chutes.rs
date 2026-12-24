@@ -211,27 +211,4 @@ pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
         // Le nez d'où ça vient, s'il y en a un.
         if m.heros.pose == Pose::Eternue || m.porte(Habit::Main(Truc::Mouchoir)).is_some() { let o = vec2(m.heros.x + s * 8.0, m.heros.y - 29.0); for i in 0..30 { let u = (q * 1.8 + hasard(i + 300)).fract(); let e = (hasard(i + 310) - 0.5) * 78.0 * u; rond(o.x + s * 130.0 * u, o.y + e, 2.0 + 11.0 * u, alpha(l.c(0xffffff), 0.6 * k * (1.0 - u))); } }
     } }
-    if let Some(q) = m.gag(Gag::DansLePhare) { dans_le_phare(m, l, v, q); }
-}
-/// Dans le phare, on n'y voit rien. Il craque une allumette. Il aurait mieux fait de chercher encore.
-fn dans_le_phare(m: &Monde, l: &Lumiere, v: &Vue, q: f32) {
-    let (w, h) = (v.x1 - v.x0, v.y1 - v.y0); let (cx, cy) = ((v.x0 + v.x1) * 0.5, (v.y0 + v.y1) * 0.5); rect(v.x0 - 8.0, v.y0 - 8.0, w + 16.0, h + 16.0, hex(0x0a0912));
-    let e = (h / 270.0).min(w / 380.0); let _ = l; let j = Lumiere::jour();
-    let feu = lisse((q - 1.9) / 0.25); let p = vec2(-10.0 - 62.0 * lisse((q - 2.6) / 0.5) + 92.0 * lisse((q - 4.4) / 0.6), 34.0 - 4.0 * (q * 2.0).sin());
-    avec(en(cx, cy) * ech(e, e), || {
-        if feu > 0.0 {
-            let b = 0.92 + 0.08 * (m.t * 17.0).sin(); lueur(p.x, p.y - 14.0, 190.0 * b * feu, 150.0 * b * feu, hex(0xffa850), 0.42); lueur(p.x, p.y - 14.0, 84.0 * b, 74.0 * b, hex(0xffd888), 0.6 * feu);
-            // La caisse sort du noir la première, et sa figure ensuite.
-            let voit = lisse((q - 2.8) / 0.5); if voit > 0.0 { avec(en(-112.0, 66.0) * ech(5.4, 5.4), || crate::fins::caisse_de_fusees(&j.teinte(0x120c18, 1.0 - 0.85 * voit))); }
-            let lui = lisse((q - 4.7) / 0.6); if lui > 0.0 { avec(en(104.0, 14.0) * ech(0.92, 0.92), || crate::rares::visage(m, &j.teinte(0x120c18, 1.0 - 0.8 * lui), &crate::rares::Visage { voit: true, ..Default::default() })); }
-            // Une mèche a pris, bien sûr.
-            if q > 5.4 { let k = (q - 5.4) / 1.6; let s = vec2(-88.0 + 4.0 * (m.t * 9.0).sin(), 6.0 - 16.0 * k); lueur(s.x, s.y, 46.0, 46.0, hex(0xffe08a), 0.9); for i in 0..14 { let u = (m.t * 3.0 + hasard(i)).fract(); let d = Vec2::from_angle(hasard(i + 7) * 6.2832); trait_(s + d * 20.0 * u, s + d * (20.0 * u + 5.0), 1.4 * (1.0 - u), hex(0xfff0a0)); } eclat(s.x, s.y, 9.0, hex(0xffffff)); }
-            avec(en(p.x, p.y) * ech(3.4, 3.4), || crate::trucs::dessin(m, &j, Truc::Allumette, 9.0)); arrondi(p.x - 9.0, p.y - 3.0, 20.0, 17.0, 7.0, hex(0xe8b088)); arrondi(p.x - 7.0, p.y - 5.0, 9.0, 12.0, 4.0, hex(0xf8cca4)); trait_(vec2(p.x + 2.0, p.y + 12.0), vec2(p.x + 22.0, p.y + 90.0), 20.0, hex(0xd09030));
-        } else {
-            // Rien que ses yeux, qui cherchent. Le frottement d'une allumette.
-            let r = (q * 2.6).sin() * 9.0; if !(0.9..1.02).contains(&q) { for x in [84.0, 122.0] { ovale(x, -4.0, 13.0, 13.0, WHITE); rond(x + r, -2.0, 5.4, BLACK); } }
-            if q > 1.4 { for i in 0..9 { let u = (q * 6.0 + hasard(i)).fract(); let d = Vec2::from_angle(-2.6 + 2.0 * hasard(i + 4)); trait_(p + d * 22.0 * u, p + d * (22.0 * u + 6.0), 1.6 * (1.0 - u), hex(0xffd070)); } }
-        }
-    });
-    if q > 6.6 { rect(v.x0 - 8.0, v.y0 - 8.0, w + 16.0, h + 16.0, alpha(WHITE, lisse((q - 6.6) / 0.35))); }
 }

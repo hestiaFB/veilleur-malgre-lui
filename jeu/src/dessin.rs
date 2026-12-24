@@ -34,7 +34,8 @@ pub fn cadrer(l: f32, h: f32) -> Vue {
 
 /// Où se pose la vue, et de combien elle se rapproche, sans jamais montrer le bord du décor.
 pub fn plan(m: &Monde, v: &Vue, z: f32) -> (Vec2, f32) {
-    let (x, y, g) = m.plan; let c = vec2((v.x0 + v.x1) * 0.5, (v.y0 + v.y1) * 0.5); let k = lisse((g - 1.0) / 0.25);
+    // Sur un écran étroit, l'île remplit déjà la largeur : on ne s'approche pas.
+    let (x, y, g) = m.plan; let g = g.min((v.x1 - v.x0) / 340.0).max(1.0); let c = vec2((v.x0 + v.x1) * 0.5, (v.y0 + v.y1) * 0.5); let k = lisse((g - 1.0) / 0.25);
     let (w, h) = ((v.x1 - v.x0) * 0.5, (v.y1 - v.y0) * 0.5); let d = 1.0 - 1.0 / g.max(1.0);
     let p = c.lerp(vec2(x, y), k); (vec2(p.x.clamp(c.x - w * d, c.x + w * d), p.y.clamp(c.y - h * d, c.y + h * d)), z * g.max(1.0))
 }
@@ -186,6 +187,9 @@ fn ile(m: &Monde, l: &Lumiere) {
     crate::greffes::sur_l_ile(m, l);
     memorables::sur_l_ile(m, l);
     crate::balai::devant(m, l);
+    crate::pingouin::devant(m, l);
+    crate::journal::devant(m, l);
+    crate::meche::devant(m, l);
 }
 /// Ce qui flotte devant l'île, et ne la suit pas.
 const SUR_L_EAU: [Objet; 1] = [Objet::Grue];

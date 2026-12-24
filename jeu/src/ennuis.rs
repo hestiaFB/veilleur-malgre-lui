@@ -133,7 +133,8 @@ pub fn ma_lampe(m: &Monde) -> Option<f32> { m.effet(Effet::Duel).map(|t| if duel
 /// Un nid, dans la lanterne. C'est sa coiffure qui sert de fond.
 fn nid(m: &Monde, l: &Lumiere, a: &Acteur) {
     avec(en(a.x, a.y - 3.0) * ech(1.0, -1.0) * en(0.0, 4.0), || crate::heros::coiffe_du_jour(m, l));
-    for i in 0..26 { let x = a.x - 7.5 + hasard(i) * 15.0; let y = a.y - 3.4 - hasard(i + 40) * 3.6; let r = (hasard(i + 80) - 0.5) * 1.1; avec(en(x, y) * rot(r), || ligne(-3.6, 0.0, 3.6, 0.0, 0.6, l.c([0xb8885c, 0x9c6c48, 0xd8b078][i as usize % 3]))); }
+    // Les brindilles arrivent une par une.
+    for i in 0..((a.age - 0.5) * 11.0).clamp(0.0, 26.0) as i32 { let x = a.x - 7.5 + hasard(i) * 15.0; let y = a.y - 3.4 - hasard(i + 40) * 3.6; let r = (hasard(i + 80) - 0.5) * 1.1; avec(en(x, y) * rot(r), || ligne(-3.6, 0.0, 3.6, 0.0, 0.6, l.c([0xb8885c, 0x9c6c48, 0xd8b078][i as usize % 3]))); }
 }
 
 pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {

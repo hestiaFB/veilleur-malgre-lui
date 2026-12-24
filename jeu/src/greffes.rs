@@ -135,7 +135,7 @@ pub fn derriere(m: &Monde, l: &Lumiere, v: &Vue) { crate::degats::derriere(m, l,
 
 /// Dans le repère du phare : la galerie à l'origine.
 pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
-    let t = m.t; crate::gags::sur_le_phare(m, l); crate::degats::sur_le_phare(m, l); crate::chutes::sur_le_phare(m, l);
+    let t = m.t; crate::gags::sur_le_phare(m, l); crate::degats::sur_le_phare(m, l); crate::chutes::sur_le_phare(m, l); avec(en(-PHARE_X, -GALERIE_Y), || crate::meche::sur_le_phare(m, l));
     if let Some(q) = m.gag(Gag::Fraiche) {
         // Elle monte avec le pinceau, elle brille, elle coule un peu. Puis elle sèche.
         let k = lisse(q / 5.0); let a = 1.0 - lisse((q - 50.0) / 8.0); let c = alpha(l.c(0xf84834), a); let haut = 112.0 - 24.0 * k;
