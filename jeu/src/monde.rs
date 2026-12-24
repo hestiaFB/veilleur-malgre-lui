@@ -425,7 +425,7 @@ impl Monde {
         let libre = |g: &Greffe| g.sorte.map_or(true, |s| !self.sortes.contains(&s));
         let temps: Vec<usize> = (0..v.len()).filter(|&i| v[i].si.is_some_and(|c| self.observe(c) && (!sec || matches!(c, Ciel::Pluie | Ciel::PluieEtVent))) && (sec || libre(&v[i]))).collect();
         let autres: Vec<usize> = (0..v.len()).filter(|&i| v[i].si.is_none() && libre(&v[i])).collect();
-        let choix = if !temps.is_empty() && (sec || self.rng.n(10) < 6) { temps } else if !autres.is_empty() && !sec && self.rng.n(10) < 4 { autres } else { return None };
+        let choix = if !temps.is_empty() && (sec || self.rng.n(10) < 6) { temps } else if !autres.is_empty() && !sec && self.rng.n(10) < if self.court() && self.calme() { 1 } else { 4 } { autres } else { return None };
         Some(choix[self.rng.n(choix.len() as u32) as usize])
     }
 
@@ -528,7 +528,7 @@ impl Monde {
                 // De temps en temps, une grande histoire, du premier chapitre au dernier. Elle finit bien.
                 if etiquette.is_none() { if let Some(i) = self.grande_histoire() { self.enregistrer(); let v = self.raconter(i); break 'compose v; } }
                 // Une histoire sur quinze contient une scène rare, n'importe où. Une rare ne revient pas avant que les autres soient passées.
-                let rare = if etiquette.is_none() && self.rng.n(15) == 0 { self.piocher(|s| s.rare) } else { None };
+                let rare = if etiquette.is_none() && !self.court() && self.rng.n(15) == 0 { self.piocher(|s| s.rare) } else { None };
                 let role = rare.map(|i| self.scenes[i].role);
                 let debut = etiquette.or(rare.filter(|_| role == Some(Role::Vie))).or_else(|| self.occupation());
                 self.enregistrer();
@@ -725,7 +725,9 @@ impl Monde {
         if !encore && self.rng.n(10) < if h == Moment::Nuit { 8 } else { 3 } {
             // Les derniers vus sont gardés d'une page ouverte à l'autre.
             let vus = &self.sauvegarde.vus; let vus = &vus[vus.len().saturating_sub(16)..];
-            let choix: Vec<usize> = (0..self.scenes.len()).filter(|i| { let s = &self.scenes[*i]; s.prefere.contains(&h) && self.possible(s) && !self.recentes.contains(i) && !vus.contains(&s.nom) }).collect();
+            // La nuit, son lit le rappelle plus vite.
+            let frais = &self.recentes[self.recentes.len().saturating_sub(if h == Moment::Nuit { 42 } else { 60 })..];
+            let choix: Vec<usize> = (0..self.scenes.len()).filter(|i| { let s = &self.scenes[*i]; s.prefere.contains(&h) && self.possible(s) && !frais.contains(i) && !vus.contains(&s.nom) }).collect();
             if !choix.is_empty() { return Some(choix[self.rng.n(choix.len() as u32) as usize]); }
         }
         let r = if self.rng.n(4) == 0 { Role::Travail } else { Role::Vie };
@@ -733,6 +735,8 @@ impl Monde {
     }
     /// Un temps de calme : souvent court, parfois très long. On ne peut pas le deviner.
     fn attente(&mut self) -> f32 { let u = self.rng.n(1000) as f32 / 1000.0; 16.0 + 44.0 * u.powf(1.5) }
+    /// Une minute à peine : rien qui traîne.
+    fn court(&self) -> bool { self.ambiance.and_then(|a| a.duree).is_some_and(|d| d < 90.0) }
     /// Les temps de calme d'une scénette. Il y en a un de plus que de pannes.
     /// Une durée voulue change ce qui lui arrive, jamais sa vitesse : une minute, c'est une panne et la catastrophe.
     fn partager(&mut self) -> Vec<f32> {
@@ -747,10 +751,10 @@ impl Monde {
         }[self.rng.n(8) as usize];
         let mut v: Vec<f32> = (0..=pannes).map(|_| self.attente()).collect();
         if let Some(d) = duree {
-            // Une panne, sa réparation et le vide qui suit prennent environ 22 secondes ; la chute, le rideau et la fin d'un geste, 32.
-            let libre = (d - 32.0 - 22.0 * pannes as f32).max(3.0 * v.len() as f32);
+            // Une panne, sa réparation et le vide qui suit prennent environ 26 secondes ; la chute, le rideau et la fin d'un geste, 45.
+            let libre = (d - 45.0 - 26.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
             // Chacun garde un minimum, le reste se partage au hasard.
-            let (mini, total) = (3.0, v.iter().sum::<f32>());
+            let (mini, total) = (if self.court() { 3.2 } else { 3.0 }, v.iter().sum::<f32>());
             let plus = libre - mini * v.len() as f32;
             for c in &mut v { *c = mini + plus * *c / total; }
         }
@@ -776,6 +780,8 @@ impl Monde {
     fn grande_histoire(&mut self) -> Option<usize> {
         // Une date lointaine vient d'une horloge mal réglée : on ne l'attend pas.
         if (1..=4).contains(&(self.sauvegarde.des - self.temps.num)) || self.rng.n(8) > 0 { return None; }
+        // Elle dure près de trois minutes.
+        if self.ambiance.and_then(|a| a.duree).is_some_and(|d| d < 170.0) { return None; }
         let h = self.sauvegarde.histoire.0;
         let Some(i) = self.scenes.iter().position(|s| s.histoire == Some((h, 0))) else { self.sauvegarde.histoire = (0, 0); return None };
         if !self.scenes.iter().filter(|s| s.histoire.is_some_and(|x| x.0 == h)).all(|s| self.possible(s)) { return None; }
@@ -843,10 +849,11 @@ impl Monde {
         // Une panne appelle sa réparation. Après tout le reste, il ne se passe rien pendant un moment, jamais le même.
         self.vide = (0.12, 0.0);
         if self.phare.panne.is_none() {
+            let max = if self.court() { VIDE.1 / 2.0 } else { VIDE.1 };
             let mut u = || self.rng.n(1000) as f32 / 1000.0;
-            let (d, q) = (VIDE.0 + (VIDE.1 - VIDE.0) * u(), u());
+            let (d, q) = (VIDE.0 + (max - VIDE.0) * u(), u());
             self.vide = (d, d * (0.3 + q));
-            self.patient = self.rng.n(2) == 0;
+            self.patient = !self.court() && self.rng.n(2) == 0;
             if !self.heros.haut { self.heros.pose = [Pose::Debout, Pose::Morose, Pose::Debout, Pose::Croise, Pose::Morose, Pose::Debout][self.rng.n(6) as usize]; }
         }
     }
@@ -1088,7 +1095,7 @@ mod tests {
         let noms = lire(INTEGREES).unwrap().into_iter().map(|s| s.nom).collect::<Vec<_>>();
         assert!(noms.iter().enumerate().all(|(i, n)| !noms[..i].contains(n)), "deux saynètes ont le même nom");
         for s in lire(INTEGREES).unwrap() {
-            let mut long: f32 = 0.0;
+            let (mut long, mut casse): (f32, bool) = (0.0, false);
             for graine in 1..14 {
                 let mut m = monde(12.0, Meteo::Clair, graine);
                 m.forcer(&s.nom).unwrap();
@@ -1099,14 +1106,38 @@ mod tests {
                     assert!(t < if s.nom == "pecher" { 90.0 } else { 45.0 }, "{} bloquée à l'étape {} : {:?}", s.nom, m.etape, m.etapes.get(m.etape));
                 }
                 long = long.max(t);
-                match s.role { Role::Panne => assert!(m.phare.panne.is_some() && !m.eclaire(), "{} ne casse rien", s.nom), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
+                match s.role { Role::Panne => casse |= m.phare.panne.is_some() && !m.eclaire(), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
             }
             println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
-            // Les dominos, il faut le temps de les poser. Et une partie de pêche, c'est plusieurs prises.
-            let max = if s.nom == "les_dominos" { 25.0 } else if s.nom == "pecher" { 80.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 30.0, Role::Panne => 10.0, Role::Reparation => 9.0, _ => 17.0 } };
+            // Avec son événement au bout, une scène prend son temps. Une partie de pêche, c'est plusieurs prises.
+            let max = if s.nom == "pecher" { 80.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 20.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
             assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
-            assert!(s.role != Role::Panne || s.casse().is_some(), "{}", s.nom);
+            // Une panne évitée de justesse, c'est permis, mais pas toujours.
+            assert!(s.role != Role::Panne || casse && s.casse().is_some(), "{} ne casse rien", s.nom);
         }
+    }
+
+    /// Chaque événement greffé se joue jusqu'au bout, et une réparation répare toujours.
+    #[test]
+    fn les_greffes() {
+        let mut total = 0;
+        for s in lire(INTEGREES).unwrap() {
+            for n in 0..s.greffes().len() {
+                let mut m = monde(12.0, Meteo::Clair, 3 + n as u32);
+                m.greffe = Some(n);
+                m.forcer(&s.nom).unwrap();
+                let mut t = 0.0;
+                while m.rideau == Rideau::Ouvert && m.courante.is_some() {
+                    m.avancer(1.0 / 30.0);
+                    t += 1.0 / 30.0;
+                    assert!(t < 90.0, "{} {n} bloquée à l'étape {} : {:?}", s.nom, m.etape, m.etapes.get(m.etape));
+                }
+                total += 1;
+                match s.role { Role::Vie | Role::Travail | Role::Reparation => assert!(m.eclaire(), "{} {n} laisse le phare éteint", s.nom), _ => {} }
+            }
+        }
+        println!("{total} événements joués");
+        assert!(total > 150);
     }
 
     /// La radio sort au hasard, parmi ses autres moments de vie : jamais deux fois dans la même scénette, et pas dans l'ordre.
@@ -1179,7 +1210,7 @@ mod tests {
         }
     }
 
-    /// Les histoires avancent d'un épisode par jour, dans l'ordre. Les traces s'usent, et la mouette boude ou aide selon son humeur.
+    /// Une grande histoire par jour au plus. Les traces s'usent, et la mouette boude ou aide selon son humeur.
     #[test]
     fn l_ile_se_souvient() {
         let mut m = monde(14.0, Meteo::Clair, 5);
@@ -1195,12 +1226,13 @@ mod tests {
             if m.courante != avant { avant = m.courante; if let Some(s) = m.scene() { rares += s.rare as u32; if let Some(h) = s.histoire { if joues.last().map_or(true, |&(_, a)| a != h) { joues.push((jour, h)); } } } }
         }
         println!("{joues:?}, {rares} visites rares en {scenettes} scénettes");
+        // Chaque grande histoire est racontée en entier, d'un seul trait, et chacune son tour.
         for w in joues.windows(2) {
             let ((ja, (ha, ea)), (jb, (hb, eb))) = (w[0], w[1]);
-            assert!(jb > ja, "deux épisodes le même jour");
-            assert!((hb, eb) == (ha, ea + 1) || (eb == 0 && hb != ha), "{:?} puis {:?}", w[0], w[1]);
+            assert!((jb, hb, eb) == (ja, ha, ea + 1) || (jb > ja && hb != ha && eb == 0), "{:?} puis {:?}", w[0], w[1]);
         }
-        assert!(joues.len() >= 12, "{}", joues.len());
+        let racontees = joues.iter().filter(|j| j.1.1 == 0).count();
+        assert!((6..=40).contains(&racontees), "{racontees}");
         assert!(rares <= 30, "{rares}");
         m.sauvegarde.traces = vec![(Trace::Epave, 2)];
         m.se_souvenir(); assert_eq!(m.traces, vec![Trace::Epave]);
@@ -1260,18 +1292,27 @@ mod tests {
             println!("\n{h} h {me:?}");
             for l in &tous[..4] { println!("  {}", l.iter().map(|c| format!("{} {:.0}", c.0, c.2)).collect::<Vec<_>>().join(" > ")); }
             let (mut nombres, mut attentes, mut t) = ([0; 7], vec![], [0.0f32; 3]);
+            let (mut grandes, mut heureuses, mut rares) = (0, 0, 0);
             for l in &tous {
                 assert!(calme(l[0].1), "{l:?}");
-                assert_eq!(l.last().unwrap().1, Role::Chute, "{l:?}");
-                assert_eq!(l.iter().filter(|c| c.1 == Role::Chute).count(), 1);
+                let fin = |r: Role| matches!(r, Role::Chute | Role::Fin);
+                assert!(fin(l.last().unwrap().1) && l.iter().filter(|c| fin(c.1)).count() == 1, "{l:?}");
                 let p = l.iter().filter(|c| c.1 == Role::Panne).count();
+                // Une grande histoire : ses chapitres, dans l'ordre, et le phare tient.
+                if m.scenes.iter().any(|s| s.histoire.is_some() && l.iter().any(|c| c.0 == s.nom)) {
+                    let ch: Vec<_> = l.iter().filter_map(|c| m.scenes.iter().find(|s| s.nom == c.0).unwrap().histoire).collect();
+                    assert!(ch.len() >= 3 && ch.iter().enumerate().all(|(k, x)| *x == (ch[0].0, k as u8)) && p == 0 && l.last().unwrap().1 == Role::Fin, "{l:?}");
+                    grandes += 1; continue;
+                }
                 assert!((2..=5).contains(&p), "{p} pannes : {l:?}");
+                heureuses += (l.last().unwrap().1 == Role::Fin) as u32;
+                rares += l.iter().any(|c| m.scenes.iter().any(|s| s.rare && s.nom == c.0)) as u32;
                 nombres[p] += 1;
                 let mut a = 0.0;
                 for (i, c) in l.iter().enumerate() {
                     if calme(c.1) { a += c.2; t[0] += c.2; continue; }
                     if c.1 == Role::Reparation { t[1] += c.2; continue; }
-                    t[if c.1 == Role::Chute { 2 } else { 1 }] += c.2;
+                    t[if fin(c.1) { 2 } else { 1 }] += c.2;
                     assert!(i > 0 && calme(l[i - 1].1), "deux ennuis d'affilée : {l:?}");
                     attentes.push(a); a = 0.0;
                 }
@@ -1281,6 +1322,8 @@ mod tests {
             let q = |k: f32| attentes[(attentes.len() as f32 * k) as usize];
             println!("  moyenne {:.0} s ; quotidien {:.0} %, pannes et réparations {:.0} %, catastrophe {:.0} % ; pannes {nombres:?}", total / 120.0, t[0] / total * 100.0, t[1] / total * 100.0, t[2] / total * 100.0);
             println!("  attente avant un ennui : {:.0} s au moins, {:.0} s une fois sur deux, {:.0} s et plus une fois sur dix", q(0.0), q(0.5), q(0.9));
+            println!("  {grandes} grandes histoires, {heureuses} fins heureuses, {rares} histoires avec une scène rare");
+            assert!((25..=60).contains(&heureuses) && (1..=18).contains(&rares) && grandes <= 1, "{grandes} {heureuses} {rares}");
             // Une occupation commencée se voit : pas de clignotement d'une fraction de seconde.
             let breves = tous.iter().flatten().filter(|c| calme(c.1) && c.2 < 2.0).count();
             println!("  occupations de moins de 2 s : {breves}");
@@ -1365,7 +1408,7 @@ mod tests {
                 m.avancer(1.0 / 30.0);
                 if m.rideau != Rideau::Ouvert { v = 0.0; continue; }
                 tout += 1.0 / 30.0;
-                if m.courante.is_none() { v += 1.0 / 30.0; assert!(m.bulle.is_none() && m.effets.is_empty()); } else if v > 0.0 { if v > 0.3 { vides.push(v); } v = 0.0; }
+                if m.courante.is_none() { v += 1.0 / 30.0; assert!(m.bulle.is_none() && m.effets.iter().all(|e| matches!(e.0, Effet::Gag(g) if g.reste()))); } else if v > 0.0 { if v > 0.3 { vides.push(v); } v = 0.0; }
             }
         }
         let (mini, maxi, somme) = (vides.iter().copied().fold(99.0, f32::min), vides.iter().copied().fold(0.0, f32::max), vides.iter().sum::<f32>());
@@ -1387,7 +1430,8 @@ mod tests {
             let moyenne = durees.iter().sum::<f32>() / 80.0;
             println!("voulu {d:.0} s : moyenne {moyenne:.0} s, de {:.0} à {:.0} s, {min_pannes} panne(s) au moins", durees[4], durees[75]);
             assert!((moyenne - d).abs() < d * 0.12, "{d} s voulues, {moyenne} s en moyenne");
-            assert!(min_pannes >= 1);
+            // Seules les grandes histoires, qui ont besoin de temps, se passent de panne.
+            assert!(min_pannes >= 1 || d >= 170.0);
         }
     }
 
@@ -1460,7 +1504,7 @@ mod tests {
         assert_eq!(joue("nuages 1\ngrele 1", false), ["le_casque"]);
         assert_eq!(joue("nuages 1\norage 1", false), ["compter_l_orage"]);
         assert_eq!(joue("nuages 0.9\nneige 1", true), ["deneiger", "le_bonhomme_de_neige", "la_langue"]);
-        assert_eq!(joue("nuages 1\npluie 1\nvent 0.9", false), ["le_parapluie_retourne", "la_douche"]);
+        assert_eq!(joue("nuages 1\npluie 1\nvent 0.9", false), ["le_parapluie_retourne", "le_linge_au_vent", "la_douche"]);
         assert_eq!(joue("nuages 0.1\nchaleur 1", false), ["l_oeuf_sur_la_pierre"]);
         assert_eq!(joue("brume 1", false), ["perdu_dans_la_brume"]);
         for t in ["vent 0.9", "gel 1", "grele 1", "orage 1", "pluie 1"] { assert!(joue(&format!("nuages 0.5\n{t}\nprudence 1"), false).is_empty(), "{t}"); }
