@@ -235,6 +235,7 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
         Pose::Hamac => avec(en(0.0, -20.0 / ECH) * rot(crate::vie::tour(m) * f) * en(16.0, 5.6) * rot(-1.45), || debout(m, l, f, coiffe)),
         Pose::Vole => avec(en(0.0, -14.0) * rot(t * 9.0) * en(0.0, 14.0), || debout(m, l, f, coiffe)),
         Pose::Plante => coupe(h.y + 1.0, || avec(rot(3.1416) * en(0.0, 15.0), || debout(m, l, -f, coiffe))),
+        Pose::Balaye => avec(ech(crate::balai::tourne(m), 1.0), || debout(m, l, f, coiffe)),
         _ => debout(m, l, f, coiffe),
     });
 }
@@ -430,7 +431,11 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Verse => { let q = lisse(k / 0.5); c.mains = [v(7.6, 2.4 - 3.4 * q), v(9.4, 4.0 - 3.0 * q)]; c.pente = 0.04 - 0.1 * q; c.cou = 0.2; }
         // Arc-bouté, le nez au ras du seau.
         Pose::Tiraille => { let q = (t * 7.0).sin(); c.hanche = v(-5.0 - q * 0.9, -7.6); c.pente = 0.42 - q * 0.12; c.pieds = [(v(-3.4, 0.0), -0.2), (v(4.6, 0.0), -0.3)]; c.mains = [v(9.0, 6.2), v(8.0, 7.0)]; c.cou = -0.2; }
-        Pose::Balaye => { let q = (t * 3.4).sin(); c.mains = [v(4.6 + q * 2.4, 5.4), v(5.8 + q * 1.2, 0.6)]; c.pente = 0.12 + q * 0.05; c.cou = 0.1; }
+        Pose::Balaye => {
+            let g = crate::balai::geste(m); (c.pente, c.cou) = (g.pente, g.cou); c.pieds = [(v(-4.2, 0.0), 0.0), (v(3.8, 0.0), 0.0)]; c.hanche.y += 0.6;
+            if let Some((p, arc)) = crate::balai::jambes(m) { if p > 0.0 { c.pieds = [foulee(p + 0.5, PAS * 0.9, 1.6), foulee(p, PAS * 0.9, 1.6)]; } else { c.pieds[0].0.x -= 1.6 * arc; c.pieds[1].0.x += 2.6 * arc; c.hanche += v(-1.6, 1.4) * arc; } }
+            let ep = c.hanche + v(c.pente.sin() * 9.6, -9.6 * c.pente.cos() + c.epaules); let b = g.mains(); c.mains = [b[0] - ep - v(-1.2, 1.0), b[1] - ep - v(1.0, 1.0)];
+        }
         Pose::Harmonica => { let q = (t * 2.6).sin(); c.mains = [v(5.8 + q * 0.7, -4.6), v(5.0 + q * 0.7, -4.0)]; c.pente = q * 0.05; c.cou = 0.04 - q * 0.05; c.pieds[1].1 = -0.4 * (t * 5.2).sin().max(0.0); }
         Pose::Peigne => { let q = (t * 5.0).sin(); c.mains = [v(8.6, -4.0), v(6.0 + q * 0.8, -3.0 + q * 0.7)]; c.cou = -0.08; }
         Pose::Assis => c.mains = [v(6.4, 6.6), v(5.0, 7.4)],
@@ -508,6 +513,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Electrise => Mine { yeux: Yeux::Ronds, bouche: Bouche::Crie(0.9), sourcil: -0.4, haut: 1.4, ..BOUGON },
         Pose::Eternue => Mine { yeux: if k < 0.3 { Yeux::Las } else { Yeux::Plisses }, bouche: if k < 0.62 { Bouche::Parle(0.9 * lisse(k / 0.4)) } else { Bouche::Moue }, haut: 0.7 * lisse(k / 0.4), ..BOUGON },
         Pose::Aligne if crate::dominos::souffle_coupe(m) => Mine { yeux: Yeux::Ronds, bouche: Bouche::Dents, sourcil: -0.3, haut: 0.6, ..BOUGON },
+        Pose::Balaye => match crate::balai::humeur(m) { 1 => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.3, ..BOUGON }, 2 => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.1, ..BOUGON }, 3 => Mine { yeux: Yeux::Fermes, bouche: Bouche::Sourire, sourcil: 0.0, ..BOUGON }, _ => BOUGON },
         Pose::Aligne => Mine { yeux: Yeux::Plisses, bouche: Bouche::Moue, sourcil: 0.4, ..BOUGON },
         Pose::Decolle if crate::huissier::geste(m).is_some_and(|g| g.1 > 0.25) => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.5 * lisse(k / 2.0), ..BOUGON },
         Pose::Pousse | Pose::Tire | Pose::Tiraille => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.3 * lisse(k), ..BOUGON },
@@ -804,11 +810,7 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             for i in 0..6 { rect(o.x + 1.0 + i as f32 * 2.0, sol - 1.0, 2.1, 1.5, l.c(if i % 2 == 0 { 0xfff3de } else { 0xd8584c })); }
             ligne(mains[0].x - 1.0, mains[0].y + 1.0, mains[0].x + 5.0, mains[0].y - 4.4, 0.5, l.c(0xc8d0dc)); ligne(g.x - 1.0, g.y - 3.8, g.x + 4.4, g.y + 1.0, 0.5, l.c(0xc8d0dc));
         }
-        (Pose::Balaye, true) => {
-            let (a, b) = (mains[0], g); let u = (a - b).normalize_or_zero(); let bout = a + u * 8.4; trait_(b - u * 4.0, bout, 1.0, bois);
-            avec(en(bout.x, bout.y) * rot(-u.x.atan2(u.y)), || { trace("M-1.400 -1L1.400 -1L3.400 5L-3.400 5Z", l.c(0xe8bc60)); rect(-1.6, -1.2, 3.2, 1.3, l.c(0xd8584c)); for x in [-1.6, 0.0, 1.6] { ligne(x * 0.5, 0.6, x * 1.3, 4.6, 0.3, l.o(0xb88c40)); } });
-            for i in 0..5 { let q = (t * 1.1 + i as f32 / 5.0).fract(); rond(bout.x + 3.0 + q * 9.0, bout.y + 4.0 - q * 3.0 * hasard(i), 0.8 + q * 1.8, alpha(l.c(0xf0e4cc), 0.6 * (1.0 - q))); }
-        }
+        (Pose::Balaye, true) => crate::balai::balai(m, l),
         (Pose::Harmonica, true) => {
             let o = (g + mains[0]) * 0.5; arrondi(o.x - 2.2, o.y - 2.0, 4.6, 1.7, 0.6, l.c(0xc8d0dc)); arrondi(o.x - 2.2, o.y - 1.3, 4.6, 0.5, 0.2, l.o(0x8a94a4));
             for i in 0..3 { let q = (t * 0.55 + i as f32 / 3.0).fract(); let (x, y) = (o.x + 5.0 + q * 9.0, o.y - 5.0 - q * 11.0 + (q * 9.0 + i as f32).sin() * 1.4); let c = alpha(mix(l.o(0x34405c), hex(0xfffdf6), l.nuit), 0.9 * (1.0 - q)); avec(en(x, y) * rot(-0.3), || ovale(0.0, 0.0, 1.5, 1.1, c)); ligne(x + 1.2, y - 0.2, x + 1.2, y - 5.4, 0.55, c); if i == 1 { ligne(x + 1.2, y - 5.2, x + 3.4, y - 4.0, 0.9, c); } }

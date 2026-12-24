@@ -894,6 +894,7 @@ impl Monde {
         // La dernière étiquette s'allonge : il recule.
         if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         if let Some((x, _)) = crate::dominos::recule(self) { self.heros.x = x; self.heros.y = sol(x); }
+        if let Some(x) = crate::balai::avance(self) { self.heros.x = x; self.heros.y = sol(x); }
         if let Some((x, y, g)) = crate::numeros::girouette(self) { (self.heros.x, self.heros.y, self.heros.gauche) = (x, y, g); }
         if let Some((x, y)) = crate::degats::accroche(self) { (self.heros.x, self.heros.y) = (x, y); }
         // Il vient vers nous à grands pas.

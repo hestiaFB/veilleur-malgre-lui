@@ -185,6 +185,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     fins::sur_l_ile(m, l);
     crate::greffes::sur_l_ile(m, l);
     memorables::sur_l_ile(m, l);
+    crate::balai::devant(m, l);
 }
 /// Ce qui flotte devant l'île, et ne la suit pas.
 const SUR_L_EAU: [Objet; 1] = [Objet::Grue];

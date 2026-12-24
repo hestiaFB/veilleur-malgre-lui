@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 1.3.1 — Un vrai coup de balai
+
+**2 scènes améliorées** : Balayer l'île, et le crabe ; Le bernard-l'ermite.
+
+- **Le balai** balaie enfin devant lui, au ras du sol, dans toutes les scènes où il s'en sert. Et le crabe se défend.
+- **Le bernard-l'ermite** est redessiné : de vraies pattes, deux pinces, de longues antennes. Il tire son chapeau derrière lui, et rentre dessous quand le gardien approche.
+
 ## 1.3.0 — Un moteur tout neuf
 
 **Le moteur**, celui qui tire les histoires au sort, est refait.

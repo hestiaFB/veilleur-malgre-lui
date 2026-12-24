@@ -52,7 +52,7 @@ pub fn goeland(l: &Lumiere, t: f32) {
     courbe(vec2(0.4, -0.4), vec2(-1.0, -5.0 - b * 3.0), vec2(-6.0, -4.0 - b * 7.0), 2.8, 0.5, l.c(0xeef1f5)); trait_(vec2(-5.0, -3.6 - b * 6.2), vec2(-6.4, -4.1 - b * 7.2), 0.9, l.o(0x4c5468));
     ligne(-1.0, 2.4, -2.6, 3.8, 0.5, l.c(0xf7a03c));
 }
-fn crabe(l: &Lumiere, t: f32, marche: bool) {
+pub fn crabe(l: &Lumiere, t: f32, marche: bool) {
     let a = if marche { (t * 14.0).sin() } else { 0.0 };
     for i in 0..3 { let d = (i as f32 - 1.0) * a * 0.7; for s in [-1.0, 1.0] { courbe(vec2(s * 2.8, -1.8), vec2(s * (5.0 + i as f32 * 0.8), -3.4 + i as f32), vec2(s * (5.2 + i as f32 * 0.7) + d, 0.4), 0.9, 0.5, l.o(0xd05c50)); } }
     for s in [-1.0, 1.0] { courbe(vec2(s * 3.0, -2.6), vec2(s * 6.0, -3.0), vec2(s * 5.8, -5.6), 1.1, 0.9, l.c(0xea6a5a)); avec(en(s * 5.8, -6.6) * ech(s, 1.0) * rot((t * 2.0).sin() * 0.15), || trace("M-0.600 1C-2.400 -0.500 -1.800 -3 0 -3L0.300 -1L1.200 -2.800C2.800 -2 2.400 0.500 0.600 1.200Z", l.c(0xf47c68))); }

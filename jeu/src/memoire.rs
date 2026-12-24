@@ -65,12 +65,7 @@ pub fn traces(m: &Monde, l: &Lumiere) {
         rond(x, y - 14.0, 1.7, l.o(0x59606e)); for i in 0..4 { ovale(x + 3.4 + i as f32 * 2.6, y - 13.0 + (i * i) as f32 * 0.8, 1.5, 0.9, l.o(0x74788e)); }
         for (d, h) in [(-10.0, 3.0), (-6.0, 1.8), (9.0, 2.6), (12.0, 1.4)] { ovale(x + d, y + 0.8, h, h * 0.7, l.o(0xb89c84)); }
     }
-    if a(m, Trace::Bernard) {
-        // Il a gardé le chapeau, et il fait le tour du propriétaire.
-        let q = (m.t * 0.018).fract(); let va = q < 0.5; let k = if va { q * 2.0 } else { 2.0 - q * 2.0 };
-        let marche = (m.t * 0.21).sin() > -0.2; let x = 312.0 + lisse(k) * 40.0;
-        crate::ennuis::bernard_en(m, l, x, sol(x), !va, marche, 3);
-    }
+    if a(m, Trace::Bernard) { crate::bernard::chez_lui(m, l); }
     crate::numeros::cadeau(m, l);
     couvee(m, l);
 }

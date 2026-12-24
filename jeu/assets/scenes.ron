@@ -64,7 +64,7 @@
   // Il balaie le crabe avec le reste. Le crabe revient.
   (nom: "le_balai", titre: "Balayer l'île, et le crabe", role: Travail, etapes: [
     Evenement([
-      (fait: [Marcher(Milieu), Regarder(Gauche), Pose(Balaye, 4), Montrer(Crabe, 116, 212), Aller(Crabe, 222, 204, 34), Rejoindre(Crabe), Pose(Croise, 1.3), Pose(Balaye, 0.8), Aller(Crabe, 116, 214, 120), Pose(Balaye, 2.6), Aller(Crabe, 224, 204, 50), Rejoindre(Crabe), Pose(Blase, 1.3), Pose(Balaye, 0.8), Aller(Crabe, 104, 226, 150), Rejoindre(Crabe), Plouf(104, 226), Cacher(Crabe), Pose(Mouais, 1.1)]),
+      (fait: [Marcher(Milieu), Regarder(Gauche), Pose(Balaye, 2.6), Effet(Gag(Balai), 24), Pose(Balaye, 18.9), Plouf(84, 226), Pose(Balaye, 5), Pose(Blase, 1.4)]),
     ], [
     Marcher(Milieu), Regarder(Gauche), Pose(Balaye, 4), Pose(Soupire, 1.3), Marcher(Feu), Regarder(Gauche), Pose(Balaye, 3.4), Marcher(Quai), Regarder(Gauche), Pose(Balaye, 2.6), Pose(Mouais, 1),
     ]),

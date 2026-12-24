@@ -336,6 +336,8 @@ pub enum Gag {
     Pichenette, Passage, Bras, File, Boule,
     /// Le robinet se rouvre. L'île se lève et s'en va. On démonte tout le décor. Le chat chasse la lumière.
     Robinet, Tortue, Demonte, Chat,
+    /// Le crabe ne veut pas être balayé.
+    Balai,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
