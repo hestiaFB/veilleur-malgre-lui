@@ -17,7 +17,7 @@ pub fn etabli(m: &Monde, l: &Lumiere) {
     arrondi(x - 12.5, y - 13.0, 25.0, 2.6, 0.7, l.c(0xd8a468)); rect(x - 12.0, y - 11.2, 24.0, 0.8, l.o(0xb07c48)); ligne(x - 9.0, y - 12.2, x + 4.0, y - 12.0, 0.3, l.o(0xb07c48));
     // Un étau et un pot de vis.
     arrondi(x - 11.6, y - 17.0, 3.6, 4.0, 0.5, l.c(0x9cc8a8)); rect(x - 11.8, y - 17.4, 4.0, 1.0, l.o(0x59606e)); for i in 0..3 { rond(x - 10.9 + i as f32 * 1.1, y - 17.6, 0.5, l.c(0xc8d0dc)); }
-    avec(en(x + 0.6, y - 13.0), || poste(m, l, m.radio, m.scene().is_some_and(|s| s.radio == Some(4)) || m.radio == 4));
+    let g = crate::numeros::enflure(m); avec(en(x + 0.6, y - 13.0) * ech(g, g), || poste(m, l, m.radio, m.scene().is_some_and(|s| s.radio == Some(4)) || m.radio == 4));
     if let Some(q) = m.effet(Effet::PosteSaute) {
         // Un éclair, de la fumée, et chaque pièce part de son côté.
         let o = vec2(x + 0.6, y - 18.0); let k = lisse(q / 0.12) * (1.0 - lisse((q - 0.12) / 0.4)); lueur(o.x, o.y, 34.0, 34.0, hex(0xffe08a), k);
@@ -31,7 +31,7 @@ pub fn etabli(m: &Monde, l: &Lumiere) {
 pub fn poste(m: &Monde, l: &Lumiere, etape: u8, marche: bool) {
     let t = m.t; if etape == 0 { return; }
     // L'antenne est une canne à pêche, avec une fourchette au bout.
-    if etape >= 4 { ligne(5.4, -8.0, 8.6, -30.0, 0.7, l.c(0xb8825a)); for i in -1..=1 { let i = i as f32; ligne(8.6, -30.0, 9.0 + i * 1.3, -33.6, 0.4, l.c(0xc8d0dc)); } courbe(vec2(5.4, -8.0), vec2(10.0, -18.0), vec2(8.4, -28.0), 0.3, 0.3, l.o(0xd8584c)); }
+    if etape >= 4 && m.gag(Gag::Girouette).is_none() { ligne(5.4, -8.0, 8.6, -30.0, 0.7, l.c(0xb8825a)); for i in -1..=1 { let i = i as f32; ligne(8.6, -30.0, 9.0 + i * 1.3, -33.6, 0.4, l.c(0xc8d0dc)); } courbe(vec2(5.4, -8.0), vec2(10.0, -18.0), vec2(8.4, -28.0), 0.3, 0.3, l.o(0xd8584c)); }
     arrondi(-7.4, -9.4, 14.8, 9.4, 1.0, l.c(0xb8704c)); rect(4.2, -9.0, 3.0, 8.8, l.o(0x9c5c40)); rect(-6.6, -8.4, 13.2, 0.6, l.c(0xd08c64));
     // Le haut-parleur est une passoire.
     if etape >= 2 { rond(-3.4, -4.4, 3.0, l.o(0x59606e)); rond(-3.4, -4.4, 2.5, l.c(0xd8c8a0)); for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0), (0.0, 0.0)] { rond(-3.4 + x, -4.4 + y, 0.36, l.o(0x59606e)); } } else { arrondi(-6.2, -7.2, 5.4, 5.4, 0.4, l.o(0x4a3038)); }
@@ -50,7 +50,7 @@ pub fn poste(m: &Monde, l: &Lumiere, etape: u8, marche: bool) {
 /// Le hamac tourne sur lui-même : de combien, en radians.
 pub fn tour(m: &Monde) -> f32 { m.effet(Effet::Tonneau).map_or((m.t * 1.3).sin() * 0.04, |q| lisse(q / 0.75) * std::f32::consts::TAU) }
 
-fn poulet(l: &Lumiere) {
+pub fn poulet(l: &Lumiere) {
     // Très ressemblant, selon lui.
     ovale(0.4, 1.6, 4.6, 3.8, l.c(0xfff3de)); trace("M4 0C7 -1 7.400 -4 6.600 -5.400C5 -4 3.600 -3 3 -1Z", l.c(0xf0d0a0)); rond(-3.4, -2.8, 2.2, l.c(0xfff3de));
     for x in [-4.4, -3.2, -2.0] { rond(x, -5.0, 0.9, l.c(0xe8483c)); } trace("M-5.400 -3L-7.600 -2.200L-5.400 -1.600Z", l.c(0xf7a03c)); rond(-5.0, -0.8, 0.8, l.c(0xe8483c));
@@ -83,7 +83,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         }),
         Objet::Tableau => avec(en(a.x, a.y + 1.0) * rot(if a.arrive() { 0.0 } else { t * 7.0 }), || {
             if a.arrive() { ovale(0.0, 0.0, 9.0, 1.2, alpha(l.o(0x4c5040), 0.4)); ligne(-6.4, 0.0, -1.0, -32.0, 1.3, bois); ligne(6.4, 0.0, 1.0, -32.0, 1.3, bois); }
-            arrondi(-10.0, -29.0, 20.0, 18.0, 0.8, l.o(0xb07c48)); rect(-8.8, -27.8, 17.6, 15.6, P::V(-27.8, l.c(0xb8dcec), -12.2, l.c(0xdcecc8))); avec(en(0.6, -20.0), || poulet(l));
+            arrondi(-10.0, -29.0, 20.0, 18.0, 0.8, l.o(0xb07c48)); rect(-8.8, -27.8, 17.6, 15.6, P::V(-27.8, l.c(0xb8dcec), -12.2, l.c(0xdcecc8))); avec(en(0.6, -20.0), || crate::gags::portrait(m, l, || poulet(l)));
         }),
         Objet::Miroir => avec(en(a.x, a.y) * rot((t * 2.0).sin() * 0.05), || { trait_(vec2(-1.0, 3.0), vec2(-3.0, 10.0), 1.4, bois); ovale(0.0, 0.0, 4.6, 5.8, bois); ovale(0.3, 0.0, 3.7, 4.9, l.c(0xbfe4f0)); ligne(-1.0, 2.4, 1.8, -2.6, 0.7, alpha(WHITE, 0.8)); }),
         Objet::Chateau => {

@@ -35,6 +35,7 @@ pub fn dessin(i: Icone, t: f32) {
             let (x, y) = q(3.0); etoile5(12.6 + x, y, 4.4, r);
         }
         Icone::Aie => mot("AÏE!", t, r, None, 1.0),
+        Icone::Sous => { rond(0.0, 0.0, 6.4, hex(0xc88830)); rond(0.0, 0.0, 5.4, hex(0xffd45c)); rond(0.0, 0.0, 3.8, hex(0xf0b840)); eclat(-2.0, -2.0, 2.6, WHITE); }
         Icone::Clap => { arrondi(-7.4, -2.6, 14.8, 10.0, 1.0, n); for y in [1.6, 4.4] { ligne(-5.4, y, 5.4, y, 0.7, WHITE); } avec(en(-7.0, -3.4) * rot(-0.3 * (0.5 + 0.5 * (t * 5.0).sin())), || { arrondi(-0.4, -2.8, 14.8, 3.2, 0.6, n); for i in 0..4 { let x = 1.0 + i as f32 * 3.6; poly(&[vec2(x, -2.4), vec2(x + 1.7, -2.4), vec2(x + 0.7, 0.0), vec2(x - 1.0, 0.0)], WHITE); } }); }
         Icone::Larme => { trace("M0 -7C3 -2 5 0 5 2.500C5 8 -5 8 -5 2.500C-5 0 -3 -2 0 -7Z", b); ovale(-2.0, 2.6, 1.0, 1.7, alpha(WHITE, 0.6)); }
         Icone::Colere => for k in 0..4 { avec(rot(k as f32 * 1.5708 + 0.1), || courbe(vec2(1.6, -6.4), vec2(1.8, -1.8), vec2(6.4, -1.6), 1.9, 1.9, r)); },
@@ -120,7 +121,7 @@ pub fn choix(qui: Option<Objet>, i: Icone, n: usize) -> (Ton, &'static [Signe]) 
         Icone::Cafe => &[(Ton::Dit, &[Ic(Icone::Cafe)])], Icone::Planche => &[(Ton::Pense, &[Ic(Icone::Planche)])], Icone::Pinceau => &[(Ton::Pense, &[Ic(Icone::Pinceau)])],
         Icone::Soleil => &[(Ton::Pense, &[Ic(Icone::Soleil)])], Icone::Brique => &[(Ton::Pense, &[Ic(Icone::Brique)])], Icone::Eponge => &[(Ton::Pense, &[Ic(Icone::Eponge)])],
         Icone::Phare => &[(Ton::Dit, &[Ic(Icone::Phare)])], Icone::Pizza => &[(Ton::Dit, &[Ic(Icone::Pizza)])], Icone::Telephone => &[(Ton::Dit, &[Ic(Icone::Telephone)])],
-        Icone::Radio => &[(Ton::Pense, &[Ic(Icone::Radio)])], Icone::Clap => &[(Ton::Crie, &[Ic(Icone::Clap)])],
+        Icone::Radio => &[(Ton::Pense, &[Ic(Icone::Radio)])], Icone::Clap => &[(Ton::Crie, &[Ic(Icone::Clap)])], Icone::Sous => &[(Ton::Dit, &[Ic(Icone::Sous), Mot("?")])],
     };
     let (t, s) = v[n % v.len()];
     // Le gardien ne parle à personne : une bulle calme est une pensée.
@@ -314,7 +315,7 @@ pub fn bulle(m: &Monde, v: &Vue) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const TOUTES: [Icone; 27] = [Icone::Aie, Icone::Poisson, Icone::Botte, Icone::Bateau, Icone::Coeur, Icone::Zzz, Icone::Note, Icone::Idee, Icone::Exclamation, Icone::Question, Icone::Cafe, Icone::Planche, Icone::Pinceau, Icone::Soleil, Icone::Etoile, Icone::Brique, Icone::Eponge, Icone::Phare, Icone::Pizza, Icone::UneEtoile, Icone::Colere, Icone::Points, Icone::Larme, Icone::Telephone, Icone::Radio, Icone::Clap, Icone::Juron];
+    const TOUTES: [Icone; 28] = [Icone::Aie, Icone::Poisson, Icone::Botte, Icone::Bateau, Icone::Coeur, Icone::Zzz, Icone::Note, Icone::Idee, Icone::Exclamation, Icone::Question, Icone::Cafe, Icone::Planche, Icone::Pinceau, Icone::Soleil, Icone::Etoile, Icone::Brique, Icone::Eponge, Icone::Phare, Icone::Pizza, Icone::UneEtoile, Icone::Colere, Icone::Points, Icone::Larme, Icone::Telephone, Icone::Radio, Icone::Clap, Icone::Sous, Icone::Juron];
     /// Une bulle reste petite, et la même idée n'est pas dite deux fois de suite de la même façon par ceux qui parlent le plus.
     #[test]
     fn petites_et_variees() {

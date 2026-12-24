@@ -34,7 +34,7 @@ fn main_(p: Plat, k: f32) -> Vec2 {
         let elan = va(k, 0.12, 0.3) * 1.8 - va(k, 0.3, LANCE) * 7.0 + va(k, LANCE + 0.1, 0.9) * 5.2;
         return vec2(7.6, 1.8 + elan).lerp(BOUCHE + vec2(1.4, -0.4), va(k, GOBE + 0.6, TIRE - 0.1)).lerp(vec2(10.2, -5.4), va(k, TIRE, SORTI));
     }
-    let r = RESTE[mordues(k)]; let loin = vec2(9.4, 3.6); let pres = BOUCHE + axe(1.0) * -(r + if porte(k) > 0.0 && BOUCHEES.iter().any(|b| k < *b && k > b - 0.4) { -1.6 } else { 0.0 });
+    let r = if p == Plat::Glace && mordues(k) < 4 { 8.4 } else { RESTE[mordues(k)] }; let loin = vec2(9.4, 3.6); let pres = BOUCHE + axe(1.0) * -(r + if porte(k) > 0.0 && BOUCHEES.iter().any(|b| k < *b && k > b - 0.4) { -1.6 } else { 0.0 });
     loin.lerp(pres, porte(k)).lerp(vec2(3.6, 7.2 + (k * 7.0).sin() * 0.8), va(k, BOUCHEES[3] + 0.4, BOUCHEES[3] + 0.8))
 }
 /// Vers où pointe ce qu'il tient : vers sa bouche.
@@ -56,6 +56,7 @@ pub fn joue(l: &Lumiere, p: Plat, k: f32, t: f32, peau: Color) {
 
 /// Un morceau tenu en (0, 0), qui dépasse de `r` vers +x. Le bord mordu garde la trace des dents.
 fn morceau(l: &Lumiere, p: Plat, r: f32, mordu: bool) {
+    if p == Plat::Glace { trait_(vec2(-1.0, 0.0), vec2(5.0, 0.0), 0.8, l.o(0x9aa4b4)); ovale(6.4, 0.0, 2.3, 1.5, l.o(0x9aa4b4)); if mordu || r > 9.0 { for d in [-0.9, 0.9] { rond(6.4 + d, -0.9, 1.4, l.c(0xf4fcff)); } ovale(6.4, -2.0, 1.4, 0.8, l.c(0xd02848)); } return; }
     let large = |x: f32| match p { Plat::Crepe => 0.7 + x * 0.56, Plat::Tartine => 2.3, _ => 2.9 };
     let forme = |g: f32, bas: f32, haut: f32, c: Color| {
         let mut v = vec![vec2(-1.2, -large(0.0) * haut - g), vec2(r * 0.9, -large(r * 0.9) * haut - g)];

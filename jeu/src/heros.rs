@@ -18,9 +18,9 @@ enum Yeux { Las, Fermes, Ronds, Ciel, Plisses }
 enum Bouche { Rien, Parle(f32), Crie(f32), Dents, Moue, Sourire }
 /// Une expression du visage. Il a surtout des nuances de mauvaise humeur.
 #[derive(Clone, Copy)]
-struct Mine { yeux: Yeux, bouche: Bouche, rouge: f32, sourcil: f32, haut: f32, chapeau: f32, rase: bool }
+struct Mine { yeux: Yeux, bouche: Bouche, rouge: f32, sourcil: f32, haut: f32, chapeau: f32, rase: bool, poil: Option<Habit>, teint: Option<u32> }
 /// Son visage au repos : sourcils froncés, paupières lourdes.
-const BOUGON: Mine = Mine { yeux: Yeux::Las, bouche: Bouche::Rien, rouge: 0.0, sourcil: 0.5, haut: -0.5, chapeau: 0.0, rase: false };
+const BOUGON: Mine = Mine { yeux: Yeux::Las, bouche: Bouche::Rien, rouge: 0.0, sourcil: 0.5, haut: -0.5, chapeau: 0.0, rase: false, poil: None, teint: None };
 #[derive(Clone, Copy, PartialEq)]
 enum Coiffe { Casquette, Noel, Rien, Bonnet, Casserole, Enfoncee, Fete, Sorciere, Lapin, Laine, Seau }
 
@@ -48,6 +48,7 @@ fn tete(l: &Lumiere, f: f32, e: Mine, o: Coiffe, t: f32) {
     // Au-delà de 1, il est cuit.
     let cuit = |c: Color| mix(c, l.c(0xe23c2c), (e.rouge - 1.0).clamp(0.0, 1.0));
     let peau = cuit(mix(l.c(PEAU), l.c(0xee7a5c), e.rouge.min(1.0)));
+    let peau = e.teint.map_or(peau, |c| mix(peau, l.c(c), 0.85));
     let ombre = mix(l.o(PEAU), l.o(0xd86a50), e.rouge);
     let n = l.o(0x2a2436);
     rect(-1.6, 1.8, 3.6, 4.0, ombre);
@@ -82,7 +83,8 @@ fn tete(l: &Lumiere, f: f32, e: Mine, o: Coiffe, t: f32) {
     // Des sourcils en broussaille : `sourcil` les fronce, `haut` les lève.
     for (x, s) in [(0.8, 1.0), (3.9, -1.0)] { let (y, i) = (-2.5 - e.haut, e.sourcil * s * 0.9); ligne(x - 1.35, y - i, x + 1.35, y + i, 1.05, l.c(POIL)); }
     if e.sourcil > 0.7 { for x in [2.0, 2.7] { ligne(x, -3.6, x, -2.5, 0.22, alpha(l.o(0xb87860), 0.8)); } }
-    if e.rase { trace("M2.200 2.900C2.400 1.700 4 1.200 5.200 1.800C6.600 2.600 7.400 4.400 6.600 6.600C5.800 4.600 4.200 3.600 2.200 2.900Z", l.c(POIL)); for i in 0..4 { ligne(-0.2 + i as f32 * 0.6, 2.6, -0.3 + i as f32 * 0.6, 3.2, 0.25, l.c(POIL)); } }
+    if let Some(h) = e.poil.filter(|_| !e.rase) { crate::greffes::moustache(l, h, t); }
+    else if e.rase { trace("M2.200 2.900C2.400 1.700 4 1.200 5.200 1.800C6.600 2.600 7.400 4.400 6.600 6.600C5.800 4.600 4.200 3.600 2.200 2.900Z", l.c(POIL)); for i in 0..4 { ligne(-0.2 + i as f32 * 0.6, 2.6, -0.3 + i as f32 * 0.6, 3.2, 0.25, l.c(POIL)); } }
     // Un vrai sourire : la moustache remonte. C'est rare.
     else if e.bouche == Bouche::Sourire { trace("M-1.600 1.700C0.200 2.700 1.700 1.200 2.900 1.900C4 1.200 5.500 2.600 7.200 1.400C6.600 4 4.300 4.100 2.900 3.100C1.600 4.200 -0.900 4.100 -1.600 1.700Z", l.c(POIL)); }
     else { trace("M-0.700 4.500C0 1.600 1.800 1.200 2.900 1.800C4 1.200 5.700 1.600 6.300 4.300C5 4 3.900 3.300 2.900 2.700C2 3.400 0.700 4.300 -0.700 4.500Z", l.c(POIL)); }
@@ -131,6 +133,8 @@ fn coiffer(l: &Lumiere, o: Coiffe, t: f32) {
         Coiffe::Rien => for (x, y, r) in [(-3.6, -3.4, 2.0), (-1.6, -4.6, 2.3), (1.0, -4.9, 2.2), (3.2, -3.9, 1.6)] { rond(x, y, r, l.c(POIL)); },
     }
 }
+/// Sa tête toute seule, pour un reflet ou un gros plan.
+pub fn buste(m: &Monde, l: &Lumiere, pose: Pose, k: f32) { tete(l, 1.0, Mine { rase: m.rase, poil: crate::greffes::poil(m), ..mine(m, pose, k) }, coiffe(m), m.t); }
 /// Ce qu'il a sur la tête ce jour-là, posé ailleurs : la casquette, ou le bonnet de Noël.
 pub fn coiffe_du_jour(m: &Monde, l: &Lumiere) { coiffer(l, coiffe(m), m.t); }
 /// Ce que la fête du jour lui met sur la tête.
@@ -169,7 +173,8 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
     let l = &l;
     let sol_ici = h.haut || (112.0..368.0).contains(&h.x);
     if sol_ici && !matches!(h.pose, Pose::Suspendu | Pose::Vole | Pose::Nage | Pose::Rame | Pose::Dort | Pose::Pompes | Pose::Electrise | Pose::Drapeau | Pose::Bronze | Pose::Transat | Pose::Hamac | Pose::BainPieds) && (h.haut || (h.y - sol(h.x)).abs() < 4.0) { ovale(h.x + 1.5, h.y + 0.6, 8.4, 1.5, alpha(l0.o(0x4c5040), 0.42)); }
-    let coiffe = if m.effet(Effet::SeauEnTete).is_some() { Coiffe::Seau } else if [Objet::Casquette, Objet::Nid, Objet::Bernard(3)].iter().any(|o| m.objets.contains_key(o)) { Coiffe::Rien } else if m.effet(Effet::Casque).is_some() { Coiffe::Casserole } else if m.effet(Effet::Mousse).is_some() { Coiffe::Bonnet } else { coiffe(m) };
+    let l = if let Some(q) = m.porte(Habit::Rouge) { l.teinte(0xe84a34, 0.72 * lisse(q / 4.0)) } else { l.teinte(0, 0.0) }; let l = &l;
+    let coiffe = if crate::greffes::sans_casquette(m) { Coiffe::Rien } else if m.effet(Effet::SeauEnTete).is_some() { Coiffe::Seau } else if [Objet::Casquette, Objet::Nid, Objet::Bernard(3)].iter().any(|o| m.objets.contains_key(o)) { Coiffe::Rien } else if m.effet(Effet::Casque).is_some() { Coiffe::Casserole } else if m.effet(Effet::Mousse).is_some() { Coiffe::Bonnet } else { coiffe(m) };
     let f = if h.pose == Pose::Dort { -1.0 } else { f };
     avec(en(h.x, h.y) * ech(f * ECH, ECH), || match h.pose {
         Pose::Dort => {
@@ -209,7 +214,8 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
             ovale(0.0, 1.4, 14.0, 1.5, alpha(l.c(0xffffff), 0.7)); for i in 0..5 { rond(-9.0 - i as f32 * 2.6, 0.4 + (t * 6.0 + i as f32).sin() * 0.8, 1.0, alpha(l.c(0xffffff), 0.6)); }
         }
         // Les mains sur le poteau gauche du linge, et le reste au vent.
-        Pose::Drapeau => avec(en((h.x - 205.0) / ECH, (177.0 - h.y) / ECH) * rot(-1.57 + (t * 6.3).sin() * 0.09) * en(0.0, 33.0), || debout(m, l, f, coiffe)),
+        // Au poteau du linge, ou au phare.
+        Pose::Drapeau => avec({ let (px, py) = if h.x > 260.0 { (318.0, 150.0) } else { (205.0, 177.0) }; en((h.x - px) / ECH, (py - h.y) / ECH) } * rot(-1.57 + (t * 6.3).sin() * 0.09) * en(0.0, 33.0), || debout(m, l, f, coiffe)),
         Pose::Toupie => avec(ech({ let c = (t * 13.0).cos(); c.abs().max(0.22) * c.signum() }, 1.0), || debout(m, l, f, coiffe)),
         Pose::Gele => {
             let q = (t * 40.0).sin() * 0.25 * (1.0 - lisse(m.depuis - 1.0));
@@ -361,7 +367,15 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Adosse => { c.hanche = v(1.5, -10.8); c.pente = -0.2; c.pieds = [(v(4.6, 0.0), 0.0), (v(7.0, 0.0), -0.2)]; c.mains = [v(5.2, 5.6), v(4.0, 4.4)]; c.cou = 0.16; }
         // Le marteau monte lentement et tombe vite.
         Pose::Marteau => { let q = (t * 2.7).fract(); let y = if q < 0.68 { 3.4 - 10.0 * lisse(q / 0.68) } else { -6.6 + 10.0 * ((q - 0.68) / 0.32).powi(2) }; c.mains = [v(6.6, 3.6), v(7.0 + (y < 0.0) as i32 as f32 * 0.0 - y.min(0.0) * 0.16, y)]; c.pente = 0.12 + (y + 3.0) * 0.008; }
-        Pose::Peint => { c.mains = [balance(-0.05, 0.4), v(8.2, -3.0 + (t * 3.2).sin() * 5.4)]; c.cou = -0.06; }
+        Pose::Peint => { c.mains = [balance(-0.05, 0.4), v(8.2, 1.6 + (t * 3.2).sin() * 5.4)]; c.cou = -0.02; }
+        Pose::Craie => { c.pente = 0.3; c.hanche.x = 1.6; c.pieds[1].0.x = 5.0; c.mains = [balance(-0.2, 0.4), v(9.6, -2.6 + 5.0 * lisse(k / 0.4))]; c.cou = 0.1; }
+        Pose::Salue => { let q = lisse(k / 0.2); c.mains = [balance(-0.05, 0.3), v(2.0 + 2.6 * q, 7.0 - 15.4 * q)]; c.pente = -0.06; c.epaules = -0.6; c.cou = -0.08; }
+        Pose::Applaudit => { let q = (t * 16.0).sin().abs(); c.mains = [v(6.0 - q * 1.8, 0.6 - q * 1.6), v(6.4 + q * 1.8, 1.4 + q * 1.6)]; c.cou = -0.06; }
+        Pose::Guitare => { let q = (t * 15.0).sin(); let p = (t * 3.8).sin(); c.mains = [v(-3.0 + q * 0.6, 5.0 + q * 1.8), v(9.0, -3.0 + p)]; c.pente = -0.1 + 0.14 * (t * 7.6).sin(); c.cou = 0.28 * (t * 7.6).sin(); c.hanche.y += (t * 7.6).cos() * 0.8; c.pieds = [(v(-5.4, 0.0), 0.2), (v(5.6, -(t * 7.6).sin().max(0.0) * 2.4), -0.3)]; }
+        Pose::Souleve => { let q = lisse(k / 0.6); let e = (t * 21.0).sin() * 0.3; c.mains = [v(4.6 - 6.6 * q + e, 5.0 - 15.4 * q), v(6.0 - 2.8 * q + e, 5.0 - 15.4 * q)]; c.pente = 0.1 - 0.16 * q; c.cou = -0.2 * q; }
+        Pose::Tend => { c.mains = [balance(-0.05, 0.3), v(10.0, -0.4)]; c.pente = 0.12; }
+        Pose::Cachottier => { c.mains = [v(-6.0, 6.4), v(-5.0, 7.0)]; c.pente = -0.04; c.cou = -0.12 + (t * 2.0).sin() * 0.06; }
+        Pose::Louche => { c.mains = [v(-3.2, 6.6), v(3.2, 6.8)]; c.pente = 0.05; c.epaules = 0.7; }
         Pose::Frotte => { let q = t * 9.0; c.mains = [v(6.4, 5.0), v(8.4 + q.cos() * 1.4, 3.6 + q.sin() * 3.4)]; c.pente = 0.12; }
         Pose::Visse => { let q = t * 7.0; c.mains = [v(7.0, 5.6), v(8.8 + q.cos() * 0.5, 3.0 + q.sin() * 0.9)]; c.pente = 0.12; c.cou = 0.12; }
         Pose::Bricole => { let q = t * 8.0; c.hanche = v(-1.0, -7.0); c.pente = 0.42; c.pieds = [(v(-5.0, 0.0), 0.35), (v(4.0, 0.0), 0.0)]; c.mains = [v(7.2, 5.0 + q.sin() * 0.6), v(8.4, 5.6 - q.sin() * 0.8)]; c.cou = 0.04; }
@@ -448,8 +462,14 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
     match pose {
         Pose::Colere => Mine { bouche: Bouche::Crie(0.45 + 0.4 * (t * 15.0).sin().abs()), sourcil: 1.15, haut: -0.9, rouge: 0.35 + 0.35 * lisse(k / 0.4), ..BOUGON },
         Pose::Poing => Mine { bouche: Bouche::Crie(0.6 + 0.35 * (t * 17.0).sin().abs()), sourcil: 1.2, haut: -0.9, rouge: 0.4 + 0.35 * lisse(k / 0.4), ..BOUGON },
-        Pose::Trepigne => Mine { yeux: if (t * 2.2).fract() < 0.5 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Dents, sourcil: 1.2, haut: -0.8, rouge: 0.45 + 0.35 * lisse(k / 0.4), chapeau: (t * 14.0).sin().abs() * 1.4, rase: false },
+        Pose::Trepigne => Mine { yeux: if (t * 2.2).fract() < 0.5 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Dents, sourcil: 1.2, haut: -0.8, rouge: 0.45 + 0.35 * lisse(k / 0.4), chapeau: (t * 14.0).sin().abs() * 1.4, ..BOUGON },
         Pose::JetteCap => Mine { bouche: if k < 0.4 { Bouche::Dents } else { Bouche::Crie(0.5 + 0.35 * (t * 13.0).sin().abs()) }, sourcil: 1.2, haut: -0.8, rouge: 0.4 + 0.35 * lisse(k / 0.5), ..BOUGON },
+        Pose::Craie => Mine { bouche: Bouche::Moue, sourcil: 0.8, ..BOUGON },
+        Pose::Souleve => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, rouge: 0.4 * lisse(k / 1.2), ..BOUGON },
+        Pose::Guitare => Mine { yeux: Yeux::Fermes, bouche: Bouche::Crie(0.35 + 0.35 * (t * 7.6).sin().abs()), sourcil: 0.2, haut: 0.4, ..BOUGON },
+        Pose::Applaudit | Pose::Salue => Mine { yeux: Yeux::Las, bouche: Bouche::Sourire, sourcil: 0.0, haut: 0.4, ..BOUGON },
+        Pose::Cachottier => Mine { yeux: Yeux::Ciel, bouche: Bouche::Moue, sourcil: 0.0, haut: 0.7, ..BOUGON },
+        Pose::Louche => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.2, haut: 0.4, ..BOUGON },
         Pose::Croise => Mine { bouche: Bouche::Moue, sourcil: 0.8, haut: -0.6, ..BOUGON },
         Pose::Soupire => Mine { yeux: Yeux::Fermes, bouche: if (0.45..0.95).contains(&k) { Bouche::Parle(0.6) } else { Bouche::Rien }, sourcil: 0.2, haut: 0.1, ..BOUGON },
         // Les yeux au ciel.
@@ -497,7 +517,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Evente => Mine { yeux: if (t * 0.35).fract() < 0.6 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Parle(0.55 + 0.3 * (t * 6.0).sin()), sourcil: 0.2, haut: 0.3, rouge: 0.5, ..BOUGON },
         Pose::Retourne | Pose::Pelle => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.15, ..BOUGON },
         Pose::Enneige => Mine { yeux: if k < 1.1 { Yeux::Ronds } else { Yeux::Las }, bouche: Bouche::Moue, sourcil: 0.4, haut: 0.1, ..BOUGON },
-        Pose::Pince(b) => Mine { yeux: if b { Yeux::Ronds } else { Yeux::Plisses }, bouche: if b { Bouche::Crie(0.8 + 0.2 * (t * 30.0).sin()) } else { Bouche::Dents }, sourcil: 0.9, rouge: 1.3, haut: 0.2, ..BOUGON },
+        Pose::Pince(b) => Mine { yeux: if b { Yeux::Ronds } else { Yeux::Plisses }, bouche: if b { Bouche::Crie(0.8 + 0.2 * (t * 30.0).sin()) } else { Bouche::Dents }, sourcil: 0.9, rouge: if m.porte(Habit::PiedNu).is_some() { 0.3 } else { 1.3 }, haut: 0.2, ..BOUGON },
         Pose::CoupDePied => Mine { bouche: Bouche::Dents, sourcil: 1.0, haut: -0.6, ..BOUGON },
         // Pas un sourire. Juste un peu moins de sourcils.
         Pose::Mouais | Pose::Adosse => Mine { yeux: Yeux::Fermes, sourcil: 0.15, haut: 0.1, ..BOUGON },
@@ -539,13 +559,15 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     for (i, (p, a)) in c.pieds.into_iter().enumerate() {
         // Pantalon retroussé, pieds nus.
         let (cp, b) = if pose == Pose::BainPieds { if i == 0 { (l.o(PEAU), l.o(PEAU)) } else { (l.c(PEAU), l.c(PEAU)) } } else if i == 0 { (l.o(PANT), l.o(BOTTES)) } else { (l.c(PANT), l.c(BOTTES)) };
+        let (cp, b) = crate::greffes::jambe(m, l, i == 0).unwrap_or((cp, b));
         let b = if crate::crabe::pieds_nus(m) { if i == 0 { l.o(PEAU) } else { l.c(PEAU) } } else { b };
         let p = p + v2(0.0, -2.4);
         membre(c.hanche + v2(if i == 0 { -1.0 } else { 1.0 }, 0.0), p, 5.5, 5.5, -1.0, 4.4, 3.4, cp);
         avec(en(p.x, p.y) * rot(a), || trace("M-1.900 -1.600L1.500 -1.600C1.700 -0.200 4.200 -0.200 4.500 2.300L-2.100 2.300Z", b));
+        crate::greffes::au_pied(m, l, i, p);
     }
-    avec(en(c.hanche.x, c.hanche.y) * rot(c.pente), || torse(l, f));
-    let mut e = mine(m, pose, k); e.rase = m.rase;
+    avec(en(c.hanche.x, c.hanche.y) * rot(c.pente), || { torse(l, f); crate::greffes::sur_le_torse(m, l, f); });
+    let mut e = mine(m, pose, k); (e.rase, e.poil, e.teint) = (m.rase, crate::greffes::poil(m), crate::greffes::teint(m));
     // Tant que le phare est en panne, il reste rouge et marmonne, quoi qu'il fasse.
     let rage = m.enerve();
     if rage > 0.0 && !matches!(pose, Pose::Surprise | Pose::Carbonise | Pose::Electrise) {
@@ -595,7 +617,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     }
     objet_tenu(m, l, pose, mains, ep, t, false);
     crate::canne::tenue(m, l, mains, ECH);
-    if let Pose::Pince(b) = pose { crate::crabe::accroche(m, l, c.pieds[1].0 + v2(4.4, -4.2), b); }
+    if let (Pose::Pince(b), None) = (pose, m.porte(Habit::PiedNu)) { crate::crabe::accroche(m, l, c.pieds[1].0 + v2(4.4, -4.2), b); }
     if m.charge == Some(Charge::Seau) { match pose { Pose::Puise => crate::seau::puiser(m, l, mains, ECH), Pose::Verse => crate::seau::verser(m, l, mains, ECH), _ => { let o = (mains[0] + mains[1]) * 0.5; avec(en(o.x, o.y - 1.4), || crate::seau::porte(m, l, ECH)); } } }
     else if let Some(q) = m.charge { let o = if q == Charge::Lanterne { mains[0] + v2(0.0, 1.8) } else { (mains[0] + mains[1]) * 0.5 }; avec(en(o.x, o.y - 1.4), || crate::visiteurs::charge(m, l, q)); }
     membre(ep + v2(1.4, 1.2), mains[1], BRAS, BRAS, 1.0, 4.4, 3.5, l.o(0xe0962e));
@@ -631,6 +653,8 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
         // Il en reste un peu dedans : un petit hoquet électrique.
         for (n, a) in [0.35, 1.45].into_iter().enumerate() { let q = (k - a) / 0.22; if (0.0..1.0).contains(&q) { for i in 0..3 { let o = v2(ct.x + [-7.0, 8.0, 1.0][(i + n) % 3], ct.y + [2.0, 9.0, -11.0][i]); arc(o, o + v2([-7.0, 7.0, 4.0][(i + n) % 3], -5.0), 1.0, t, i as i32 + 3, 1.0 - q); } } }
     }
+    avec(en(ct.x, ct.y) * rot(c.cou), || crate::greffes::sur_la_tete(m, l, f));
+    crate::greffes::en_main(m, l, mains, ep, f);
     crate::huissier::en_main(m, l, mains, f);
     crate::dominos::en_main(m, l, mains, f, ECH);
     if m.refuse { let e = ep + (c.hanche - ep) * 0.45; avec(en(e.x + 0.6, e.y) * rot(c.pente), || crate::decor::croix(0.0, 0.0, 4.2, 0.12)); }
@@ -772,13 +796,7 @@ fn objet_tenu(m: &Monde, l: &Lumiere, p: Pose, mains: [Vec2; 2], ep: Vec2, t: f3
             let v: Vec<(Vec2, f32)> = (0..=18).map(|i| { let k = i as f32 / 18.0; let u = 1.0 - k; (p * u * u * u + (b + vec2(-11.0, 0.0)) * 3.0 * u * u * k + (b + vec2(11.0, 0.0)) * 3.0 * u * k * k + q * k * k * k, 0.7) }).collect();
             ruban(&v, alpha(l.c(0xe8604c), 0.9)); for h in [p, q] { trait_(h, h + vec2(0.0, 2.6), 1.4, l.c(0xf0cc7c)); }
         }
-        (Pose::Lit, true) => {
-            avec(en(g.x + 2.4, g.y - 3.6) * rot(-0.12), || {
-                poly(&[vec2(-3.6, -6.0), vec2(0.6, -5.2), vec2(0.6, 6.4), vec2(-3.6, 5.6)], l.o(0xd8d4c8)); poly(&[vec2(0.6, -5.2), vec2(6.4, -6.4), vec2(6.4, 5.2), vec2(0.6, 6.4)], l.c(0xfffdf4));
-                // À la une : un phare, évidemment.
-                rect(1.6, -3.6, 3.8, 1.0, l.o(0x59606e)); rect(1.6, -1.8, 1.8, 3.0, l.c(0x9cc8e0)); rect(2.2, -1.2, 0.7, 2.2, l.c(0xe8604c)); for k in 0..3 { rect(3.9, -1.7 + k as f32 * 1.1, 1.6, 0.4, l.o(0xa8b0c0)); } for k in 0..3 { rect(1.6, 1.9 + k as f32 * 1.0, 3.9, 0.4, l.o(0xa8b0c0)); }
-            });
-        }
+        (Pose::Lit, true) => journal(m, l, g),
         (Pose::Tricote, true) => {
             // L'écharpe a pris une certaine longueur.
             let o = (g + mains[0]) * 0.5; let sol = 0.0;
@@ -856,3 +874,17 @@ avec(en(10.4, 1.2) * ech(1.0 / ECH, 1.0 / ECH), || { crate::seau::trace_seau(l, 
     }
 }
 fn couleur(m: &Monde) -> u32 { if m.phare.panne == Some(Panne::Ampoule) { 0xf4efd8 } else { 0xfff0b0 } }
+
+/// Le journal, grand ouvert. Il tourne ses pages, et parfois il le tient à l'envers.
+pub fn journal(m: &Monde, l: &Lumiere, g: Vec2) {
+    // Une page toutes les quatre secondes.
+    let q = m.depuis.rem_euclid(4.0) - 2.9; let tourne = (q / 0.8).clamp(0.0, 1.0); let envers = m.gag(Gag::AEnvers).is_some(); let sens = if envers { -1.0 } else { 1.0 };
+    avec(en(g.x + 2.6, g.y - 5.0) * rot(-0.12), || {
+        poly(&[vec2(-7.0, -7.6), vec2(0.4, -6.6), vec2(0.4, 8.0), vec2(-7.0, 7.0)], l.o(0xe0dccc)); let arrache = m.gag(Gag::PageArrachee).is_some(); if arrache { poly(&[vec2(0.4, -6.6), vec2(2.4, -7.0), vec2(1.4, -4.4), vec2(3.2, -2.0), vec2(1.4, 1.0), vec2(3.0, 4.0), vec2(1.6, 7.8), vec2(0.4, 8.0)], l.c(0xfffdf4)); } else { poly(&[vec2(0.4, -6.6), vec2(8.4, -8.0), vec2(8.4, 6.4), vec2(0.4, 8.0)], l.c(0xfffdf4)); } ligne(0.4, -6.4, 0.4, 7.8, 0.5, l.o(0xb8b4a4));
+        // À la une : un phare, évidemment.
+        if !arrache { avec(en(4.4, 0.0) * ech(sens, sens), || { rect(-3.0, -5.2, 6.0, 1.4, l.o(0x59606e)); rect(-3.0, -2.8, 2.8, 4.6, l.c(0x9cc8e0)); poly(&[vec2(-2.2, 1.8), vec2(-1.0, 1.8), vec2(-1.3, -1.6), vec2(-1.9, -1.6)], l.c(0xe8604c)); rond(-1.6, -2.0, 0.6, l.c(0xffe48a)); for k in 0..3 { rect(0.6, -2.6 + k as f32 * 1.5, 2.4, 0.5, l.o(0xa8b0c0)); } for k in 0..2 { rect(-3.0, 3.0 + k as f32 * 1.3, 6.0, 0.5, l.o(0xa8b0c0)); } }); }
+        for k in 0..6 { rect(-5.8, (-5.0 + k as f32 * 1.9) * sens, 4.8, 0.5, l.o(0xb0b4bc)); }
+        // La page passe d'un côté à l'autre.
+        if tourne > 0.0 && tourne < 1.0 && !arrache { let a = (tourne * 3.1416).cos(); let b = 8.0 * a; let h = 2.4 * (tourne * 3.1416).sin(); poly(&[vec2(0.4, -6.6), vec2(0.4 + b, -7.8 - h), vec2(0.4 + b, 6.6 - h), vec2(0.4, 8.0)], if a > 0.0 { l.c(0xfffdf4) } else { l.o(0xe8e4d4) }); for k in 0..4 { let y = -4.0 + k as f32 * 2.4; ligne(0.4 + b * 0.2, y - h * 0.2, 0.4 + b * 0.8, y - 0.4 - h * 0.8, 0.5, l.o(0xb0b4bc)); } }
+    });
+}

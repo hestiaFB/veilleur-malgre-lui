@@ -1,5 +1,28 @@
 # Nouveautés
 
+## 1.3.0 — Un moteur tout neuf
+
+**Le moteur**, celui qui tire les histoires au sort, est refait.
+
+- **Des événements au hasard** se greffent sur ce qu'il fait : la même scène ne se passe plus toujours pareil. Il y en a plus de 150, et beaucoup suivent le temps qu'il fait chez vous.
+- **Jamais deux fois le même effet** dans une histoire.
+- **Une histoire sur trois finit bien** : le phare tient, et un feu d'artifice le fête.
+- **Une histoire sur quinze** cache une scène rare. Les douze sont bien plus spectaculaires.
+- **La correspondance** et **L'œuf** se racontent en entier, en une seule fois.
+- **Quand on touche l'écran** : le gardien s'agace, de plus en plus si l'on insiste. Et le ciel éternue.
+
+**5 scènes ajoutées** : Une histoire de fan ; Noël : le cadeau ; Tout va bien ; Deux tasses ; Vu d'en haut.
+
+**118 scènes améliorées**, et les 16 réparations :
+
+- **Son travail (13)** : Remplir le registre ; Remonter le mécanisme ; Astiquer la lampe ; Faire sa ronde ; Saluer un cargo ; Refaire la peinture ; Balayer l'île, et le crabe ; Couper du bois ; Arroser la lavande ; Compter les pannes ; Déneiger le chemin ; Perdu dans la brume ; Compter entre l'éclair et le tonnerre.
+- **Sa vie (60)** : Dormir ; Il ronfle ; Le crabe dans la tente ; Le cadeau de la mouette ; Pêcher ; Faire des crêpes ; Faire des pompes ; Soulever des pierres ; Sauter à la corde ; Tenir en équilibre ; Lire le journal ; Jouer de l'harmonica ; Peigner sa moustache ; Rien à signaler ; Boire son café ; Étendre le linge ; Jouer aux dames avec la mouette ; Une bouteille à la mer ; Un air pour la baleine ; Se chamailler avec la mouette ; Attendre que ça passe ; Le parapluie retourné ; Trop chaud ; Le bonhomme de neige ; La casserole sur la tête ; Étendre le linge en plein vent ; Le trésor de l'arc-en-ciel ; Patiner sur l'île gelée ; Faire un vœu ; Goûter la neige ; La douche ; Un nuage qui lui ressemble ; Le coup de soleil ; Noël : le traîneau ; Hiver : l'aurore ; Le discours ; Le portrait de la mouette ; La sieste dans le hamac ; La moustache de travers ; Le phare de sable ; Montrer les étoiles ; Le bain de pieds ; L'anniversaire ; Le somnambule ; L'établi : il commence une radio ; L'établi : une pièce en trop ; L'établi : l'antenne ; La radio : quelqu'un répond ; La radio : les secours arrivent ; La radio : un peu trop loin ; La radio : elle capte de la musique ; La radio : un bateau vient le chercher ; Le nid ; Le bernard-l'ermite ; La correspondance, 2 : la réponse ; La correspondance, 3 : la visite ; L'œuf, 3 : l'éclosion ; La sirène ; Le sous-marin ; L'étiquette de la tente.
+- **Les pannes (26)** : L'ampoule claque ; 14 juillet : le bouquet final ; La mouette vise bien ; La mouette est vexée ; La pizza volante ; La corne de brume ; La boum des crabes ; Le crabe coupe le courant ; Le petit nuage noir ; Les goélands voleurs ; L'ovni ; Le coup de vent ; La vague du paquebot ; La baleine enrhumée ; L'encre ; Le colis tombe ; Le poisson très volant ; Le canard géant ; Le poulpe s'appuie ; L'iceberg accoste ; La photo de groupe ; Le drone de livraison ; Le pivert ; La montgolfière ; Les papillons de nuit ; L'autre phare.
+- **Les catastrophes (7)** : La mouette se pose ; L'éternuement ; La météorite ; La voisine recule ; Le phare décolle ; L'allumette de trop ; Le phare gonflable.
+- **Les scènes rares (12)** : L'île d'en face ; Il essuie l'écran ; La girafe livrée par erreur ; Le monde entier répond ; La pichenette ; C'est l'heure ; Le phare s'en va ; À l'envers ; Le bouchon ; L'île était une tortue ; Coupez ! ; Le chat.
+
+**4 scènes retirées** : Regarder la mer ; La lettre ; Le poisson volant ; Le deuxième tentacule.
+
 ## 1.2.2 — Les mêmes nuages que Hestia Weather
 
 - **Un ciel voilé n'a plus de nuages**, seulement son voile et son anneau. La lune y reste bien nette.

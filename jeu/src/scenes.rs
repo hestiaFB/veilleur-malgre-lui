@@ -26,6 +26,12 @@ pub enum Pose {
     Marteau, Peint, Frotte, Visse, Bricole, Pousse, Tire, Interrupteur, CoupDePied, Lanterne,
     /// Il saute sur un pied, l'autre dans les mains. Le crabe y est encore accroché, ou plus.
     Pince(bool),
+    /// Il ajoute un bâton à la craie sur l'ardoise. Il salue, la main à la casquette. Il applaudit. Il joue de la guitare, sur n'importe quoi.
+    Craie, Salue, Applaudit, Guitare,
+    /// Il porte quelque chose à bout de bras, au-dessus de sa tête. Il tend la main. Il se cache derrière son dos ce qu'il a cassé.
+    Souleve, Tend, Cachottier,
+    /// Il jette un œil à gauche, un œil à droite : personne ne regarde.
+    Louche,
     /// Son humeur, mauvaise en général : il croise les bras, soupire, ronchonne, brandit le poing.
     Croise, Soupire, Colere, Poing, Facepalm, Blase, Doute, Montre, Adosse,
     /// Quand ça va trop loin : il trépigne, il jette sa casquette par terre et saute dessus.
@@ -65,10 +71,14 @@ pub enum Pose {
 
 /// Ce qu'il y a dans la poêle, ou dans sa main.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau }
+pub enum Plat { Rien, Crepe, Poisson, Tartine, Gateau,
+    /// À la cuillère, dans son seau.
+    Glace }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Objet {
+    /// Un accessoire, tout petit rôle : voir trucs.rs.
+    Truc(Truc),
     Croisiere, Tortue, BebeTortue, Canard, Iceberg, Poulpe, Navire, Baleine,
     /// Ce qu'il pêche sans le vouloir : la boîte de conserve, le pneu, le réveil, le caleçon, le panneau « pêche interdite ».
     Conserve, Pneu, Reveil, Calecon, PecheInterdite,
@@ -96,15 +106,15 @@ pub enum Objet {
     /// L'hiver : la luge, et le rouge-gorge qui habite le toit de la maison.
     Luge, RougeGorge,
     /// Les nouveaux ennuis : l'avion de la poste, la girafe livrée par erreur, le drone, le pivert, la montgolfière, l'autre phare, le nid.
-    Avion, GirafeColis, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
+    Avion, Drone, Pivert, Montgolfiere, PhareLoin, Nid,
     /// Le bernard-l'ermite (0 rien sur le dos, 1 le seau, 3 la casquette).
     Bernard(u8),
     /// Les catastrophes : le bouchon de la mer, la caisse de fusées, la tête de la tortue, les dominos, l'huissier, le réalisateur (sa voix), le machiniste, la grue, l'ampoule neuve, le chat géant, la médaille.
-    Bouchon, CaisseFusees, TeteTortue, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, ChatGeant, Medaille,
+    Bouchon, CaisseFusees, Dominos, Huissier, Realisateur, Machino, Grue, AmpouleNeuve, Medaille,
     /// Les histoires : la gardienne de l'autre phare, le nid au sol (0 l'œuf, 1 avec son bonnet, 2 fêlé, 3 vide), le petit, le chiffon de la mouette.
     Gardienne, NidAuSol(u8), Poussin, Chiffon,
     /// Les visites rares : la sirène, le sous-marin, l'île d'en face.
-    Sirene, SousMarin, IleVoisine,
+    Sirene, SousMarin,
     Crabes, Goelands, Bouteilles, TentaculeG, TentaculeD, Soucoupe, Main,
     /// La mouette qui habite l'île. Elle revient toujours sur le toit du tableau, en (271, 167).
     Goeland,
@@ -116,6 +126,8 @@ pub enum Icone {
     Aie,
     Poisson, Botte, Bateau, Coeur, Zzz, Note, Idee, Exclamation, Question,
     Cafe, Planche, Pinceau, Soleil, Etoile, Brique, Eponge, Phare, Pizza, UneEtoile, Colere, Points, Larme, Telephone, Radio,
+    /// Son pourboire.
+    Sous,
     /// « Coupez ! »
     Clap,
     /// Des gros mots de bande dessinée.
@@ -124,6 +136,8 @@ pub enum Icone {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub enum Effet {
+    /// Un effet qui ne sert qu'à une scène : voir greffes.rs.
+    Gag(Gag),
     Tempete, FeuArtifice, PhareClignote,
     /// Arrête la pluie.
     Eclaircie,
@@ -227,14 +241,117 @@ pub enum Effet {
     Arrache,
 }
 
+/// Les accessoires. Chacun se pose sur l'île, se tient dans une main, dans un bec ou sur une tête.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Truc {
+    Crayon, Manivelle, HacheCoincee, Beret, Etoile, Haltere, Marguerite, Parapluie, Savon, Tonneau, Chaussette, PantalonGele,
+    Chaise, Serviette, Pancarte(u8), Billet, Notice, Enveloppe, Facture, Constat, Mouchoir, Tasse, Cocktail, Soupe,
+    BoiteLettres, ToitMoulin, PetitColis, PansementGeant, Pain, Carotte, Tartine, Assiette, GlaconPoisson, LigneGelee,
+    TenteVole, TentePeriscope, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
+    Allumette, Bouton, Clou, Marteau, Morceau(u8), Lunettes, Tampon, Bouteille, Lettre, Ampoule, Ventouse, Chapeau, Colis, Peigne,
+    Journal, Page, Crabe, Bouee, Barquette, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture, Crepe, Periscope, PetiteTortue,
+    /// Un passager du paquebot, son cocktail à la main.
+    Passager,
+    /// Une part de pizza. Un chiffon.
+    PartPizza, Chiffon,
+    /// Il remonte sur le dos, tout cuit.
+    PoissonCuit,
+}
+
+/// Ce que quelqu'un porte. Ce qu'on tient se range à la fin de la scène ; le reste dure jusqu'au fondu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Habit {
+    /// Dans sa main de devant, dans l'autre, ou sur sa tête.
+    Main(Truc), Autre(Truc), Tete(Truc),
+    /// La mouette : dans son bec, sur sa tête, à sa patte.
+    Bec(Truc), Chapeau(Truc), Patte(Truc),
+    /// La mouette tient en l'air sur quelque chose, sans voler.
+    Posee,
+    /// Lui : une rayure de peinture dans le dos, puis tout le reste. De l'encre, une figure bleue, sept couleurs, la marque blanche d'une mouette.
+    Raye, Rouge, Encre, Bleu, SeptCouleurs, Silhouette,
+    /// Sa moustache : en ressort, gelée, hérissée, allumée, à l'horizontale.
+    Ressort, Gelee, Herissee, Allumee, Couchee,
+    /// Ficelé dans sa corde. Le pouce énorme. Un pied nu. Deux glaçons aux pieds. Le pied en feu. Sans son manteau. Son pull à trois manches. Dans un tonneau.
+    Ficele, Pouce, PiedNu, Glacons, PiedEnFeu, SansManteau, Pull, Tonneau,
+    /// Tout le métal de l'île est collé sur lui. L'ampoule s'allume dans sa bouche.
+    Aimant, AmpouleBouche,
+    /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée, avoir des bâtons de craie sur le ventre.
+    MouetteMoustache, MouetteNeige, MouetteScotch, MouetteCraie, MouetteRouge, UnePatte,
+}
+impl Habit {
+    /// Ce qu'on a en main ou au bec ne survit pas à la scène.
+    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::PiedNu | Habit::Ficele) }
+}
+
+/// Les effets d'une seule scène, dessinés dans greffes.rs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Gag {
+    /// Le registre en gros plan : trois jours, trois fois rien. Avec la patte de la mouette pour signature.
+    Page, Signature,
+    /// Il se voit dans la vitre toute propre. L'équipage sort sur le pont.
+    Reflet, Equipage,
+    /// La peinture fraîche sur le mur, et des pas rouges partout.
+    Fraiche, Pattes,
+    /// Un grand jet d'eau sort de la bûche. Les bâtons qui débordent de l'ardoise sur le phare.
+    Jet, BatonsPhare,
+    /// La toile se gonfle quand il ronfle. Le phare brille comme neuf. Le seau déborde. Une petite brise.
+    TenteGonfle, Brille, SeauDeborde, Brise,
+    /// Le journal : à l'envers, ou sans sa page des sports.
+    AEnvers, PageArrachee,
+    /// Les dames : la partie, les pions avalés, emportés, sous la neige.
+    Partie, Gobe, PionsVent, PionsNeige,
+    /// La vitre fendue par une note trop haute, les poissons qui fuient, la mouette partie comme une fusée, la queue de la baleine.
+    VitreFendue, PoissonsFuient, Trainee, CoupQueue,
+    /// Il pleut sous le parapluie. La peinture coule. Le hamac plein d'eau, ou sous la neige. La lessive sur la corde.
+    PluieDessous, Coule, HamacPlein, HamacNeige, LessiveSurPlace,
+    /// Le vrai phare penche, ou prend l'eau. La lampe en grand. Une ombre dans la brume. La longue-vue se vide. La corde fait le tour de l'île.
+    Penche, PrendLEau, PleinFeu, Geant, VideLunette, Cordage,
+    /// Le périscope fait non.
+    Non,
+    /// La radio : la foudre sur l'antenne, l'antenne qui tourne au vent, la radio qui enfle, les essuie-glaces et le bras vert de la soucoupe, le piment à lunettes noires, le pain des passagers, un paquebot dans la brume.
+    FoudreAntenne, Girouette, PosteGonfle, EssuieGlaces, BrasVert, Piment, PainsLances, OmbreBateau,
+    /// L'encre coule sur la lettre. Le petit fait tout comme lui.
+    LettreEncre, PoussinCopie,
+    /// Le bonhomme de neige croise les bras, puis il a une plus grosse carotte. Le seau de grêlons, et la confiture. L'eau qui bout. L'étoile qui rit. Le nuage-mouette. La brume qui se lève.
+    BonhommeCroise, GrosNez, SeauGrele, Nappage, SeauBout, EtoileRit, NuageMouette, Trouee,
+    /// Le renne tire la tente. Le bateau s'échoue dans son dos. L'étiquette sort du feu.
+    Attelage, Echoue, EtiquetteFeu,
+    /// Les pannes : la mouette tire (sur la lampe, sur lui, sur elle), puis elle souffle sur sa patte. La corne de brume, et le mur de tôle.
+    Tir, TirRate, TirRetour, Fumette, Corne, Tole,
+    /// Le crabe clignote, puis il rend le bout de câble. La pluie du petit nuage. Le toit fait le tour de l'horizon. La baleine a le nez rouge, et son éternuement gèle.
+    CrabePhare, BoutCable, PluiePerso, ToitHorizon, Enrhume, EternueGele,
+    /// La moustache du phare. Le parachute sur toute l'île. Les canetons. Le bras de fer. La photo de la mouette. Le papillon sur son nez. Les deux phares se répondent. Sa moustache dans le ciel.
+    MoustachePhare, VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, Reponse, MoustacheCiel,
+    /// Les réparations : le phare tourne, il éternue des étincelles, sa moustache s'ouvre en parapluie, tout s'éteint sauf la lampe, il frotte avec sa moustache.
+    Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
+    /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
+    ScotchEtire, BouleScotch, ManteauCloue, ParapluieFerme, Souleve, Frappe, PencheTrop,
+    /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Dans le noir du phare. Le bec aiguisé, le trou, la fuite.
+    Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, DansLePhare, Aiguise, Pique, Fuite,
+    /// Quand tout finit bien.
+    FeuFinal,
+    /// Les scènes rares : la fêlure de notre écran. L'île jumelle arrive, puis repart ; la grimace, les casquettes échangées. La girafe dans sa caisse. La montagne de bouteilles, la lettre retournée, puis tout s'écroule.
+    Fele, Cousine, CousinePart, Grimace, Echange, GirafeCaisse, Montagne, Retournee, Avalanche2,
+    /// La pichenette. Le phare passe tout près de nous, revient chercher la mouette, rejoint la file. La boule de verre.
+    Pichenette, Passage, Bras, File, Boule,
+    /// Le robinet se rouvre. L'île se lève et s'en va. On démonte tout le décor. Le chat chasse la lumière.
+    Robinet, Tortue, Demonte, Chat,
+}
+impl Gag {
+    /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue | Gag::MoustachePhare | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele) }
+}
+
 /// Ce que l'île garde quelques histoires, après coup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles }
+pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domino, Medaille, Fauteuil, Bouteilles,
+    /// Le cadeau tombé du traîneau. Il attend le jour de Noël au pied du sapin.
+    Cadeau }
 
 /// Ce qu'on peut toucher du doigt, en plus du gardien, du phare, de la mouette et de la mer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Touche { Feu, Pin, Tente, Maison, Astre, Ciel }
-impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 0.7 } } }
+impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 2.6 } } }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -275,8 +392,32 @@ pub enum Role {
     Reparation,
     /// La grosse catastrophe finale, et sa chute, juste avant le fondu. Rien n'est réparé.
     Chute,
+    /// Une histoire sur trois finit bien : le phare tient, et le soir tombe.
+    Fin,
     /// Réaction à un clic.
     Clic,
+}
+
+/// Ce qui fait rire dans une scène. Jamais deux fois le même effet dans une histoire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Sorte {
+    /// Ce qu'il lance lui revient dessus. Une décharge. Quelque chose passe dans son dos. Quelqu'un le copie.
+    Retour, Decharge, Dos, Copie,
+    /// Il finit à l'eau. Il finit la tête dans le sable. Quelqu'un lui prend quelque chose. Quelque chose s'envole.
+    Eau, Sable, Vol, Envole,
+    /// Il finit tout noir. La mouette le note, ou lui présente la facture. Quelque chose lui tombe dessus.
+    Noir, Note, Chute,
+}
+
+/// Un événement qui vient, de temps en temps, se greffer sur une scène ordinaire.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Greffe {
+    /// Seulement par ce temps-là, observé pour de vrai, et jamais pendant une vigilance.
+    #[serde(default)]
+    pub si: Option<Ciel>,
+    #[serde(default)]
+    pub sorte: Option<Sorte>,
+    pub fait: Vec<Etape>,
 }
 
 /// Le temps qui rend une carte plus probable.
@@ -352,6 +493,14 @@ pub enum Etape {
     RenverserSeau,
     Enlever(Decor),
     Remettre(Decor),
+    /// De temps en temps, un de ces événements prend la place de la suite normale.
+    Evenement(Vec<Greffe>, Vec<Etape>),
+    /// La vue se rapproche de (x, y), N fois plus près. (240, 135, 1) revient au plan large.
+    Plan(f32, f32, f32),
+    /// Il porte quelque chose de drôle, ou la mouette. Il le garde jusqu'à la fin de l'histoire, sauf Oter.
+    Habiller(Habit), Oter(Habit),
+    /// Il ajoute son bâton sur l'ardoise. Une bûche de plus sur le tas, ou une de moins.
+    Baton, Bois(i8),
     /// Joue une seule des suites proposées, tirée au sort.
     Hasard(Vec<Vec<Etape>>),
     Repeter(u32, Vec<Etape>),
@@ -368,6 +517,8 @@ pub enum Etape {
     Allumer,
     /// L'horloge s'affole : il est N heures de plus qu'en vrai, et le ciel suit. 24 revient à l'heure juste.
     Heure(f32),
+    /// Le soir tombe, en quelques secondes, sans attendre. Rien ne change s'il fait déjà nuit.
+    Soir,
     /// Le phare suit la main géante.
     Emporter,
     Reposer,
@@ -387,6 +538,8 @@ pub enum Etape {
     Piece, Demonter,
     /// L'île gardera cette trace pendant quelques scénettes.
     Laisser(Trace),
+    /// Elle n'est plus là.
+    Oublier(Trace),
     /// L'étiquette qu'il tenait est maintenant sur la mouette. Elle la garde jusqu'au fondu.
     Coller,
     /// La mouette est plus contente de lui, ou moins.
@@ -420,6 +573,9 @@ pub struct Scene {
     /// Seulement pendant cette fête. Choisie au menu, elle apporte sa date et son décor.
     #[serde(default)]
     pub fete: Option<Fete>,
+    /// Seulement ce jour-là : (mois, jour).
+    #[serde(default)]
+    pub jour: Option<(u32, u32)>,
     /// Seulement pendant cette saison.
     #[serde(default)]
     pub saison: Option<Saison>,
@@ -441,10 +597,10 @@ pub struct Scene {
     /// Vrai : elle se tait pendant une vigilance orange ou rouge.
     #[serde(default)]
     pub prudente: bool,
-    /// Un épisode d'une histoire à suivre : (histoire, épisode). Un par jour au plus, et toujours dans l'ordre.
+    /// Un chapitre d'une grande histoire : (histoire, chapitre). Tous se jouent dans l'ordre, pendant la même partie.
     #[serde(default)]
     pub histoire: Option<(u8, u8)>,
-    /// Une visite rare : une fois sur cent.
+    /// Une scène rare : une histoire sur quinze en contient une.
     #[serde(default)]
     pub rare: bool,
     /// Seulement quand la mouette est contente (1) ou vexée (-1).
@@ -453,6 +609,9 @@ pub struct Scene {
     /// Seulement quand il reste tant d'étiquettes de l'huissier. Elle ouvre alors la scénette.
     #[serde(default)]
     pub etiquettes: Option<u8>,
+    /// Ce qui fait rire dans cette scène, pour ne pas rejouer deux fois le même effet.
+    #[serde(default)]
+    pub sorte: Vec<Sorte>,
     pub role: Role,
     /// Pour une réparation : la panne qu'elle répare.
     #[serde(default)]
@@ -461,10 +620,17 @@ pub struct Scene {
 }
 
 impl Scene {
+    /// Les événements qui peuvent se greffer sur elle.
+    pub fn greffes(&self) -> Vec<&Greffe> {
+        fn chercher<'a>(l: &'a [Etape], v: &mut Vec<&'a Greffe>) {
+            for e in l { match e { Etape::Evenement(g, n) => { v.extend(g); chercher(n, v); } Etape::Repeter(_, n) => chercher(n, v), Etape::Hasard(h) => h.iter().for_each(|n| chercher(n, v)), _ => {} } }
+        }
+        let mut v = vec![]; chercher(&self.etapes, &mut v); v
+    }
     /// Ce que cette carte casse, si elle casse quelque chose.
     pub fn casse(&self) -> Option<Panne> {
         fn chercher(l: &[Etape]) -> Option<Panne> {
-            l.iter().find_map(|e| match e { Etape::Casser(p) => Some(*p), Etape::Salir(_) => Some(Panne::Vitres), Etape::Hasard(v) => v.iter().find_map(|l| chercher(l)), Etape::Repeter(_, v) => chercher(v), _ => None })
+            l.iter().find_map(|e| match e { Etape::Casser(p) => Some(*p), Etape::Salir(_) => Some(Panne::Vitres), Etape::Hasard(v) => v.iter().find_map(|l| chercher(l)), Etape::Repeter(_, v) | Etape::Evenement(_, v) => chercher(v), _ => None })
         }
         chercher(&self.etapes)
     }

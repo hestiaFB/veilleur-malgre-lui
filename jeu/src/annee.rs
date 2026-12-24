@@ -276,7 +276,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             });
             if !pris && marche { for i in 0..14 { let q = (t * 0.9 + i as f32 / 14.0).fract(); eclat(a.x - f * (18.0 + q * 46.0), a.y + 4.0 + (hasard(i) - 0.5) * 16.0 * q, 2.6 * (1.0 - q), alpha(hex(0xffe8a0), 1.0 - q)); } }
         }
-        Objet::Renne => if marche { avec(en(a.x, a.y - 8.0) * ech(f, 1.0), || renne(l, t, true)); } else {
+        Objet::Renne => if marche || m.gag(Gag::Attelage).is_some() { avec(en(a.x, a.y - 8.0) * ech(f, 1.0), || renne(l, t, true)); } else {
             avec(en(a.x, a.y + 1.0), || { ovale(1.0, 0.0, 13.0, 1.6, alpha(l.o(0x4c5040), 0.4)); ovale(0.0, -5.0 - (t * 1.4).sin() * 0.3, 10.4, 5.8, mix(l.c(0xd09a6c), hex(0xc08a60), 0.4 * l.nuit)); ovale(-1.0, -1.8, 8.6, 2.4, mix(l.o(0xb07c54), hex(0x8c6048), 0.4 * l.nuit)); ovale(8.6, -4.6, 1.9, 1.5, l.c(0xfff3de)); for x in [-5.0, 3.0] { arrondi(x, -1.6, 7.0, 2.2, 1.0, l.o(0x7c5440)); } avec(en(-9.4, -5.4) * ech(-1.0, 1.0) * rot(0.42), || tete_renne(l, t, true)); });
         },
         Objet::Feuilles => tas_de_feuilles(l, a.x, a.y + 2.0, 0.35 + 0.95 * lisse(a.age / 3.6)),

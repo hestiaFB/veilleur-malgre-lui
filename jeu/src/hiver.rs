@@ -26,21 +26,23 @@ pub fn decor(m: &Monde, l: &Lumiere) {
         for i in 0..46 { let x = 124.0 + i as f32 * 5.2 + hasard(i + 40) * 3.0; let y = sol(x) + 1.0 + hasard(i + 80) * 4.0; for d in [-0.8, 0.0, 0.8] { ligne(x + d * 0.6, y, x + d * 1.7, y - 1.6 - hasard(i + 20) * 1.8 - (1.0 - d.abs()), 0.35, alpha(l.c(0xf8fcff), 0.85)); } }
         for i in 0..5 { let s = (t * 1.1 + i as f32 * 2.3).sin(); if s > 0.5 { let x = 136.0 + hasard(i * 5 + 1) * 210.0; eclat(x, sol(x) + hasard(i) * 2.0, 2.2 * s, alpha(l.c(0xffffff), 0.8)); } }
     }
-    tas_de_bois(l, 357.0, sol(357.0) + 2.0);
     if !m.objets.contains_key(&Objet::Luge) { avec(en(138.0, sol(138.0) + 1.0) * rot(-1.32), || luge(l)); }
     // Un rouge-gorge sur le toit de la maison. En scène, il est ailleurs.
     if !m.objets.contains_key(&Objet::RougeGorge) && !m.phare.panne.is_some_and(|p| p.tombe()) { avec(en(327.0, sol(334.0) - 22.2), || rouge_gorge(l, t, false)); }
 }
 
 /// Des bûches bien rangées, une hache, et du houx.
-fn tas_de_bois(l: &Lumiere, x: f32, y: f32) {
+pub fn tas_de_bois(m: &Monde, l: &Lumiere, x: f32, y: f32) {
+    let froid = est(m); let n = m.bois as usize;
     avec(en(x, y) * rot(0.14), || {
         ovale(0.0, 0.4, 12.0, 1.6, alpha(l.o(0x4c5040), 0.4));
-        for (r, n) in [(0, 4), (1, 3), (2, 2)] { for i in 0..n { let (cx, cy) = ((i as f32 - (n as f32 - 1.0) / 2.0) * 5.2, -2.6 - r as f32 * 4.5); rond(cx, cy, 2.7, l.o(0x8a5c40)); rond(cx, cy, 2.1, l.c(0xf0ca90)); rond(cx, cy, 1.2, l.c(0xdcae74)); rond(cx, cy, 0.5, l.c(0xf0ca90)); } }
+        const PLACES: [(f32, f32); 9] = [(-7.8, -2.6), (-2.6, -2.6), (2.6, -2.6), (7.8, -2.6), (-5.2, -7.1), (0.0, -7.1), (5.2, -7.1), (-2.6, -11.6), (2.6, -11.6)];
+        for (cx, cy) in PLACES.into_iter().take(n) { { rond(cx, cy, 2.7, l.o(0x8a5c40)); rond(cx, cy, 2.1, l.c(0xf0ca90)); rond(cx, cy, 1.2, l.c(0xdcae74)); rond(cx, cy, 0.5, l.c(0xf0ca90)); } }
         // Le givre se pose sur le dessus.
-        for (cx, cy) in [(-7.8, -5.0), (-5.2, -9.5), (-2.6, -14.0), (2.6, -14.0), (5.2, -9.5), (7.8, -5.0)] { ovale(cx, cy, 2.4, 0.9, l.c(0xf8fcff)); }
-        ligne(1.0, -13.0, 6.6, -22.0, 1.0, l.c(0xb8825a)); avec(en(1.4, -13.6) * rot(0.56), || trace("M-3.400 -1.600L1.200 -1.200L1.200 1.200L-3.400 2.400Z", l.c(0xc8d0dc)));
+        if froid { for (i, (cx, cy)) in PLACES.into_iter().enumerate().take(n) { let dessus = match i { 0 => 4, 1 => 5, 2 => 6, 3 => 6, 4 => 7, 5 => 8, 6 => 8, _ => 99 }; if dessus < n { continue; } let cy = cy - 2.4; ovale(cx, cy, 2.4, 0.9, l.c(0xf8fcff)); } }
+        let h = if n > 7 { 0.0 } else if n > 4 { 4.5 } else { 9.0 }; ligne(1.0, -13.0 + h, 6.6, -22.0 + h, 1.0, l.c(0xb8825a)); avec(en(1.4, -13.6 + h) * rot(0.56), || trace("M-3.400 -1.600L1.200 -1.200L1.200 1.200L-3.400 2.400Z", l.c(0xc8d0dc)));
     });
+    if !froid { return; }
     for (dx, dy, a) in [(-13.0, -2.6, -0.5), (-15.6, -1.8, 0.6), (-11.4, -4.6, 0.2)] { avec(en(x + dx, y + dy - 1.0) * rot(a), || trace("M-3.400 0L-2.200 -1.500L-1.200 -0.900L0 -1.900L1.200 -0.900L2.200 -1.500L3.400 0L2.200 1.500L1.200 0.900L0 1.900L-1.200 0.900L-2.200 1.500Z", l.c(0x4c8060))); }
     for (dx, dy) in [(-13.6, -4.6), (-12.2, -5.2), (-13.0, -6.0)] { rond(x + dx, y + dy, 0.8, l.c(0xe8483c)); }
 }

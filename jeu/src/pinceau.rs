@@ -37,9 +37,9 @@ impl P {
 }
 
 type Forme = Rc<(Vec<Vec2>, Vec<u16>)>;
-struct Etat { m: Affine2, coupe: f32, v: Vec<Vertex>, i: Vec<u16>, cache: HashMap<(usize, usize), Forme>, tess: FillTessellator }
+struct Etat { m: Affine2, w: Affine2, coupe: f32, v: Vec<Vertex>, i: Vec<u16>, cache: HashMap<(usize, usize), Forme>, tess: FillTessellator }
 thread_local!(static E: RefCell<Etat> = RefCell::new(Etat {
-    m: Affine2::IDENTITY, coupe: f32::MAX, v: vec![], i: vec![], cache: HashMap::new(), tess: FillTessellator::new(),
+    m: Affine2::IDENTITY, w: Affine2::IDENTITY, coupe: f32::MAX, v: vec![], i: vec![], cache: HashMap::new(), tess: FillTessellator::new(),
 }));
 
 pub fn vider() {
@@ -52,15 +52,21 @@ fn ajouter(pts: &[Vec2], idx: &[u16], c: impl Fn(usize, Vec2) -> Color) {
     E.with(|e| {
         let mut e = e.borrow_mut();
         let base = e.v.len() as u16;
-        let (m, coupe) = (e.m, e.coupe);
+        let (m, w, coupe) = (e.m, e.w, e.coupe);
         for (k, p) in pts.iter().enumerate() {
-            let q = m.transform_point2(*p);
-            e.v.push(Vertex::new(q.x, q.y.min(coupe), 0.0, 0.0, 0.0, c(k, *p)));
+            let q = m.transform_point2(*p); let q = w.transform_point2(vec2(q.x, q.y.min(coupe)));
+            e.v.push(Vertex::new(q.x, q.y, 0.0, 0.0, 0.0, c(k, *p)));
         }
         e.i.extend(idx.iter().map(|i| i + base));
     });
 }
 
+/// Tout le décor d'un bloc : la vue recule, s'approche ou se retourne. Les coupes suivent.
+pub fn decor_entier(w: Affine2, f: impl FnOnce()) {
+    let av = E.with(|e| std::mem::replace(&mut e.borrow_mut().w, w));
+    f();
+    E.with(|e| e.borrow_mut().w = av);
+}
 /// Dessine dans un repère déplacé, tourné ou agrandi.
 pub fn avec(m: Affine2, f: impl FnOnce()) {
     let av = E.with(|e| { let mut e = e.borrow_mut(); let a = e.m; e.m = a * m; a });

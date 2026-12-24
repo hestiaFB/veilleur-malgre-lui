@@ -76,7 +76,9 @@ Le petit cœur, en bas à gauche, ouvre la page de soutien au projet.
 
 1. **Son quotidien**, les trois quarts du temps : le registre, la pêche, les crêpes, une partie de dames avec la mouette…
 2. **De petites pannes** : une ampoule qui claque, un canard géant qui s'appuie. Il s'énerve, il répare, il reprend.
-3. **Une seule grosse catastrophe**, à la fin. Celle-là, il ne la répare pas.
+3. **Une grosse catastrophe**, à la fin. Celle-là, il ne la répare pas. Mais une fois sur trois, le phare tient, et un feu d'artifice le fête.
+
+Des événements s'y ajoutent au hasard : la même scène ne se passe pas toujours pareil. Et une histoire sur quinze cache une scène rare.
 
 Certaines scénettes attendent leur temps, celui qu'il fait chez vous : la neige, la pluie, l'orage, le gel, un arc-en-ciel après l'averse… D'autres attendent leur jour : de la Chandeleur au Nouvel An, l'île se décore pour chaque fête. Et elle change avec les saisons. Entre deux ennuis, il se fabrique aussi une radio, pour appeler à l'aide. Ça ne marche jamais comme prévu.
 

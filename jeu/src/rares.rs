@@ -64,37 +64,71 @@ fn sous_marin(m: &Monde, l: &Lumiere, a: &Acteur) {
     if sorti > 0.0 && reste > 0.03 { ecume(m, l, x - 4.0 + 6.0 * coque, bas, (12.0 + 92.0 * coque) * reste); }
 }
 
-/// L'île d'en face : la même, en plus petit, à l'envers. Le même gardien y fait les mêmes gestes.
+/// L'île d'en face : la même, à l'envers. Le même gardien y fait les mêmes gestes.
 pub fn ile_voisine(m: &Monde, l: &Lumiere, dessiner: impl FnOnce(&Lumiere)) {
-    let Some(a) = m.objets.get(&Objet::IleVoisine) else { return };
-    let k = 0.4;
-    avec(en(a.x, HORIZON + 20.0) * ech(-k, k) * en(-240.0, -228.0), || dessiner(&l.teinte(0xb4c4dc, 0.3)));
+    let Some((x0, y0, k)) = crate::memorables::cousine(m) else { return };
+    avec(en(x0, y0) * ech(-k, k) * en(-240.0, -228.0), || crate::memorables::en_voisine(|| dessiner(&l.teinte(0xb4c4dc, 0.3 * (1.0 - k)))));
     // La nuit, sa lampe brille aussi.
-    if l.nuit > 0.05 { let (x, y) = (a.x - k * (PHARE_X - 240.0), HORIZON + 20.0 + k * (GALERIE_Y - 12.0 - 228.0)); lueur(x, y, 26.0, 20.0, hex(0xffe9a8), 0.85 * l.nuit); }
+    if l.nuit > 0.05 { let (x, y) = (x0 - k * (PHARE_X - 240.0), y0 + k * (GALERIE_Y - 12.0 - 228.0)); lueur(x, y, 26.0, 20.0, hex(0xffe9a8), 0.85 * l.nuit); }
+}
+/// Celle que porte l'autre tortue. Elle passe devant.
+pub fn voisins(m: &Monde, l: &Lumiere, dessiner: impl FnOnce(&Lumiere)) {
+    let Some((x, y, k)) = crate::immenses::voisins(m) else { return };
+    coupe(y + 24.0 * k, || avec(en(x, y) * ech(-k, k) * en(-240.0, -228.0), || crate::memorables::en_voisine(|| { crate::immenses::autour_des_voisins(m, l); dessiner(l); })));
+    crate::visiteurs::ecume(m, l, x, y + 24.0 * k, 250.0 * k);
 }
 
 // ---------------------------------------------------------------- Il nous remarque.
-const ALLER: f32 = 1.7; const LEVE: f32 = 1.0; const SOUFFLE: f32 = 4.4; const ESSUIE: f32 = 6.2; const PASSE: f32 = 0.75; const PART: f32 = 11.4;
-/// L'effet Vitre dure 14 secondes : il vient, il essuie, il repart. Pendant qu'il est devant nous, il n'est plus sur l'île.
+/// Il vient, il souffle, il dessine un bonhomme dans la buée, il l'essuie, il toque pour vérifier. Il n'aurait pas dû. Il colle un pansement, et repart sur la pointe des pieds.
+const ALLER: f32 = 1.7; const LEVE: f32 = 1.0; const SOUFFLE: f32 = 3.0; const DESSINE: f32 = 4.7; const ESSUIE: f32 = 8.0; const PASSE: f32 = 0.6; const TOQUE: f32 = 11.0; pub const FELE: f32 = 11.72; const PANSE: f32 = 14.9; const PART: f32 = 16.9;
+/// Pendant qu'il est devant nous, il n'est plus sur l'île.
 pub fn absent(m: &Monde) -> bool { m.effet(Effet::Vitre).is_some() }
+/// Là où il toque, dans le repère de la vitre : à côté de lui, sur le ciel.
+const COIN: Vec2 = Vec2::new(-112.0, -64.0);
+fn taille(v: &Vue) -> f32 { ((v.x1 - v.x0) / 270.0).min((v.y1 - v.y0) / 270.0).clamp(0.7, 1.6) }
+/// La fêlure, puis le pansement collé dessus. Ils restent jusqu'à la fin de l'histoire.
+pub fn felure(m: &Monde, l: &Lumiere, v: &Vue) {
+    let Some(q) = m.gag(Gag::Fele) else { return }; let s = taille(v); let k = lisse(q / 0.1);
+    avec(en((v.x0 + v.x1) * 0.5, v.y1 - 110.0 * s) * ech(s, s) * en(COIN.x, COIN.y), || {
+        for i in 0..11 {
+            let a = i as f32 * 0.5712 + (hasard(i + 3) - 0.5) * 0.36; let long = (20.0 + hasard(i + 9) * 30.0) * k; let mut p = vec2(0.0, 0.0); let mut pts = vec![(p, 1.9)];
+            for j in 1..=5 { p += Vec2::from_angle(a + (hasard(i * 7 + j) - 0.5) * 0.9) * long / 5.0; pts.push((p, 1.9 - j as f32 * 0.34)); }
+            ruban(&pts.iter().map(|p| (p.0 + vec2(0.9, 1.1), p.1)).collect::<Vec<_>>(), alpha(hex(0x1c2434), 0.45)); ruban(&pts, alpha(hex(0xf8fcff), 0.95));
+            if i % 2 == 0 { let (b, c) = (pts[3].0, Vec2::from_angle(a + 0.57) * long * (0.42 + 0.2 * hasard(i))); trait_(b, c, 0.9, alpha(hex(0xf0f8ff), 0.8)); }
+        }
+        poly(&[vec2(0.0, 0.0), vec2(9.0, -4.0), vec2(6.0, 5.0)], alpha(WHITE, 0.4)); lueur(0.0, 0.0, 16.0, 16.0, WHITE, 0.5);
+        if q > PANSE - FELE + 0.3 { avec(rot(-0.5), || pansement(l)); }
+    });
+}
+fn pansement(l: &Lumiere) {
+    arrondi(-39.0, -11.0, 80.0, 25.0, 12.0, alpha(hex(0x1c2434), 0.25)); arrondi(-40.0, -13.0, 80.0, 25.0, 12.0, l.c(0xe8b48c)); arrondi(-40.0, -13.0, 80.0, 6.0, 3.0, alpha(WHITE, 0.25)); arrondi(-14.0, -13.0, 28.0, 25.0, 2.0, l.c(0xf4d0ac));
+    for i in 0..4 { for j in 0..3 { for s in [-1.0, 1.0] { rond(s * (19.0 + i as f32 * 5.0), -6.6 + j as f32 * 6.0, 0.9, l.o(0xb87c5c)); } } } for i in 0..4 { for j in 0..3 { rond(-8.0 + i as f32 * 5.4, -6.6 + j as f32 * 6.0, 0.7, alpha(l.o(0xb87c5c), 0.6)); } }
+}
+/// Le bonhomme dans la buée : un rond, deux yeux, sa moustache, un sourire. Chaque trait, et quand il commence.
+fn bonhomme() -> Vec<Vec<Vec2>> {
+    let arc = |cx: f32, cy: f32, rx: f32, ry: f32, a: f32, b: f32| (0..=22).map(|i| { let a = a + (b - a) * i as f32 / 22.0; vec2(cx + a.cos() * rx, cy + a.sin() * ry) }).collect::<Vec<_>>();
+    vec![arc(-92.0, -30.0, 27.0, 28.0, -1.57, 4.71), vec![vec2(-101.0, -40.0), vec2(-101.0, -33.0)], vec![vec2(-83.0, -40.0), vec2(-83.0, -33.0)], arc(-92.0, -26.0, 17.0, 15.0, 0.35, 2.8)]
+}
 pub fn vitre(m: &Monde, l: &Lumiere, v: &Vue) {
     let Some(t) = m.effet(Effet::Vitre) else { return };
-    let cx = (v.x0 + v.x1) * 0.5; let h = &m.heros; let s = ((v.x1 - v.x0) / 270.0).min((v.y1 - v.y0) / 270.0).clamp(0.7, 1.6);
-    // Il grandit en venant vers nous, puis rapetisse en repartant.
+    let cx = (v.x0 + v.x1) * 0.5; let h = &m.heros; let s = taille(v);
+    // Il grandit en venant vers nous, puis rapetisse en repartant, sur la pointe des pieds.
     let approche = if t < ALLER { Some(t / ALLER) } else if t > PART + 0.9 { Some(1.0 - (t - PART - 0.9) / ALLER) } else { None };
     if let Some(k) = approche {
-        let k = k.clamp(0.0, 1.0); let g = 1.0 + 7.0 * k.powi(3); let (x, y) = (h.x + (cx - h.x) * k * k, h.y + (v.y1 + 250.0 - h.y) * k.powi(3));
-        avec(en(x, y) * ech(g, g) * en(-h.x, -h.y), || crate::heros::dessiner(m, l)); return;
+        let k = k.clamp(0.0, 1.0); let g = 1.0 + 7.0 * k.powi(3); let (x, y) = (h.x + (cx - h.x) * k * k, h.y + (v.y1 + 250.0 - h.y) * k.powi(3)); let saute = if t > PART { -(t * 9.0).sin().abs() * 3.0 } else { 0.0 };
+        avec(en(x, y) * ech(g, g) * en(-h.x, -h.y + saute), || crate::heros::dessiner(m, l)); return;
     }
-    let l = &l.pres(0.25); let t = t - ALLER;
-    // Il surgit du bas de l'image, le nez contre la vitre.
-    let monte = lisse(t / LEVE) * (1.0 - lisse((t - (PART - ALLER)) / 0.9)); let y = v.y1 - 104.0 * s + 200.0 * (1.0 - monte) + (m.t * 1.7).sin() * 0.8;
-    let t = t + ALLER;
+    let l = &l.pres(0.25); let u = t - ALLER;
+    // Il surgit du bas de l'image, le nez contre la vitre. Après son coup, il aimerait bien disparaître.
+    let monte = lisse(u / LEVE) * (1.0 - lisse((t - PART) / 0.9)); let honte = lisse((t - FELE - 0.5) / 0.4) * (1.0 - lisse((t - PANSE + 0.5) / 0.4));
+    let y = v.y1 - 104.0 * s + 200.0 * (1.0 - monte) + (m.t * 1.7).sin() * 0.8 + 34.0 * honte * s;
     let toc = |a: f32| { let q = (t - a) / 0.18; if (0.0..1.0).contains(&q) { (q * 3.1416).sin() } else { 0.0 } };
-    let frappe = toc(3.0).max(toc(3.36)).max(toc(3.72));
-    let souffle = lisse((t - SOUFFLE) / 0.25) * (1.0 - lisse((t - SOUFFLE - 1.4) / 0.25));
-    let essuie = t > ESSUIE && t < ESSUIE + 4.0 * PASSE; let voit = t > ESSUIE + 4.0 * PASSE;
-    avec(en(cx, y) * ech(s, s), || face(m, l, t, souffle, essuie, voit));
+    let frappe = toc(TOQUE).max(toc(TOQUE + 0.32)).max(toc(FELE - 0.09)); let tapote = toc(PANSE + 0.3).max(toc(PANSE + 0.7)).max(toc(PANSE + 1.0));
+    let souffle = lisse((t - SOUFFLE) / 0.25) * (1.0 - lisse((t - SOUFFLE - 1.3) / 0.25)); let essuie = (ESSUIE..ESSUIE + 4.0 * PASSE).contains(&t); let q = (t - ESSUIE) / PASSE; let va = if q as i32 % 2 == 0 { q.fract() } else { 1.0 - q.fract() };
+    // Un œil à gauche, un œil à droite. Puis nous. Personne n'a rien vu ?
+    let fele = t > FELE; let louche = t - FELE - 0.9; let regard = if essuie { (va - 0.5) * 9.0 } else if (DESSINE..ESSUIE).contains(&t) { -6.5 } else if (TOQUE - 0.4..FELE).contains(&t) || t > PANSE - 0.5 && t < PART - 0.6 { -7.5 } else if (0.0..0.75).contains(&louche) { -8.0 } else if (0.75..1.5).contains(&louche) { 8.0 } else if t < SOUFFLE { (t * 3.4).sin() * 5.0 } else { 0.0 };
+    let rond_ = fele && t < PANSE - 0.5 || (ESSUIE + 2.5..TOQUE - 0.4).contains(&t);
+    avec(en(cx, y) * ech(s, s), || visage(m, l, &Visage { regard, plisse: if souffle > 0.0 { 0.62 } else if essuie { 0.4 } else if rond_ { 0.0 } else { 0.3 }, cligne: (louche - 1.75).abs() < 0.1 || (louche - 2.1).abs() < 0.09, souffle, voit: rond_, hoche: if essuie { ((t - ESSUIE) * 10.4).sin() * 0.02 } else { 0.0 }, colle: t < SOUFFLE, siffle: t > PANSE + 1.2 }));
     // La buée, qui part là où la manche passe.
     let passe = |p: Vec2| -> f32 { let r = ((p.y + 74.0) / 37.0).clamp(0.0, 3.99); let (i, f) = (r.floor(), (p.x + 128.0) / 256.0); ESSUIE + (i + if i as i32 % 2 == 0 { f } else { 1.0 - f }) * PASSE };
     let fond = l.c(0xf4fbff);
@@ -105,43 +139,56 @@ pub fn vitre(m: &Monde, l: &Lumiere, v: &Vue) {
             // Il oublie toujours un coin.
             let oubli = p.x > 78.0 && p.y > 28.0; let k = vient * if oubli { sort } else { 1.0 - part }; if k > 0.01 { lueur(p.x, p.y, 25.0, 25.0, fond, 0.34 * k); }
         }
-        // Les traces de la manche.
-        if t > ESSUIE { for i in 0..4 { let q = ((t - ESSUIE) / PASSE - i as f32).clamp(0.0, 1.0); let fin = 1.0 - lisse((t - ESSUIE - 3.6) / 2.6); if q > 0.0 && fin > 0.0 { let y = -56.0 + i as f32 * 37.0; let (a, b) = if i % 2 == 0 { (-124.0, -124.0 + 248.0 * q) } else { (124.0, 124.0 - 248.0 * q) }; for d in [-9.0, 3.0, 10.0] { courbe(vec2(a, y + d + 4.0), vec2((a + b) * 0.5, y + d - 6.0), vec2(b, y + d + 4.0), 0.9, 0.5, alpha(WHITE, 0.28 * fin)); } } } }
-        // La main : elle toque, puis elle frotte.
-        let (jaune, ombre) = (l.c(0xffd65a), l.o(0xe0962e)); let epaule = vec2(92.0, 116.0);
-        if frappe > 0.0 || (2.7..4.1).contains(&t) {
-            let k = lisse((t - 2.7) / 0.25) * (1.0 - lisse((t - 3.9) / 0.2)); let p = vec2(84.0 - 6.0 * frappe, 10.0 + 120.0 * (1.0 - k)); bras(epaule, p, jaune, ombre);
-            avec(en(p.x, p.y) * ech(1.0 + 0.12 * frappe, 1.0 + 0.12 * frappe), || { arrondi(-15.0, -13.0, 30.0, 26.0, 10.0, l.c(0xf6c6a2)); for i in 0..4 { arrondi(-14.0 + i as f32 * 7.2, -15.0, 6.6, 14.0, 3.0, l.c(0xfcd4b4)); } courbe(vec2(-14.0, 6.0), vec2(-6.0, 12.0), vec2(4.0, 6.0), 6.0, 5.0, l.c(0xfcd4b4)); });
-            if frappe > 0.3 { for a in [-2.6f32, -1.9, -1.2, -0.5] { let u = vec2(a.cos(), a.sin()); trait_(p + u * 21.0, p + u * (27.0 + 7.0 * frappe), 2.2, l.c(0xffffff)); } }
+        let (jaune, ombre) = (l.c(0xffd65a), l.o(0xe0962e)); let (droite, gauche) = (vec2(92.0, 116.0), vec2(-92.0, 116.0));
+        // Son dessin, du bout du doigt.
+        if (DESSINE..ESSUIE + 4.0 * PASSE).contains(&t) {
+            let mut bout = None; let trait_c = mix(l.o(0x4c6078), l.mer[1], 0.4);
+            for (i, tr) in bonhomme().into_iter().enumerate() { let (d, long) = [(0.3, 1.1), (1.55, 0.16), (1.85, 0.16), (2.2, 0.5)][i]; let k = ((t - DESSINE - d) / long).clamp(0.0, 1.0); if k <= 0.0 { continue; }
+                let n = ((tr.len() - 1) as f32 * k).ceil() as usize; let pts: Vec<(Vec2, f32)> = tr[..=n.min(tr.len() - 1)].iter().filter(|p| t < passe(**p)).map(|p| (*p, 5.4)).collect(); if pts.len() > 1 { ruban(&pts, alpha(trait_c, 0.75)); } bout = tr.get(n).copied(); }
+            let k = lisse((t - DESSINE) / 0.3) * (1.0 - lisse((t - ESSUIE + 0.5) / 0.3)); if k > 0.0 { let p = bout.unwrap_or(vec2(-92.0, -58.0)).lerp(vec2(-80.0, 130.0), 1.0 - k); miroir(|| { let p = vec2(-p.x, p.y); bras(droite, p + vec2(5.0, 24.0), jaune, ombre); avec(en(p.x, p.y), || { arrondi(-7.0, 13.0, 28.0, 25.0, 10.0, l.c(0xf6c6a2)); arrondi(-4.0, -2.0, 9.0, 24.0, 4.4, l.c(0xfcd4b4)); arrondi(-2.4, 0.0, 5.4, 6.0, 2.4, l.c(0xffe8d8)); }); }); }
         }
+        // Les traces de la manche.
+        if t > ESSUIE { for i in 0..4 { let q = ((t - ESSUIE) / PASSE - i as f32).clamp(0.0, 1.0); let fin = 1.0 - lisse((t - ESSUIE - 3.0) / 2.6); if q > 0.0 && fin > 0.0 { let y = -56.0 + i as f32 * 37.0; let (a, b) = if i % 2 == 0 { (-124.0, -124.0 + 248.0 * q) } else { (124.0, 124.0 - 248.0 * q) }; for d in [-9.0, 3.0, 10.0] { courbe(vec2(a, y + d + 4.0), vec2((a + b) * 0.5, y + d - 6.0), vec2(b, y + d + 4.0), 0.9, 0.5, alpha(WHITE, 0.28 * fin)); } } } }
         if essuie {
-            let q = (t - ESSUIE) / PASSE; let (i, f) = (q.floor(), q.fract()); let f = if i as i32 % 2 == 0 { f } else { 1.0 - f }; let p = vec2(-124.0 + 248.0 * f, -56.0 + i * 37.0 - (f * 3.1416).sin() * 8.0); bras(epaule, p, jaune, ombre);
+            let i = q.floor(); let p = vec2(-124.0 + 248.0 * va, -56.0 + i * 37.0 - (va * 3.1416).sin() * 8.0); bras(droite, p, jaune, ombre);
             // Le poing serré dans la manche.
             avec(en(p.x, p.y), || { arrondi(-20.0, -17.0, 40.0, 34.0, 13.0, ombre); arrondi(-20.0, -18.0, 38.0, 31.0, 12.0, jaune); for d in [-9.0, 0.0, 9.0] { courbe(vec2(d - 3.0, -12.0), vec2(d + 1.0, 0.0), vec2(d - 2.0, 9.0), 1.2, 1.2, ombre); } });
         }
-        if voit && t > PART - 1.3 {
-            // Deux doigts à la casquette. C'est déjà beaucoup.
-            let k = lisse((t - PART + 1.3) / 0.35); let p = vec2(88.0, 96.0).lerp(vec2(52.0, -50.0), k); bras(epaule, p, jaune, ombre); avec(en(p.x, p.y) * rot(-0.7), || { arrondi(-11.0, -9.0, 22.0, 20.0, 8.0, l.c(0xf6c6a2)); for d in [-5.0, 3.0] { arrondi(d - 3.0, -26.0, 6.6, 20.0, 3.2, l.c(0xfcd4b4)); } });
+        // Il toque. Puis, plus tard, le pansement.
+        let main = |p: Vec2, g: f32| avec(en(p.x, p.y) * ech(g, g), || { arrondi(-15.0, -13.0, 30.0, 26.0, 10.0, l.c(0xf6c6a2)); for i in 0..4 { arrondi(-14.0 + i as f32 * 7.2, -15.0, 6.6, 14.0, 3.0, l.c(0xfcd4b4)); } courbe(vec2(-14.0, 6.0), vec2(-6.0, 12.0), vec2(4.0, 6.0), 6.0, 5.0, l.c(0xfcd4b4)); });
+        let coin = vec2(-COIN.x, COIN.y); let decale = vec2(0.0, 6.0 - 34.0 * honte - 6.0);
+        if (TOQUE - 0.4..FELE + 0.7).contains(&t) {
+            let k = lisse((t - TOQUE + 0.4) / 0.3) * (1.0 - lisse((t - FELE - 0.25) / 0.2)); let p = (coin + vec2(-5.0, 7.0) * (1.0 - frappe)).lerp(vec2(90.0, 150.0), 1.0 - k);
+            miroir(|| { bras(droite, p, jaune, ombre); main(p, 1.0 + 0.12 * frappe); });
+            if frappe > 0.3 && !fele { for a in [-2.6f32, -1.9, -1.2, -0.5] { let u = vec2(a.cos(), a.sin()); let p = COIN; trait_(p + u * 21.0, p + u * (27.0 + 7.0 * frappe), 2.2, l.c(0xffffff)); } }
         }
+        if (PANSE - 0.5..PART).contains(&t) {
+            let k = lisse((t - PANSE + 0.5) / 0.6) * (1.0 - lisse((t - PART + 0.7) / 0.4)); let p = (coin + decale + vec2(-8.0, 12.0) * (1.0 - tapote)).lerp(vec2(90.0, 150.0), 1.0 - k);
+            miroir(|| { bras(droite, p, jaune, ombre); if t < PANSE + 0.3 { avec(en(p.x + 6.0, p.y - 10.0) * rot(0.5), || pansement(l)); } main(p, 1.0 + 0.1 * tapote); });
+        }
+        let _ = gauche;
     });
 }
+fn miroir(f: impl FnOnce()) { avec(ech(-1.0, 1.0), f); }
 fn bras(e: Vec2, p: Vec2, c: Color, o: Color) { let m = (e + p) * 0.5 + vec2(26.0, 30.0); courbe(e + vec2(2.0, 3.0), m + vec2(2.0, 4.0), p + vec2(1.0, 4.0), 50.0, 32.0, o); courbe(e, m, p, 46.0, 28.0, c); }
 
+/// Ce que dit son visage.
+#[derive(Default)]
+pub struct Visage { pub regard: f32, pub plisse: f32, pub cligne: bool, pub souffle: f32, pub voit: bool, pub hoche: f32, pub colle: bool, pub siffle: bool }
 /// Son visage, de face, tout près. On n'avait jamais vu ses yeux.
-fn face(m: &Monde, l: &Lumiere, t: f32, souffle: f32, essuie: bool, voit: bool) {
+pub fn visage(m: &Monde, l: &Lumiere, q: &Visage) {
+    let Visage { regard: suit, plisse, cligne, souffle, voit, hoche, colle, siffle } = *q;
     let n = l.o(0x2a2436); let (peau, ombre, poil, poilo) = (l.c(0xf6c6a2), l.o(0xf6c6a2), l.c(0x8a6656), l.o(0x8a6656));
     // Le ciré et le col.
     trace("M-104 130C-104 74 -62 58 0 58C62 58 104 74 104 130Z", l.c(0xffcf44)); trace("M36 60C74 64 104 80 104 130L54 130C60 100 54 78 36 60Z", l.o(0xf0ac40)); trace("M-24 56L24 56L0 96Z", l.c(0xfff8ec)); for y in [66.0, 77.0] { let w = (96.0 - y) * 0.56; ligne(-w, y, w, y, 4.0, l.c(0x34507c)); } trace("M-34 54L0 98L-22 92L-46 66Z", l.c(0xffe07a)); trace("M34 54L0 98L22 92L46 66Z", l.o(0xffcf5c));
     // Quand il souffle, il se penche.
-    let g = 1.0 + 0.06 * souffle; let hoche = if essuie { ((t - ESSUIE) * 8.4).sin() * 0.02 } else { 0.0 };
+    let g = 1.0 + 0.06 * souffle;
     avec(rot(hoche) * ech(g, g), || {
         for s in [-1.0, 1.0] { ovale(s * 50.0, 4.0, 9.0, 13.0, if s < 0.0 { peau } else { ombre }); ovale(s * 50.0, 5.0, 4.6, 7.6, l.o(0xe09a80)); }
         trace("M-51 -16C-54 6 -50 18 -44 22L-38 -20Z", poil); trace("M51 -16C54 6 50 18 44 22L38 -20Z", poilo);
         ovale(0.0, 4.0, 48.0, 54.0, peau); trace("M20 -45C48 -34 52 40 14 57C36 30 36 -14 20 -45Z", alpha(ombre, 0.55)); trace("M-34 34C-30 56 -10 60 0 59C10 60 30 56 34 34C16 44 -16 44 -34 34Z", alpha(poilo, 0.26));
         for s in [-1.0, 1.0] { ovale(s * 31.0, 20.0, 12.0, 7.6, alpha(l.c(0xf08a78), 0.4 + 0.3 * souffle)); }
         // Les yeux : ils cherchent, ils se plissent, et ils nous trouvent.
-        let cherche = if t < 2.9 { (t * 3.4).sin() * 5.0 } else { 0.0 }; let plisse = if (2.9..SOUFFLE).contains(&t) || souffle > 0.0 { 0.62 } else if essuie { 0.4 } else if voit && t < PART - 1.4 { 0.0 } else { 0.3 };
-        let cligne = voit && ((t - ESSUIE - 3.8) / 0.12).abs() < 1.0 || voit && ((t - ESSUIE - 4.2) / 0.1).abs() < 1.0; let suit = if essuie { let q = (t - ESSUIE) / PASSE; let f = q.fract(); (if q as i32 % 2 == 0 { f } else { 1.0 - f } - 0.5) * 9.0 } else { cherche };
         for s in [-1.0, 1.0] {
             let x = s * 19.0; let y = -9.0; let (rx, ry) = if voit { (13.6, 14.4) } else { (12.6, 12.4) };
             if cligne { courbe(vec2(x - 11.0, y), vec2(x, y + 5.0), vec2(x + 11.0, y), 3.0, 3.0, n); continue; }
@@ -154,10 +201,10 @@ fn face(m: &Monde, l: &Lumiere, t: f32, souffle: f32, essuie: bool, voit: bool) 
         // Les sourcils se lèvent quand il nous voit.
         let (haut, fronce) = if voit { (9.0, -2.0) } else { (0.0, 5.0) }; for s in [-1.0, 1.0] { let y = -28.0 - haut; ruban(&[(vec2(s * 5.0, y + fronce), 6.0), (vec2(s * 18.0, y - 1.0), 8.6), (vec2(s * 34.0, y + 3.0), 4.0)], if s < 0.0 { poil } else { poilo }); }
         // La bouche, puis la moustache, puis le nez.
-        if souffle > 0.0 { ovale(0.0, 45.0, 7.0 + 3.0 * souffle, 9.0 * souffle, l.o(0x5c2030)); } else if voit { ovale(0.0, 44.0, 4.6, 5.4, l.o(0x5c2030)); }
+        if souffle > 0.0 { ovale(0.0, 45.0, 7.0 + 3.0 * souffle, 9.0 * souffle, l.o(0x5c2030)); } else if voit || siffle { ovale(0.0, 44.0, if siffle { 3.4 } else { 4.6 }, if siffle { 3.6 } else { 5.4 }, l.o(0x5c2030)); }
         let d = -3.0 * souffle; avec(en(0.0, d), || { trace("M0 24C10 18 30 20 44 44C32 44 16 42 0 33C-16 42 -32 44 -44 44C-30 20 -10 18 0 24Z", poil); trace("M0 24C10 18 30 20 44 44C32 44 16 42 0 33Z", alpha(poilo, 0.45)); for i in 0..5 { let k = 7.0 + i as f32 * 6.4; for s in [-1.0, 1.0] { courbe(vec2(s * k, 25.0 + i as f32 * 1.6), vec2(s * (k + 3.0), 31.0 + i as f32), vec2(s * (k + 5.0), 37.0 + i as f32), 0.9, 0.6, alpha(poilo, 0.7)); } } });
         // Le bout du nez s'écrase un peu contre la vitre.
-        let e = if t < SOUFFLE || voit { 1.12 } else { 1.0 }; ovale(0.0, 13.0, 15.6 * e, 13.6 / e, l.c(0xf0a084)); if e > 1.0 { ovale(0.0, 13.0, 9.0, 7.0, alpha(l.c(0xfcd0b8), 0.7)); } ovale(-5.0, 8.0, 4.6, 3.2, alpha(l.c(0xffffff), 0.5));
+        let e = if colle || voit { 1.12 } else { 1.0 }; ovale(0.0, 13.0, 15.6 * e, 13.6 / e, l.c(0xf0a084)); if e > 1.0 { ovale(0.0, 13.0, 9.0, 7.0, alpha(l.c(0xfcd0b8), 0.7)); } ovale(-5.0, 8.0, 4.6, 3.2, alpha(l.c(0xffffff), 0.5));
         coiffe_de_face(m, l, voit);
     });
 }
@@ -235,8 +282,16 @@ pub fn touche(m: &Monde, l: &Lumiere) {
         Touche::Maison => for i in 0..3 { let q = (t - i as f32 * 0.35) / 1.5; if (0.0..1.0).contains(&q) { let (px, py) = (340.6 + (q * 4.0).sin() * 4.0, 174.0 - q * 42.0); let r = 2.6 + q * 6.0; let v: Vec<(Vec2, f32)> = (0..=18).map(|j| { let a = j as f32 / 18.0 * std::f32::consts::TAU; (vec2(px + a.cos() * r, py + a.sin() * r * 0.5), 1.8 * (1.0 - q * 0.5)) }).collect(); ruban(&v, alpha(l.c(0xffffff), 0.9 * (1.0 - q))); } },
         // Il fait un clin d'œil. La lune, elle, se remplit le temps de le faire.
         Touche::Astre => { let (ax, ay, jour) = astre(m); let e = lisse(t / 0.25) * (1.0 - lisse((t - 1.7) / 0.3)); let c = alpha(if jour { hex(0xb8702c) } else { hex(0x4a4a70) }, e); let clin = (0.6..1.2).contains(&t); if !jour { rond(ax, ay, 15.0, alpha(hex(0xf6f0dc), e)); } rond(ax - 5.0, ay - 2.0, 1.7, c); if clin { courbe(vec2(ax + 2.6, ay - 2.0), vec2(ax + 5.0, ay - 0.4), vec2(ax + 7.4, ay - 2.0), 1.3, 1.3, c); } else { rond(ax + 5.0, ay - 2.0, 1.7, c); } courbe(vec2(ax - 5.6, ay + 4.0), vec2(ax, ay + 9.0), vec2(ax + 6.0, ay + 3.6), 1.4, 1.4, c); }
-        // Dans le ciel, une petite étincelle : rien n'est laissé sans réponse.
-        Touche::Ciel => for i in 0..7 { let a = i as f32 * 0.9; let r = 3.0 + 13.0 * lisse(k); eclat(x + a.cos() * r, y + a.sin() * r, 2.2 * (1.0 - k), alpha(WHITE, 1.0 - k)); },
+        // Dans le ciel, un tout petit nuage. On l'a chatouillé.
+        Touche::Ciel => {
+            let la = lisse(t / 0.25) * (1.0 - lisse((t - 2.2) / 0.4)); let inspire = lisse((t - 0.45) / 0.55) * (1.0 - lisse((t - 1.05) / 0.08)); let q = t - 1.08; let recul = if q > 0.0 { (-q * 4.0).exp() * (q * 18.0).cos() } else { 0.0 }; let g = la * (1.0 + 0.34 * inspire - 0.16 * recul);
+            avec(en(x + 6.0 * recul, y - 5.0 * recul) * ech(1.5 * g, 1.5 * g * (1.0 + 0.1 * inspire)), || {
+                for (dx, dy, r, c) in [(-8.0, 2.0, 5.0, l.o(0xd8e2f0)), (8.4, 2.4, 4.6, l.o(0xd8e2f0)), (0.0, 0.0, 8.0, l.c(0xffffff)), (-5.4, 1.0, 5.6, l.c(0xffffff)), (5.8, 1.4, 5.2, l.c(0xffffff))] { rond(dx, dy, r, c); } arrondi(-12.0, 1.6, 24.0, 6.0, 3.0, l.c(0xf4f8fc));
+                let n = l.o(0x40406c); let ferme = inspire > 0.4 || (0.0..0.5).contains(&q); for d in [-1.0, 1.0] { if ferme { courbe(vec2(d * 3.0 - 1.5, 0.0), vec2(d * 3.0, -1.4), vec2(d * 3.0 + 1.5, 0.0), 0.8, 0.8, n); } else { rond(d * 3.0, -0.4, 0.95, n); } ovale(d * 5.6, 2.0, 1.4, 0.8, alpha(l.c(0xf4a0a0), 0.7)); }
+                ovale(0.0, 3.6, 0.8 + 1.5 * inspire + if (0.0..0.35).contains(&q) { 1.6 } else { 0.0 }, 0.6 + 1.6 * inspire + if (0.0..0.35).contains(&q) { 0.8 } else { 0.0 }, n); if q > 0.6 { ovale(1.6, 2.4 + ((t * 2.0).fract()) * 2.0, 0.6, 0.9, l.c(0x9cd0f0)); }
+            });
+            if (0.0..1.1).contains(&q) { let k = q / 1.1; for i in 0..34 { let a = 1.57 + (hasard(i) - 0.5) * 1.5; let d = (12.0 + 74.0 * hasard(i + 7)) * (1.0 - (1.0 - k).powi(3)); let p = vec2(x + a.cos() * d, y + 6.0 + a.sin() * d + 26.0 * k * k); ovale(p.x, p.y, 0.9 + hasard(i + 3), 1.4 + hasard(i + 3), alpha(l.c(0xc8ecfa), 0.95 * (1.0 - k))); } }
+        }
     }
 }
 
