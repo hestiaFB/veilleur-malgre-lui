@@ -13,7 +13,7 @@ pub const DERRIERE: [Objet; 11] = [Objet::SousMarin, Objet::PhareLoin, Objet::Av
 pub fn bouche(o: Objet) -> (f32, f32) {
     match o {
         Objet::Gardienne => (3.0, -42.0), Objet::Poussin => (2.0, -12.0), Objet::Sirene => (2.0, -30.0), Objet::SousMarin => (10.0, -36.0), Objet::NidAuSol(_) => (2.0, -14.0),
-        Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -19.0), Objet::Scooter => (4.0, -27.0),
+        Objet::Tortue => (-26.0, -52.0), Objet::Poulpe => (24.0, -32.0), Objet::Pingouin => (1.0, -23.0), Objet::Scooter => (4.0, -27.0),
         Objet::Soucoupe => (12.0, -20.0), Objet::Baleine => (-22.0, -8.0), Objet::Croisiere => (34.0, -62.0), Objet::Cargo => (-30.0, -62.0), Objet::NuagePerso => (6.0, -10.0), Objet::NuageLui => (22.0, -22.0), Objet::Inspecteur => (3.0, -47.0), Objet::Goeland => (3.0, -13.0), Objet::PhareNeuf => (2.0, -80.0), Objet::Navire => (-10.0, -28.0), Objet::Poste => (-2.0, -8.0), Objet::PetitTentacule => (0.0, -8.0), Objet::Drone => (8.0, -8.0), Objet::Huissier => (3.0, -52.0), Objet::Machino => (3.0, -46.0), Objet::Grue => (-10.0, -40.0), Objet::Realisateur => (0.0, 0.0), Objet::PhareLoin => (2.0, 134.0), Objet::Montgolfiere => (10.0, -4.0), Objet::TentaculeG | Objet::TentaculeD => (0.0, -8.0), _ => (0.0, -10.0),
     }
 }
@@ -52,7 +52,7 @@ pub fn goeland(l: &Lumiere, t: f32) {
     courbe(vec2(0.4, -0.4), vec2(-1.0, -5.0 - b * 3.0), vec2(-6.0, -4.0 - b * 7.0), 2.8, 0.5, l.c(0xeef1f5)); trait_(vec2(-5.0, -3.6 - b * 6.2), vec2(-6.4, -4.1 - b * 7.2), 0.9, l.o(0x4c5468));
     ligne(-1.0, 2.4, -2.6, 3.8, 0.5, l.c(0xf7a03c));
 }
-fn crabe(l: &Lumiere, t: f32, marche: bool) {
+pub fn crabe(l: &Lumiere, t: f32, marche: bool) {
     let a = if marche { (t * 14.0).sin() } else { 0.0 };
     for i in 0..3 { let d = (i as f32 - 1.0) * a * 0.7; for s in [-1.0, 1.0] { courbe(vec2(s * 2.8, -1.8), vec2(s * (5.0 + i as f32 * 0.8), -3.4 + i as f32), vec2(s * (5.2 + i as f32 * 0.7) + d, 0.4), 0.9, 0.5, l.o(0xd05c50)); } }
     for s in [-1.0, 1.0] { courbe(vec2(s * 3.0, -2.6), vec2(s * 6.0, -3.0), vec2(s * 5.8, -5.6), 1.1, 0.9, l.c(0xea6a5a)); avec(en(s * 5.8, -6.6) * ech(s, 1.0) * rot((t * 2.0).sin() * 0.15), || trace("M-0.600 1C-2.400 -0.500 -1.800 -3 0 -3L0.300 -1L1.200 -2.800C2.800 -2 2.400 0.500 0.600 1.200Z", l.c(0xf47c68))); }
@@ -81,7 +81,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let rire = rire && !boude;
     crate::memoire::humeur(m, l, a.x, a.y);
     let s = if rire { (t * 22.0).sin() } else { (t * 1.6).sin() * 0.3 };
-    let sur_lui = crate::sieste::mouette(m).or_else(|| crate::dominos::mouette(m)).or_else(|| crate::canne::mouette(m)).or_else(|| crate::gags::mouette(m));
+    let sur_lui = crate::sieste::mouette(m).or_else(|| crate::dominos::mouette(m)).or_else(|| crate::canne::mouette(m)).or_else(|| crate::gags::mouette(m)).or_else(|| crate::nid::mouette(m));
     let (f, corps, bec, tasse) = sur_lui.map_or((f, 0.0, None, 0.0), |g| (g.sens, g.corps, Some(g.tete), g.tasse));
     let f = if pas { if a.gauche { -1.0 } else { 1.0 } } else { f };
     let place = en(a.x, a.y + 3.4 - if pas { (t * 11.0).sin().abs() * 1.2 } else { 0.0 }) * ech(f, (1.0 + s * if rire { 0.06 } else { 0.02 }) * (1.0 - tasse)) * rot(corps);
@@ -171,7 +171,7 @@ pub fn charge(m: &Monde, l: &Lumiere, c: Charge) {
         // Tenue à bout de bras : elle est dessinée avec lui.
         Charge::Lanterne => { lueur(0.0, 3.4, 40.0, 34.0, hex(0xffd070), 0.75); courbe(vec2(-1.8, 1.0), vec2(0.0, -2.6), vec2(1.8, 1.0), 0.5, 0.5, l.o(0x59606e)); arrondi(-2.0, 0.6, 4.0, 6.0, 0.8, hex(0xfff0b0)); arrondi(-2.6, 0.0, 5.2, 1.3, 0.4, l.o(0x59606e)); arrondi(-2.6, 6.0, 5.2, 1.3, 0.4, l.o(0x59606e)); }
         Charge::Damier => avec(en(1.0, 8.0), || damier(l)),
-        Charge::Bouchon => avec(en(2.0, 1.0), || crate::fins::bouchon(l)), Charge::Fusees => avec(en(2.0, -1.0), || crate::fins::caisse_de_fusees(l)), Charge::Ampoule => avec(en(1.6, -4.0) * ech(0.9, 0.9), || crate::fins::ampoule(l)),
+        Charge::Bouchon => avec(en(2.0, 1.0), || crate::fins::bouchon(l)), Charge::Ampoule => avec(en(1.6, -4.0) * ech(0.9, 0.9), || crate::fins::ampoule(l)),
     }
 }
 /// Un nuage qui lui ressemble : la casquette, la moustache, et le caractère.
@@ -426,16 +426,6 @@ fn tentacule(m: &Monde, l: &Lumiere, a: &Acteur, gauche: bool) {
     ovale(bx, 238.0, 13.0, 2.6, alpha(l.mer[2], 0.9)); ecume(m, l, bx, 236.0, 30.0);
 }
 
-fn pingouin(l: &Lumiere, t: f32, marche: bool) {
-    let b = if marche { (t * 11.0).sin() } else { 0.0 };
-    avec(rot(b * 0.12), || {
-        if marche { avec(en(-8.5, -5.0), || { arrondi(-4.0, -3.4, 8.0, 6.6, 1.0, l.c(0xc07c54)); rect(-4.0, -0.8, 8.0, 1.2, l.c(0xf0c878)); arrondi(-1.6, -5.2, 3.2, 2.2, 0.8, l.o(0x6a4a42)); rect(-1.0, -4.4, 2.0, 1.4, l.c(0xc07c54)); arrondi(1.4, -2.6, 1.8, 1.4, 0.2, l.c(0xfff6e4)); }); }
-        for s in [-2.2, 2.2] { ovale(s + 0.8, 0.2, 2.4, 1.0, l.c(0xf7a03c)); }
-        ovale(0.0, -7.0, 5.6, 7.4, l.o(0x3c4260)); ovale(0.9, -6.0, 4.3, 6.2, l.c(0xfffaf0)); courbe(vec2(-4.4, -10.0), vec2(-8.0, -7.0), vec2(-6.4, -3.0 + b), 2.4, 1.0, l.o(0x343a56));
-        rond(0.2, -14.4, 4.3, l.o(0x3c4260)); ovale(1.8, -13.8, 2.8, 2.7, l.c(0xfffaf0)); trace("M3.600 -14.600L8 -13L3.600 -12.200Z", l.c(0xf7a03c)); rond(2.2, -14.8, 0.65, l.o(0x20202c)); ligne(0.8, -16.6, 3.2, -15.9, 0.6, l.o(0x20202c));
-        trace("M-2.600 -11.200C-1 -10 2.400 -10 4 -11L4.200 -9.600C2.400 -8.800 -1.200 -8.800 -3 -9.800Z", l.c(0xe8604c)); courbe(vec2(-2.4, -10.2), vec2(-4.4, -8.6), vec2(-5.4, -5.6), 1.8, 1.4, l.c(0xe8604c));
-    });
-}
 fn scooter(m: &Monde, l: &Lumiere, a: &Acteur) {
     let marche = a.x != a.tx;
     avec(en(a.x, a.y + (m.t * 9.0).sin() * 0.5) * ech(if a.gauche { -1.0 } else { 1.0 }, 1.0) * rot(if marche { -0.05 } else { 0.0 }), || {
@@ -489,7 +479,7 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
         Objet::Tas => { ovale(a.x - 11.0, a.y + 1.6, 8.0, 2.0, l.o(0x3c2c2c)); avec(en(a.x + 8.0, a.y + 2.0), || { trace("M-13 0C-9 -3 -6 -9 -1 -10C5 -9 7 -3 12 0Z", l.c(0xa87c58)); trace("M0 -9.900C5 -9 7 -3 12 0L2 0C4 -3 3 -7 0 -9.900Z", l.o(0x8c6448)); for (x, y) in [(-5.0, -3.0), (1.0, -5.6), (-1.6, -1.4), (6.0, -1.6)] { rond(x, y, 0.9, l.c(0xc8a078)); } }); }
         Objet::NuageLui => nuage_lui(m, l, a),
         Objet::Avion | Objet::Drone | Objet::Pivert | Objet::Montgolfiere | Objet::PhareLoin | Objet::Nid | Objet::Bernard(_) => crate::ennuis::objet(m, l, o, a),
-        Objet::Bouchon | Objet::CaisseFusees | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::Medaille => crate::fins::objet(m, l, o, a),
+        Objet::Bouchon | Objet::Dominos | Objet::Huissier | Objet::Realisateur | Objet::Machino | Objet::Grue | Objet::AmpouleNeuve | Objet::Medaille => crate::fins::objet(m, l, o, a),
         Objet::Gardienne | Objet::NidAuSol(_) | Objet::Poussin | Objet::Chiffon => crate::memoire::objet(m, l, o, a),
         Objet::Sirene | Objet::SousMarin => crate::rares::objet(m, l, o, a),
         Objet::Luge | Objet::RougeGorge => crate::hiver::objet(m, l, o, a),
@@ -528,9 +518,9 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             let (dx, dy) = [(0.0, 0.0), (-14.0, 6.0), (14.0, 6.0), (-26.0, -3.0), (26.0, -3.0)][i];
             avec(en(a.x + dx, a.y + dy + (t * 5.0 + i as f32).sin()) * ech(f, 1.0), || goeland(l, t + i as f32 * 0.13));
         },
-        Objet::Pingouin => avec(en(a.x, a.y + 0.5) * ech(f, 1.0), || pingouin(l, t, marche)),
+        Objet::Pingouin => crate::pingouin::objet(m, l, a),
         Objet::Iceberg => {
-            avec(en(a.x, y), || { trace("M-36 2L-30 -10L-22 -13L-14 -26L-7 -24L1 -38L9 -27L16 -24L24 -12L32 -8L37 2Z", P::V(-38.0, l.c(0xffffff), 2.0, l.c(0xc8e6f4))); trace("M1 -38L9 -27L16 -24L24 -12L32 -8L37 2L10 2L14 -10L5 -20Z", l.o(0xb4dcf0)); trace("M-14 -26L-7 -24L-10 -12L-20 2L-26 2L-20 -8Z", alpha(l.o(0xb4dcf0), 0.55)); });
+            avec(crate::choc::glace(m) * en(a.x, y), || { trace("M-36 2L-30 -10L-22 -13L-14 -26L-7 -24L1 -38L9 -27L16 -24L24 -12L32 -8L37 2Z", P::V(-38.0, l.c(0xffffff), 2.0, l.c(0xc8e6f4))); trace("M1 -38L9 -27L16 -24L24 -12L32 -8L37 2L10 2L14 -10L5 -20Z", l.o(0xb4dcf0)); trace("M-14 -26L-7 -24L-10 -12L-20 2L-26 2L-20 -8Z", alpha(l.o(0xb4dcf0), 0.55)); });
             ecume(m, l, a.x, y + 2.0, 78.0);
         }
         Objet::Girafe => avec(en(a.x, a.y + 1.0), || {

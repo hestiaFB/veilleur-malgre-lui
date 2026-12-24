@@ -1,5 +1,14 @@
 # Nouveautés
 
+## 1.3.1 — Un vrai coup de balai
+
+**6 scènes améliorées** : Balayer l'île, et le crabe ; Le bernard-l'ermite ; L'iceberg accoste ; Lire le journal ; Le nid ; Le feu d'artifice (avant : L'allumette de trop).
+
+- **Le balai** balaie enfin devant lui, au ras du sol, dans toutes les scènes où il s'en sert. Et le crabe se défend.
+- **Le bernard-l'ermite** est redessiné : de vraies pattes, deux pinces, de longues antennes. Il tire son chapeau derrière lui, et rentre dessous quand le gardien approche.
+- **Le journal** se lit pour de vrai, et la lecture ne finit pas toujours pareil.
+- **La vue** ne fait plus de gros plan : elle s'approche un peu, avec l'île et le phare toujours à l'écran.
+
 ## 1.3.0 — Un moteur tout neuf
 
 **Le moteur**, celui qui tire les histoires au sort, est refait.

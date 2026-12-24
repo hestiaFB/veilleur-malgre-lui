@@ -133,36 +133,14 @@ pub fn ma_lampe(m: &Monde) -> Option<f32> { m.effet(Effet::Duel).map(|t| if duel
 /// Un nid, dans la lanterne. C'est sa coiffure qui sert de fond.
 fn nid(m: &Monde, l: &Lumiere, a: &Acteur) {
     avec(en(a.x, a.y - 3.0) * ech(1.0, -1.0) * en(0.0, 4.0), || crate::heros::coiffe_du_jour(m, l));
-    for i in 0..26 { let x = a.x - 7.5 + hasard(i) * 15.0; let y = a.y - 3.4 - hasard(i + 40) * 3.6; let r = (hasard(i + 80) - 0.5) * 1.1; avec(en(x, y) * rot(r), || ligne(-3.6, 0.0, 3.6, 0.0, 0.6, l.c([0xb8885c, 0x9c6c48, 0xd8b078][i as usize % 3]))); }
-}
-
-/// Le bernard-l'ermite, et la maison du moment : rien, le seau, la coiffure du gardien.
-fn bernard(m: &Monde, l: &Lumiere, a: &Acteur, n: u8) {
-    // Il tient bon, et le gardien aussi.
-    let lutte = n == 1 && m.heros.pose == Pose::Tiraille;
-    bernard_en(m, l, a.x - if lutte { (m.t * 7.0).sin() * 1.6 } else { 0.0 }, a.y, a.gauche && !lutte, lutte || !a.arrive(), n);
-}
-pub fn bernard_en(m: &Monde, l: &Lumiere, x: f32, y: f32, gauche: bool, marche: bool, n: u8) {
-    let t = m.t; let f = if gauche { -1.0 } else { 1.0 }; let v = if marche { (t * 15.0).sin() } else { 0.0 };
-    avec(en(x, y + 1.0) * ech(f * 1.2, 1.2), || {
-        ovale(-1.0, 0.0, 8.0, 1.2, alpha(l.o(0x4c5040), 0.35));
-        if n == 0 { ruban(&[(vec2(0.0, -3.0), 4.6), (vec2(-3.6, -3.4), 4.0), (vec2(-6.4, -5.0), 3.0), (vec2(-7.0, -7.6), 2.0), (vec2(-5.4, -8.6), 1.0)], l.c(0xf8c4b4)); }
-        let tangue = rot(v * 0.05 - 0.12);
-        match n {
-            1 => avec(en(-2.0, 0.0) * tangue * ech(1.0 / 1.2, 1.0 / 1.2), || crate::seau::retourne(l)),
-            3 => avec(en(-2.0, -1.0) * tangue, || crate::heros::coiffe_du_jour(m, l)),
-            _ => {}
-        }
-        for i in 0..3 { let x = 2.0 + i as f32 * 1.8; courbe(vec2(x - 1.0, -2.4), vec2(x + 1.4, -3.4), vec2(x + 2.0 + v * 0.7 * if i % 2 == 0 { 1.0 } else { -1.0 }, 0.0), 1.0, 0.5, l.o(0xd8684c)); }
-        ovale(3.0, -3.0, 3.2, 2.3, l.c(0xf0805c)); for (x, h) in [(3.6, 4.0), (5.2, 3.4)] { ligne(x, -4.2, x + 0.6, -4.2 - h, 0.6, l.o(0xd8684c)); rond(x + 0.7, -4.4 - h, 1.0, WHITE); rond(x + 1.0, -4.4 - h, 0.5, l.o(0x20202c)); }
-        avec(en(6.6, -2.6) * rot((t * 2.4).sin() * 0.2), || trace("M-1 0.600C0.500 -2.600 3.600 -2.800 4.600 -1.600L2.400 -0.900L4.600 0.600C3 1.800 0 1.800 -1 0.600Z", l.c(0xf0805c)));
-    });
+    // Les brindilles arrivent une par une.
+    for i in 0..((a.age - 0.5) * 11.0).clamp(0.0, 26.0) as i32 { let x = a.x - 7.5 + hasard(i) * 15.0; let y = a.y - 3.4 - hasard(i + 40) * 3.6; let r = (hasard(i + 80) - 0.5) * 1.1; avec(en(x, y) * rot(r), || ligne(-3.6, 0.0, 3.6, 0.0, 0.6, l.c([0xb8885c, 0x9c6c48, 0xd8b078][i as usize % 3]))); }
 }
 
 pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
     match o {
         Objet::Avion => avion(m, l, a), Objet::Drone => drone(m, l, a), Objet::Pivert => pivert(m, l, a), Objet::Montgolfiere => montgolfiere(m, l, a),
-        Objet::PhareLoin => phare_loin(m, l, a), Objet::Nid => nid(m, l, a), Objet::Bernard(n) => bernard(m, l, a, n),
+        Objet::PhareLoin => phare_loin(m, l, a), Objet::Nid => nid(m, l, a), Objet::Bernard(n) => crate::bernard::bernard(m, l, a, n),
         _ => {}
     }
 }

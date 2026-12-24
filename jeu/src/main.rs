@@ -1,6 +1,8 @@
 //! Veilleur malgré lui : une île, un phare, un gardien, et rien qui se passe comme prévu.
 mod air;
 mod annee;
+mod balai;
+mod bernard;
 mod bulles;
 mod canne;
 mod chutes;
@@ -20,11 +22,16 @@ mod greffes;
 mod heros;
 mod hiver;
 mod huissier;
+mod journal;
+mod meche;
+mod nid;
+mod choc;
 mod lumiere;
 mod memoire;
 mod memorables;
 mod monde;
 mod pinceau;
+mod pingouin;
 mod plateforme;
 mod rares;
 mod repas;

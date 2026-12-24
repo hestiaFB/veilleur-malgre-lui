@@ -9,6 +9,7 @@ use macroquad::prelude::*;
 
 /// Toute l'île bouge : elle s'affaisse quand la mer s'en va, ou elle part à la nage.
 pub fn ile(m: &Monde) -> Affine2 {
+    if let Some(w) = crate::choc::ile(m) { return w; }
     if m.gag(Gag::Impact).is_some() { return crate::chutes::ile(m); }
     if let Some(t) = m.effet(Effet::Bouchon) { return en(160.0, 244.0) * rot(-0.035 * lisse((t - 3.2) / 0.5) * (1.0 - lisse(m.gag(Gag::Robinet).unwrap_or(0.0) / 3.0))) * en(-160.0, -244.0); }
     Affine2::IDENTITY
@@ -25,13 +26,7 @@ pub const CHAINE: f32 = 11.0;
 /// La chaînette, d'un point à l'autre.
 fn chainette(l: &Lumiere, a: Vec2, b: Vec2, mou: f32) { let n = ((a.distance(b) + mou) / 3.0).max(2.0) as i32; let c = (a + b) * 0.5 + vec2(0.0, mou); for i in 0..=n { let k = i as f32 / n as f32; let p = a * (1.0 - k) * (1.0 - k) + c * 2.0 * k * (1.0 - k) + b * k * k; rond(p.x, p.y, 1.0, if i % 2 == 0 { l.c(0xc8d2de) } else { l.o(0x9aa4b4) }); } }
 
-// ---------------------------------------------------------- Le mauvais bouton
-/// Une caisse, et des fusées qui dépassent.
-pub fn caisse_de_fusees(l: &Lumiere) {
-    for (i, (x, a)) in [(-4.4, -0.16), (-1.4, -0.04), (1.6, 0.08), (4.4, 0.2)].into_iter().enumerate() { avec(en(x, -4.0) * rot(a), || { let c = [0xe8604c, 0x5c9ccc, 0xf0b840, 0x8cc070][i]; ligne(0.0, 4.0, 0.0, -2.0, 0.7, l.o(0xb8825a)); rect(-1.4, -8.0, 2.8, 7.0, l.c(c)); rect(0.3, -8.0, 1.1, 7.0, l.o(c)); poly(&[vec2(-2.0, -8.0), vec2(0.0, -11.6), vec2(2.0, -8.0)], l.c(0xfff3de)); rect(-1.4, -5.4, 2.8, 1.2, l.c(0xfff3de)); }); }
-    rect(-7.0, -4.0, 14.0, 9.6, l.c(0xdcb27a)); rect(3.0, -4.0, 4.0, 9.6, l.o(0xcfa26c)); for y in [-4.4, 4.2] { rect(-7.4, y, 14.8, 1.7, l.c(0xf0ca90)); }
-    avec(en(-1.0, 0.8) * ech(0.42, 0.42), || eclat(0.0, 0.0, 9.0, l.c(0xe8483c)));
-}
+// ---------------------------------------------------------- Le feu d'artifice
 /// Une fleur de feu, de q = 0 à 1.
 pub fn gerbe(x: f32, y: f32, c: Color, q: f32, g: f32) {
     let e = 1.0 - (1.0 - q).powi(3);
@@ -49,7 +44,7 @@ fn fusees(m: &Monde, t: f32) {
     let boum = (m.phare.panne == Some(Panne::Explose)).then_some(m.phare.depuis);
     if boum.is_none() { for (i, y) in [84.0, 122.0, 158.0].into_iter().enumerate() { let f = 0.5 + 0.5 * (t * 7.0 + i as f32 * 2.1).sin(); lueur(PHARE_X, y, 26.0, 22.0, hex(FEUX[(i + (t * 1.1) as usize) % 5]), f * lisse(t / 0.4)); } }
     let fin = boum.map_or(f32::MAX, |b| t - b);
-    for i in 0..30 {
+    for i in 0..46 {
         let d = 0.2 + i as f32 * 0.115; if t < d || d > fin { continue; }
         let k = (t - d) / 0.75; let c = hex(FEUX[i as usize % 5]);
         let a = vec2(PHARE_X, [122.0, 84.0, 158.0][i as usize % 3]); let b = vec2(70.0 + hasard(i * 5) * 340.0, 22.0 + hasard(i * 5 + 1) * 70.0);
@@ -216,7 +211,6 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
             if m.heros.pose == Pose::Tire { chainette(l, vec2(a.x, a.y - 8.0 - CHAINE), vec2(a.x, a.y - 8.0), 0.0); }
             if a.y < 236.0 { avec(en(a.x, a.y) * ech(0.85, 0.85), || bouchon(l)); } else { ecume(m, l, a.x, 238.0, 22.0 + (m.t * 9.0).sin() * 4.0); }
         }
-        Objet::CaisseFusees => avec(en(a.x, a.y - 4.6), || caisse_de_fusees(l)),
         Objet::Dominos => crate::dominos::rangee(m, l, a), Objet::Huissier => huissier(m, l, a), Objet::Machino => machino(m, l, a), Objet::Grue => grue(m, l, a),
         Objet::AmpouleNeuve => avec(en(a.x, a.y) * rot(m.t * 7.0), || ampoule(l)), Objet::Medaille => avec(en(a.x, a.y), || medaille(l)),
         _ => {}
