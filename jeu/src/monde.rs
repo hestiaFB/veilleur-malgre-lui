@@ -653,6 +653,12 @@ impl Monde {
     /// Réaction à un clic. Une réparation, une panne en cours ou la chute ne s'interrompent pas.
     pub fn jouer(&mut self, nom: &str) -> bool {
         if self.rideau != Rideau::Ouvert || self.phare.panne.is_some() || self.scene().map_or(true, |s| !matches!(s.role, Role::Ouverture | Role::Vie | Role::Travail | Role::Clic)) && self.courante.is_some() { return false; }
+        // Si on insiste, il s'agace de plus en plus, puis il s'enferme dans la tente.
+        let nom = if nom != "coucou" { nom } else {
+            if self.heros.pose == Pose::Cache { return false; }
+            let n = if self.insiste.1 > 14.0 || self.insiste.0 >= 5 { 1 } else { self.insiste.0 + 1 }; self.insiste = (n, 0.0);
+            ["coucou", "agace", "tres_agace", "furieux", "enferme"][n as usize - 1]
+        };
         match self.scenes.iter().position(|s| s.nom == nom) {
             Some(i) => { self.commencer(i); true }
             None => false,

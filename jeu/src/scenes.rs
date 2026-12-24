@@ -351,7 +351,7 @@ pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domin
 /// Ce qu'on peut toucher du doigt, en plus du gardien, du phare, de la mouette et de la mer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Touche { Feu, Pin, Tente, Maison, Astre, Ciel }
-impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 0.7 } } }
+impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 2.6 } } }
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

@@ -198,7 +198,7 @@ fn voile(m: &Monde, l: &Lumiere, q: f32) {
     let t = m.t; let h = &m.heros; let tombe = lisse(q / 1.3); let part = lisse((q - 7.0) / 1.1);
     // Ce qu'il y a dessous dessine des bosses.
     let bosse = |x: f32, c: f32, w: f32, haut: f32| haut * (1.0 - ((x - c) / w).powi(2)).max(0.0).powf(0.7);
-    let dessus = |x: f32| { let b = [bosse(x, 164.0, 36.0, 34.0), bosse(x, 340.0, 34.0, 44.0), bosse(x, 150.0, 40.0, 24.0), { let d = (x - PHARE_X).abs(); if d < 15.0 { 136.0 } else { 136.0 * (1.0 - (d - 15.0) / 46.0).max(0.0).powf(2.2) } }, bosse(x, 268.0, 18.0, 36.0), bosse(x, h.x, 17.0, 47.0 + 2.0 * (t * 9.0).sin())].into_iter().fold(6.0, f32::max); 206.0 - b };
+    let dessus = |x: f32| { let b = [bosse(x, 164.0, 36.0, 34.0), bosse(x, 340.0, 34.0, 44.0), bosse(x, 150.0, 40.0, 24.0), { let d = (x - PHARE_X).abs(); if d < 15.0 { 136.0 } else { 136.0 * (1.0 - (d - 15.0) / 46.0).max(0.0).powf(2.2) } }, bosse(x, 268.0, 18.0, 36.0), bosse(x, h.x, 19.0, 48.0 + 2.0 * (t * 9.0).sin()), bosse(x, 228.0, 74.0, 34.0), 8.0]; 206.0 - b.iter().map(|b| (b / 5.0).exp()).sum::<f32>().ln() * 5.0 };
     let (x0, x1) = (108.0, 372.0); let n = 88; let dx = 330.0 * part; let vole = -150.0 * (1.0 - tombe);
     let y = |x: f32, plat: f32| { let u = (x - x0) / (x1 - x0); let gonfle = 40.0 - 70.0 * (u * 3.1416).sin(); dessus(x) * (1.0 - plat) + (gonfle + (u * 14.0 + t * 5.0).sin() * 4.0) * plat };
     let plat = 1.0 - tombe; let bas = |x: f32| (224.0 + 3.0 * (x * 0.13).sin()) * (1.0 - plat) + (60.0 + (x * 0.09 + t * 4.0).sin() * 5.0) * plat;

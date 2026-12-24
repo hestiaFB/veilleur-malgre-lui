@@ -1181,7 +1181,7 @@
   ]),
   // Une main secourable.
   (nom: "a_l_envers", titre: "À l'envers", role: Chute, poids: 2, rare: true, etapes: [
-    Marcher(Milieu), Regarder(Droite), Montrer(Main, 304, -110), Aller(Main, 304, 50, 200), Rejoindre(Main), Pose(Surprise, 0.5), Emporter, Aller(Main, 304, -130, 200), Rejoindre(Main), Pose(Poing, 1.2), Retourner, Aller(Main, 304, 50, 200), Rejoindre(Main), Reposer, Attendre(0.3), Aller(Main, 304, -20, 160), Pose(Doute, 0.9), Pose(Colere, 1.4), Aller(Main, 304, -130, 200), Pose(Poing, 0.8), Pose(Doute, 0.4),
+    Marcher(Milieu), Regarder(Droite), Montrer(Main, 304, -110), Aller(Main, 304, 50, 200), Rejoindre(Main), Pose(Surprise, 0.5), Emporter, Aller(Main, 304, -130, 200), Rejoindre(Main), Pose(Poing, 1.2), Retourner, Aller(Main, 304, 50, 200), Rejoindre(Main), Reposer, Attendre(0.3), Aller(Main, 304, -20, 160), Pose(Doute, 0.9), Pose(Colere, 1.4), Aller(Main, 304, -460, 420), Pose(Poing, 0.9), Pose(Doute, 0.5), Cacher(Main),
     Effet(Gag(Boule), 90), Pose(Doute, 1.2), Pose(TeteEnLair, 1.6), Pose(Surprise, 1.4), Pose(Derape, 0.8), Enlever(Tente), Enlever(Feu), Cacher(Goeland), Pose(Vole, 4.4), Montrer(Goeland, 264, 193), Placer(142, 164, Suspendu), Pose(Suspendu, 3.6), Parler(Goeland, Juron, 1.3), Pose(Suspendu, 2.4),
   ]),
   // Il démissionne. Il a oublié de détacher la barque.
@@ -1265,6 +1265,19 @@
   // ================================================================ 5. Clics
   (nom: "coucou", role: Clic, poids: 0, etapes: [
     Hasard([[Pose(Coucou, 1.3)], [Pose(Blase, 1.2)], [Pose(Croise, 1.2)], [Pose(Poing, 1)]]),
+  ]),
+  // On insiste. Il n'aime pas ça.
+  (nom: "agace", role: Clic, poids: 0, etapes: [
+    Hasard([[Pose(Louche, 1), Pose(Croise, 0.9)], [Pose(Mouais, 0.9), Pose(Blase, 1)], [Pose(Doute, 0.8), Pose(Croise, 1)]]),
+  ]),
+  (nom: "tres_agace", role: Clic, poids: 0, etapes: [
+    Hasard([[Pose(Poing, 1), Penser(Juron, 0.9)], [Pose(Facepalm, 1), Pose(Poing, 1)]]),
+  ]),
+  (nom: "furieux", role: Clic, poids: 0, etapes: [
+    Pose(Colere, 0.9), Hasard([[Pose(Trepigne, 1.4)], [Pose(JetteCap, 1.8)]]), Penser(Juron, 1),
+  ]),
+  (nom: "enferme", role: Clic, poids: 0, etapes: [
+    Pose(Colere, 0.7), Trotter(Tente), Regarder(Droite), Pose(Poing, 0.7), Pose(Cache, 3.4), Pose(Louche, 1.4), Pose(Cache, 2.4), Pose(Doute, 1), Pose(Mouais, 0.8),
   ]),
   (nom: "moquerie", role: Clic, poids: 0, etapes: [
     Regarder(Droite), Parler(Goeland, Note, 1), Pose(Poing, 1.1),

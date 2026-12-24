@@ -282,8 +282,16 @@ pub fn touche(m: &Monde, l: &Lumiere) {
         Touche::Maison => for i in 0..3 { let q = (t - i as f32 * 0.35) / 1.5; if (0.0..1.0).contains(&q) { let (px, py) = (340.6 + (q * 4.0).sin() * 4.0, 174.0 - q * 42.0); let r = 2.6 + q * 6.0; let v: Vec<(Vec2, f32)> = (0..=18).map(|j| { let a = j as f32 / 18.0 * std::f32::consts::TAU; (vec2(px + a.cos() * r, py + a.sin() * r * 0.5), 1.8 * (1.0 - q * 0.5)) }).collect(); ruban(&v, alpha(l.c(0xffffff), 0.9 * (1.0 - q))); } },
         // Il fait un clin d'œil. La lune, elle, se remplit le temps de le faire.
         Touche::Astre => { let (ax, ay, jour) = astre(m); let e = lisse(t / 0.25) * (1.0 - lisse((t - 1.7) / 0.3)); let c = alpha(if jour { hex(0xb8702c) } else { hex(0x4a4a70) }, e); let clin = (0.6..1.2).contains(&t); if !jour { rond(ax, ay, 15.0, alpha(hex(0xf6f0dc), e)); } rond(ax - 5.0, ay - 2.0, 1.7, c); if clin { courbe(vec2(ax + 2.6, ay - 2.0), vec2(ax + 5.0, ay - 0.4), vec2(ax + 7.4, ay - 2.0), 1.3, 1.3, c); } else { rond(ax + 5.0, ay - 2.0, 1.7, c); } courbe(vec2(ax - 5.6, ay + 4.0), vec2(ax, ay + 9.0), vec2(ax + 6.0, ay + 3.6), 1.4, 1.4, c); }
-        // Dans le ciel, une petite étincelle : rien n'est laissé sans réponse.
-        Touche::Ciel => for i in 0..7 { let a = i as f32 * 0.9; let r = 3.0 + 13.0 * lisse(k); eclat(x + a.cos() * r, y + a.sin() * r, 2.2 * (1.0 - k), alpha(WHITE, 1.0 - k)); },
+        // Dans le ciel, un tout petit nuage. On l'a chatouillé.
+        Touche::Ciel => {
+            let la = lisse(t / 0.25) * (1.0 - lisse((t - 2.2) / 0.4)); let inspire = lisse((t - 0.45) / 0.55) * (1.0 - lisse((t - 1.05) / 0.08)); let q = t - 1.08; let recul = if q > 0.0 { (-q * 4.0).exp() * (q * 18.0).cos() } else { 0.0 }; let g = la * (1.0 + 0.34 * inspire - 0.16 * recul);
+            avec(en(x + 6.0 * recul, y - 5.0 * recul) * ech(1.5 * g, 1.5 * g * (1.0 + 0.1 * inspire)), || {
+                for (dx, dy, r, c) in [(-8.0, 2.0, 5.0, l.o(0xd8e2f0)), (8.4, 2.4, 4.6, l.o(0xd8e2f0)), (0.0, 0.0, 8.0, l.c(0xffffff)), (-5.4, 1.0, 5.6, l.c(0xffffff)), (5.8, 1.4, 5.2, l.c(0xffffff))] { rond(dx, dy, r, c); } arrondi(-12.0, 1.6, 24.0, 6.0, 3.0, l.c(0xf4f8fc));
+                let n = l.o(0x40406c); let ferme = inspire > 0.4 || (0.0..0.5).contains(&q); for d in [-1.0, 1.0] { if ferme { courbe(vec2(d * 3.0 - 1.5, 0.0), vec2(d * 3.0, -1.4), vec2(d * 3.0 + 1.5, 0.0), 0.8, 0.8, n); } else { rond(d * 3.0, -0.4, 0.95, n); } ovale(d * 5.6, 2.0, 1.4, 0.8, alpha(l.c(0xf4a0a0), 0.7)); }
+                ovale(0.0, 3.6, 0.8 + 1.5 * inspire + if (0.0..0.35).contains(&q) { 1.6 } else { 0.0 }, 0.6 + 1.6 * inspire + if (0.0..0.35).contains(&q) { 0.8 } else { 0.0 }, n); if q > 0.6 { ovale(1.6, 2.4 + ((t * 2.0).fract()) * 2.0, 0.6, 0.9, l.c(0x9cd0f0)); }
+            });
+            if (0.0..1.1).contains(&q) { let k = q / 1.1; for i in 0..34 { let a = 1.57 + (hasard(i) - 0.5) * 1.5; let d = (12.0 + 74.0 * hasard(i + 7)) * (1.0 - (1.0 - k).powi(3)); let p = vec2(x + a.cos() * d, y + 6.0 + a.sin() * d + 26.0 * k * k); ovale(p.x, p.y, 0.9 + hasard(i + 3), 1.4 + hasard(i + 3), alpha(l.c(0xc8ecfa), 0.95 * (1.0 - k))); } }
+        }
     }
 }
 
