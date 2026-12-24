@@ -897,6 +897,7 @@ impl Monde {
         // La dernière étiquette s'allonge : il recule.
         if self.heros.pose == Pose::Decolle { if let Some(x) = crate::huissier::recul(self) { self.heros.x = x; self.heros.y = sol(x); } }
         if let Some((x, _)) = crate::dominos::recule(self) { self.heros.x = x; self.heros.y = sol(x); }
+        if let Some((x, y, haut)) = crate::nid::lui(self) { (self.heros.x, self.heros.y, self.heros.haut) = (x, y, haut); }
         // Le pingouin redresse le phare lui-même, cran par cran, et le laisse vraiment droit.
         if let Some(x) = crate::pingouin::avance(self) { if let Some(p) = self.objets.get_mut(&Objet::Pingouin) { (p.x, p.y, p.tx, p.ty, p.gauche) = (x, sol(x), x, sol(x), true); } }
         if self.phare.panne == Some(Panne::Penche) && crate::pingouin::droit(self) { self.reparer(9); }
@@ -1119,7 +1120,7 @@ mod tests {
             }
             println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
             // Avec son événement au bout, une scène prend son temps. Une partie de pêche, c'est plusieurs prises.
-            let max = if s.nom == "pecher" { 80.0 } else if s.nom == "l_iceberg" { 45.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 20.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
+            let max = if s.nom == "pecher" { 80.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 20.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
             assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
             // Une panne évitée de justesse, c'est permis, mais pas toujours.
             assert!(s.role != Role::Panne || casse && s.casse().is_some(), "{} ne casse rien", s.nom);
@@ -1255,7 +1256,7 @@ mod tests {
     fn sans_radoter() {
         for (h, d) in [(18.5, (12, 23)), (23.0, (6, 10)), (10.0, (6, 10)), (16.0, (10, 20)), (8.0, (3, 20))] {
             let (mut pire, mut nom, mut trop, mut total) = (0, String::new(), 0, 0);
-            for g in 1..9 {
+            for g in 1..41 {
                 let mut m = Monde::new(lire(INTEGREES).unwrap(), Sauvegarde { sketchs: 1, ..Default::default() }, temps(h, d, Meteo::Clair), None, g * 7919);
                 let compte = |m: &Monde, r: &[Role]| m.scenes.iter().filter(|s| r.contains(&s.role) && m.possible(s)).count();
                 if g == 1 { print!("{h} h le {}/{} : {} scènes de vie, {} pannes, {} chutes. ", d.1, d.0, compte(&m, &[Role::Vie, Role::Travail]), compte(&m, &[Role::Panne]), compte(&m, &[Role::Chute])); }

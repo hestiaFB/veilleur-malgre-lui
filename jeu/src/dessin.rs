@@ -190,6 +190,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     crate::pingouin::devant(m, l);
     crate::journal::devant(m, l);
     crate::meche::devant(m, l);
+    crate::nid::devant(m, l);
 }
 /// Ce qui flotte devant l'île, et ne la suit pas.
 const SUR_L_EAU: [Objet; 1] = [Objet::Grue];

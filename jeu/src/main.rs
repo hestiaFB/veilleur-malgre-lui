@@ -24,6 +24,7 @@ mod hiver;
 mod huissier;
 mod journal;
 mod meche;
+mod nid;
 mod lumiere;
 mod memoire;
 mod memorables;

@@ -233,7 +233,7 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
         Pose::Transat => avec(en(4.0, -9.0) * rot(-0.98), || avec(en(0.0, 14.0), || debout(m, l, f, coiffe))),
         // Le hamac tourne, et lui avec.
         Pose::Hamac => avec(en(0.0, -20.0 / ECH) * rot(crate::vie::tour(m) * f) * en(16.0, 5.6) * rot(-1.45), || debout(m, l, f, coiffe)),
-        Pose::Vole => avec(en(0.0, -14.0) * rot(t * 9.0) * en(0.0, 14.0), || debout(m, l, f, coiffe)),
+        Pose::Vole => avec(en(0.0, -14.0) * rot(crate::nid::culbute(m).unwrap_or(t * 9.0)) * en(0.0, 14.0), || debout(m, l, f, coiffe)),
         Pose::Plante => coupe(h.y + 1.0, || avec(rot(3.1416) * en(0.0, 15.0), || debout(m, l, -f, coiffe))),
         Pose::Balaye => avec(ech(crate::balai::tourne(m), 1.0), || debout(m, l, f, coiffe)),
         _ => debout(m, l, f, coiffe),
