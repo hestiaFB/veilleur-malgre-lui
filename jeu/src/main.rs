@@ -32,6 +32,7 @@ mod voleurs;
 mod guet;
 mod choc;
 mod autre_phare;
+mod ballon;
 mod lumiere;
 mod memoire;
 mod memorables;
@@ -47,6 +48,7 @@ mod seau;
 mod sieste;
 mod temps;
 mod trucs;
+mod vague;
 mod vie;
 mod visiteurs;
 
@@ -224,6 +226,8 @@ async fn jeu(o: Options) {
             bande.suivre(&m);
             if bouton & 32 != 0 { bande.reculer(&mut m); actualiser(&mut m, &o.reglages); }
             if bouton & 64 != 0 { bande.avancer(&mut m); actualiser(&mut m, &o.reglages); }
+            if bouton & 128 != 0 { bande.scene_d_avant(&mut m); actualiser(&mut m, &o.reglages); }
+            if bouton & 256 != 0 { bande.scene_d_apres(&mut m); actualiser(&mut m, &o.reglages); }
         }
         let v = peindre(&m);
 

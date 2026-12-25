@@ -107,7 +107,6 @@ fn decor(m: &Monde, l: &Lumiere, v: &Vue) {
     // L'île et tout ce qu'elle porte. Il arrive qu'elle bouge.
     if !memorables::sans_ile(m) { avec(fins::ile(m) * memorables::ile(m), || ile(m, l)); }
     memorables::apres_ile(m, l, v);
-    rares::voisins(m, l, |l| ile(m, l));
     memoire::traces_eau(m, l);
     rares::touche(m, l);
     let zap = m.effet(Effet::Zap).is_some();

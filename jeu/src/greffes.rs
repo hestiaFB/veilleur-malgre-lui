@@ -9,8 +9,8 @@ use macroquad::prelude::*;
 
 // ------------------------------------------------------------------ Ce qu'il porte
 
-pub fn poil(m: &Monde) -> Option<Habit> { [Habit::Ressort, Habit::Couchee, Habit::Allumee, Habit::Gelee, Habit::Herissee].into_iter().find(|h| m.porte(*h).is_some()) }
-pub fn teint(m: &Monde) -> Option<u32> { if m.porte(Habit::Encre).is_some() { Some(0x2c2440) } else if m.porte(Habit::Bleu).is_some() { Some(0x4c70c8) } else if m.porte(Habit::SeptCouleurs).is_some() { Some(0xf07848) } else { None } }
+pub fn poil(m: &Monde) -> Option<Habit> { [Habit::Ressort, Habit::Couchee, Habit::Allumee, Habit::Gelee, Habit::Herissee].into_iter().find(|h| m.porte(*h).is_some()).or((m.heros.pose == Pose::Trempe).then_some(Habit::Algues)) }
+pub fn teint(m: &Monde) -> Option<u32> { if m.porte(Habit::Bleu).is_some() { Some(0x4c70c8) } else if m.porte(Habit::SeptCouleurs).is_some() { Some(0xf07848) } else { None } }
 pub fn sans_casquette(m: &Monde) -> bool { m.habits.iter().any(|h| matches!(h.0, Habit::Tete(k) if k != Truc::CasquetteRouge)) || rouge(m) || m.gag(Gag::Echange).is_some() }
 /// La casquette rouge est sur l'une des deux îles, jamais sur les deux.
 fn rouge(m: &Monde) -> bool { m.gag(Gag::Echange).is_none() && m.porte(Habit::Tete(Truc::CasquetteRouge)).is_some() != crate::memorables::est_voisine() }
@@ -27,6 +27,8 @@ pub fn moustache(l: &Lumiere, h: Habit, t: f32) {
     match h {
         Habit::Ressort => for s in [-1.0, 1.0] { let k = (t * 17.0).sin(); let long = 7.0 + k * 3.4; let v: Vec<(Vec2, f32)> = (0..=30).map(|i| { let u = i as f32 / 30.0; let a = u * 25.0; (vec2(2.9 + s * (0.6 + u * long), 2.6 + a.sin() * 1.5 + u * 1.2), 1.1) }).collect(); ruban(&v, l.c(POIL)); },
         Habit::Couchee => { let b = (t * 40.0).sin() * 0.4; for (y, w) in [(1.8, 12.0), (3.0, 10.0)] { courbe(vec2(3.6, y), vec2(-3.0, y - 0.8 + b), vec2(3.0 - w, y - 0.4 - b), 2.0, 0.6, l.c(POIL)); } }
+        // Mouillée : elle pend, des deux côtés.
+        Habit::Algues => { for s in [-1.0, 1.0] { let b = (t * 2.2 + s).sin() * 0.3; courbe(vec2(2.9, 2.2), vec2(2.9 + s * 4.2, 1.8), vec2(2.9 + s * 3.9 + b, 8.4), 2.6, 0.7, l.c(POIL)); courbe(vec2(2.9, 2.6), vec2(2.9 + s * 2.4, 2.8), vec2(2.9 + s * 2.1 + b, 7.0), 2.2, 0.7, l.o(POIL)); } }
         Habit::Gelee => { trace("M-0.700 4.500C0 1.600 1.800 1.200 2.900 1.800C4 1.200 5.700 1.600 6.300 4.300C5 4 3.900 3.300 2.900 2.700C2 3.400 0.700 4.300 -0.700 4.500Z", l.c(0xcfeaf8)); for (x, h) in [(-0.4, 3.4), (1.0, 2.4), (4.6, 2.4), (6.0, 3.8)] { poly(&[vec2(x - 0.6, 3.6), vec2(x + 0.6, 3.6), vec2(x, 3.6 + h)], l.c(0xeaf8ff)); } eclat(5.4, 2.4, 1.6, l.c(0xffffff)); }
         // Comme une brosse, dans tous les sens.
         Habit::Herissee => for i in 0..13 { let a = -3.0 + i as f32 * 0.24; let u = Vec2::from_angle(a); courbe(vec2(2.9, 2.6), vec2(2.9, 2.2) + u * 4.0, vec2(2.9, 2.2) + u * (6.4 + (i % 2) as f32 * 1.8), 1.5, 0.5, l.c(POIL)); },
@@ -41,8 +43,7 @@ pub fn sur_la_tete(m: &Monde, l: &Lumiere, _f: f32) {
     for (h, q) in &m.habits { match h {
         Habit::Tete(Truc::CasquetteRouge) => {}
         Habit::Tete(k) => avec(en(0.0, -3.6), || dessin(m, l, *k, *q)),
-        // Il ne reste que les yeux.
-        Habit::Encre => for (x, y, r) in [(-3.4, 4.4, 1.0), (1.0, 6.0, 1.2), (4.0, 5.4, 0.9)] { let d = (q * 3.0).min(3.0); trait_(vec2(x, y - 1.0), vec2(x, y + d), r * 1.6, l.c(0x2c2440)); },
+        Habit::Algues => crate::vague::algues(l, m.t),
         Habit::AmpouleBouche => { lueur(6.6, 4.0, 60.0, 60.0, hex(0xffe890), 0.8); rond(6.6, 4.0, 3.0, hex(0xfffbe0)); rect(2.6, 3.0, 2.2, 2.0, l.o(0x8a94a4)); }
         Habit::SeptCouleurs => { for (i, c) in [0xf05048, 0xf79a3c, 0xffdc50].into_iter().enumerate() { rect(-4.6, -5.4 + i as f32 * 1.7, 9.0, 1.7, alpha(l.c(c), 0.55)); } }
         _ => {}
@@ -163,7 +164,7 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
 
 /// Devant toute l'île, et parfois tout près de nous.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
-    crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v); crate::chutes::devant(m, l, v);
+    crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v); crate::chutes::devant(m, l, v); crate::vague::devant(m, l, v); crate::ballon::devant(m, l, v);
     if let Some(q) = m.gag(Gag::Reflet) { let k = passage(q, 4.4); let (x, y) = (PHARE_X, GALERIE_Y - 8.0); avec(crate::decor::pivot(m) * en(x + 1.0, y) * ech(-0.62 * k, 0.62 * k), || { rond(0.4, -0.4, 12.0, alpha(hex(0xd8f0fc), 0.85)); crate::heros::buste(m, l, m.heros.pose, m.depuis); }); eclat(x + 7.0, y - 7.0, 3.4 * k * (0.7 + 0.3 * (m.t * 5.0).sin()), WHITE); }
     for (g, patte) in [(Gag::Page, false), (Gag::Signature, true)] { if let Some(q) = m.gag(g) { page(m, v, q, patte); } }
 }

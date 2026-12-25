@@ -52,8 +52,9 @@ if (CARTE) {
     // Le panneau Hestia-FB lance une saynète précise (« le_bois », ou « le_bois 1 » avec son premier événement), ou la suivante. Ces deux-là appartiennent à veilleur.js.
     if (typeof d.scene === "string") demande = d.scene;
     if (d.suivante === true) commandes |= 1;
-    // Une étape en arrière ou en avant, une par image : aucun appui ne se perd.
-    if (d.pas === -1 || d.pas === 1) carte.pas.push(d.pas < 0 ? 32 : 64);
+    // Une étape (1) ou une scène (2) en arrière ou en avant, une par image : aucun appui ne se perd.
+    const pas = { "-1": 32, 1: 64, "-2": 128, 2: 256 }[d.pas];
+    if (pas) carte.pas.push(pas);
     if (typeof d.fige === "boolean") carte.fige = d.fige;
     // Une page qui montre ce qui se joue le demande : sans elle, rien n'est envoyé.
     if (typeof d.suivi === "boolean") carte.suivi = d.suivi;

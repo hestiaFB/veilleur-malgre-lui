@@ -124,16 +124,33 @@ pub fn objet(m: &Monde, l: &Lumiere, o: Objet, a: &Acteur) {
 }
 fn trace_coquille(x: f32, y: f32, c: Color) { avec(en(x, y), || trace("M-2.200 1.200C-2.600 -1.800 2.600 -1.800 2.200 1.200L0 1.800Z", c)); }
 
-/// La constellation du poisson. Elle n'est sur aucune carte : au bout de six secondes, elle s'en va.
-pub fn constellation(m: &Monde) {
-    let Some(t) = m.effet(Effet::Constellation) else { return };
+/// Où en est le poisson d'étoiles : son milieu, depuis quand il s'en va, son écart, et sa queue. La mouette pendue à sa queue, il se débat d'abord.
+fn nage(m: &Monde) -> Option<(f32, f32, f32, f32, f32)> {
+    let t = m.effet(Effet::Constellation)?;
     // Du côté du ciel où la lune n'est pas.
     let ox = if (110.0..258.0).contains(&crate::decor::astre(m).0) { 92.0 } else { 196.0 };
-    let part = (t - 6.4).max(0.0); let (dx, dy) = (-part * part * 26.0, (part * 5.0).sin() * 3.0); let b = (part * 9.0).sin() * 0.45;
+    if let Some(q) = m.gag(Gag::Mord) { let lutte = lisse((q - MORD) / 0.2); let part = (q - TIRE).max(0.0); return Some((ox, part, -part * part * 30.0 + lutte * (m.t * 13.0).sin() * 2.6, lutte * (m.t * 9.0).sin() * 2.4 + (part * 5.0).sin() * 3.0, lutte * (m.t * 17.0).sin() * 0.3)); }
+    let part = (t - 6.4).max(0.0); Some((ox, part, -part * part * 26.0, (part * 5.0).sin() * 3.0, (part * 9.0).sin() * 0.45))
+}
+/// Elle arrive, elle mord, puis il démarre.
+const MORD: f32 = 1.1; const TIRE: f32 = 3.0;
+/// Le bec dans les étoiles, impossible de lâcher : elle part avec.
+pub fn mordue(m: &Monde) -> Option<Vec2> {
+    let q = m.gag(Gag::Mord)?; let (ox, part, dx, dy, b) = nage(m)?;
+    let queue = vec2(ox + dx + 18.0, 60.0 + dy) + Vec2::from_angle(b).rotate(vec2(13.0, 1.0)); let k = lisse(q / MORD);
+    // Elle bat des ailes en arrière de toutes ses forces, puis elle flotte derrière lui comme un drapeau.
+    let recule = if part > 0.0 { 1.0 + (m.t * 15.0).sin() * 0.6 } else { (m.t * 21.0).sin() * 1.1 }; let but = queue + vec2(8.6 + recule * lisse((q - MORD) / 0.1), 0.8);
+    Some(vec2(PERCHOIR.0, PERCHOIR.1).lerp(but, k) - vec2(0.0, 14.0 * (k * 3.1416).sin()))
+}
+/// La constellation du poisson. Elle n'est sur aucune carte : au bout de six secondes, elle s'en va.
+pub fn constellation(m: &Monde) {
+    let Some(t) = m.effet(Effet::Constellation) else { return }; let Some((ox, part, dx, dy, b)) = nage(m) else { return };
     let p: Vec<Vec2> = [(-34.0, 0.0), (-20.0, -11.0), (0.0, -14.0), (18.0, -5.0), (34.0, -14.0), (31.0, 1.0), (35.0, 13.0), (18.0, 5.0), (0.0, 12.0), (-20.0, 10.0)].iter().map(|&(x, y)| { let q = if x > 20.0 { vec2(18.0, 0.0) + Vec2::from_angle(b).rotate(vec2(x - 18.0, y)) } else { vec2(x, y) }; vec2(ox + dx, 60.0 + dy) + q }).collect();
-    let fin = 1.0 - lisse((part - 2.2) / 0.8); let n = p.len();
+    let fin = if m.gag(Gag::Mord).is_some() { 1.0 } else { 1.0 - lisse((part - 2.2) / 0.8) }; let n = p.len();
     // Son doigt relie les étoiles, une par une.
     for i in 0..n { let k = lisse((t - 0.5 - i as f32 * 0.28) / 0.28); if k > 0.0 { let (a, c) = (p[i], p[(i + 1) % n]); trait_(a, a.lerp(c, k), 0.8, alpha(hex(0xcfe0ff), 0.7 * fin)); } }
     for (i, q) in p.iter().enumerate() { let k = lisse((t - i as f32 * 0.05) / 0.4); eclat(q.x, q.y, (4.0 + (m.t * 3.0 + i as f32).sin()) * k, alpha(hex(0xffffff), fin)); lueur(q.x, q.y, 6.0, 6.0, hex(0xbfd4ff), 0.5 * k * fin); }
-    if t > 3.6 { let clin = (4.9..5.3).contains(&t); let o = vec2(ox - 22.0 + dx, 58.0 + dy); if clin { ligne(o.x - 2.0, o.y, o.x + 2.0, o.y, 0.9, alpha(WHITE, fin)); } else { eclat(o.x, o.y, 3.4, alpha(hex(0xffe48a), fin)); } }
+    // Elle a mordu dedans : ça fait des étincelles.
+    if let Some(q) = m.gag(Gag::Mord).filter(|q| *q > MORD) { let o = vec2(ox + dx + 31.0, 61.0 + dy); for i in 0..10 { let u = (q * 1.7 + hasard(i)).fract(); let d = Vec2::from_angle(i as f32 * 0.628 + 0.3) * (3.0 + 13.0 * u) + vec2(0.0, 12.0 * u * u); eclat(o.x + d.x, o.y + d.y, 2.6 * (1.0 - u), hex(if i % 2 == 0 { 0xffe48a } else { 0xffffff })); } }
+    if t > 3.6 { let clin = (4.9..5.3).contains(&t) || m.gag(Gag::Mord).is_some_and(|q| (MORD..TIRE).contains(&q) && (q * 7.0).fract() < 0.5); let o = vec2(ox - 22.0 + dx, 58.0 + dy); if clin { ligne(o.x - 2.0, o.y, o.x + 2.0, o.y, 0.9, alpha(WHITE, fin)); } else { eclat(o.x, o.y, 3.4, alpha(hex(0xffe48a), fin)); } }
 }

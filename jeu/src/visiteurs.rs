@@ -76,7 +76,9 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let vol = !pas && (a.x != a.tx || a.y != a.ty || !posee && m.porte(Habit::Posee).is_none());
     // Elle se redresse et freine des ailes avant de se poser. Sur place, elle monte et descend au rythme de ses ailes.
     let reste = vec2(a.tx - a.x, a.ty - a.y).length(); let (freine, flotte) = if reste > 0.0 { (1.0 - lisse(reste / 22.0), 0.0) } else if m.objets.values().any(|o| o.sous == Some(Objet::Goeland)) { (0.0, 0.0) } else { (0.45, (t * 9.0).cos() * 1.1 + (t * 2.1).sin() * 1.4) };
-    if vol { avec(en(a.x, a.y + flotte) * ech(if a.gauche != crate::chutes::a_reculons(m) { -1.0 } else { 1.0 }, 1.0) * rot(-0.6 * freine), || { goeland(l, t); crate::greffes::mouette_en_vol(m, l); if m.affublee { avec(en(-1.0, -0.6) * ech(0.7, 0.7), || crate::fins::etiquette(l, 0.0, 0.0, 0.1, 1.0)); } if m.echarpe { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(4.0 - k * 11.0, -0.6 - k * 1.5 + (t * 9.0 - k * 5.0).sin() * k * 1.3), 2.0) }).collect(); ruban(&v, l.c(0xd8584c)); rond(4.2, -0.6, 1.5, l.c(0xfff3de)); } }); return; }
+    // Dans les étoiles, elles l'éclairent.
+    let (l, taille) = if m.gag(Gag::Mord).is_some() { (&l.pres(0.75), 1.25) } else { (l, 1.0) };
+    if vol { avec(en(a.x, a.y + flotte) * ech(if a.gauche != crate::chutes::a_reculons(m) { -1.0 } else { 1.0 }, 1.0) * rot(-0.6 * freine) * ech(taille, taille), || { goeland(l, t); crate::greffes::mouette_en_vol(m, l); if m.affublee { avec(en(-1.0, -0.6) * ech(0.7, 0.7), || crate::fins::etiquette(l, 0.0, 0.0, 0.1, 1.0)); } if m.echarpe { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(4.0 - k * 11.0, -0.6 - k * 1.5 + (t * 9.0 - k * 5.0).sin() * k * 1.3), 2.0) }).collect(); ruban(&v, l.c(0xd8584c)); rond(4.2, -0.6, 1.5, l.c(0xfff3de)); } }); return; }
     let rire = m.moquerie();
     let boude = crate::memoire::elle_boude(m);
     let f = if (m.heros.x < a.x) != boude { -1.0 } else { 1.0 };
@@ -87,7 +89,7 @@ fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let (f, corps, bec, tasse) = sur_lui.map_or((f, 0.0, None, 0.0), |g| (g.sens, g.corps, Some(g.tete), g.tasse));
     let f = if pas { if a.gauche { -1.0 } else { 1.0 } } else { f };
     let place = en(a.x, a.y + 3.4 - crate::soleil::couchee(m) - if pas { (t * 11.0).sin().abs() * 1.2 } else { 0.0 }) * ech(f, (1.0 + s * if rire { 0.06 } else { 0.02 }) * (1.0 - tasse)) * rot(corps);
-    if m.heros.pose == Pose::Dort && bec.is_some() { crate::sieste::dessous(m, l, place); }
+    if bec.is_some() { crate::sieste::dessous(m, l, place); }
     avec(place, || {
         for x in [-0.8, 1.0] { if x > 0.0 && m.porte(Habit::UnePatte).is_some() { courbe(vec2(x, -2.4), vec2(x + 3.0, -1.6), vec2(x + 1.0, -0.4), 0.5, 0.5, l.c(0xf7a03c)); continue; } ligne(x, -2.0, x, 0.0, 0.5, l.c(0xf7a03c)); ligne(x - 0.6, 0.0, x + 1.2, 0.0, 0.6, l.c(0xf7a03c)); }
         trace("M-7.600 -4C-5 -8.600 0 -10 3 -8.400C5.400 -6.600 4.400 -2.600 1 -1.600C-2 -0.900 -5 -2 -7.600 -4Z", l.c(0xffffff));

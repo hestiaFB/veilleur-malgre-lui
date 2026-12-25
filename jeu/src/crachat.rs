@@ -12,7 +12,7 @@ pub const ENCRE: u32 = 0x2c2048; const REFLET: u32 = 0x6c54a0;
 /// Le crachat en cours, et l'endroit visé.
 fn film(m: &Monde) -> Option<(f32, Vec2)> {
     let h = &m.heros;
-    [(Gag::CracheHaut, vec2(h.x, h.y - 17.0)), (Gag::CracheTete, vec2(h.x - 2.0, h.y - 30.0)), (Gag::CrachePhare, vec2(PHARE_X - 5.0, GALERIE_Y - 8.0))].into_iter().find_map(|(g, p)| Some((m.gag(g)?, p)))
+    [(Gag::CracheHaut, vec2(h.x, h.y - 17.0)), (Gag::CrachePhare, vec2(PHARE_X - 5.0, GALERIE_Y - 8.0))].into_iter().find_map(|(g, p)| Some((m.gag(g)?, p)))
 }
 /// De combien elle gonfle les joues, et de combien sa bouche s'ouvre.
 pub fn joues(m: &Monde) -> (f32, f32) {

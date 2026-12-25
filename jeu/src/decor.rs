@@ -528,9 +528,13 @@ fn bascule(m: &Monde, l: &Lumiere) {
         crate::hiver::echarpe(m, l, tour);
         marques(m, l);
     };
-    if t > 0.3 { let (x0, x1) = (PHARE_X + s * 16.0, PHARE_X + s * (16.0 + 108.0 * a.min(1.57).sin())); ovale((x0 + x1) / 2.0, 206.0, (x1 - x0).abs() / 2.0, 2.6, alpha(l.o(0x4c5040), 0.4 * k)); }
+    if t > 0.3 { let (x0, x1) = (PHARE_X + s * 16.0, PHARE_X + s * (16.0 + 108.0 * a.min(1.57).sin())); ovale((x0 + x1) / 2.0, 206.0, (x1 - x0).abs() / 2.0, 2.6, alpha(l.o(0x4c5040), 0.4 * k * (1.0 - lisse((t - 1.5) / 0.3 * if m.gag(Gag::Tortue).is_some() { 1.0 } else { 0.0 })))); }
     if s < 0.0 { socle(l, m); }
-    avec(en(PHARE_X, GALERIE_Y) * en(s * (w + 5.0 * k), COUPE + descend) * rot(s * a) * en(-s * w, -COUPE), haut);
+    // Sur le dos de la tortue, la moitié du phare dépasse du rocher : il bascule, et il glisse à la mer.
+    let d = if m.gag(Gag::Tortue).is_some() { (t - 1.35).max(0.0) } else { 0.0 }; let cm = vec2(PHARE_X + 62.0, 205.0);
+    let glisse = en(cm.x + 34.0 * d * d.min(1.2), cm.y + 150.0 * (d - 0.25).max(0.0).powi(2)) * rot(1.1 * d * d.min(1.0)) * en(-cm.x, -cm.y);
+    let couche = || avec(glisse * en(PHARE_X, GALERIE_Y) * en(s * (w + 5.0 * k), COUPE + descend) * rot(s * a) * en(-s * w, -COUPE), haut);
+    if d > 0.0 { if d < 1.6 { coupe(NIVEAU + 13.0, couche); } } else { couche(); }
     if s > 0.0 { socle(l, m); }
 }
 /// Le pied du phare, resté debout avec sa porte.
@@ -608,8 +612,7 @@ fn pansement(l: &Lumiere) {
 }
 fn trou(m: &Monde, l: &Lumiere) {
     avec(en(-1.0, 50.0), || {
-        if m.phare.rond { rond(0.0, 0.0, 6.4, l.c(0xd08e6c)); rond(0.0, 0.0, 5.4, l.o(0x3c3440)); ovale(0.0, -4.6, 3.6, 0.6, alpha(l.o(0x20202c), 0.5)); }
-        else { trace("M-6 -5L-2 -7L2.500 -5.500L6.500 -2L5 3L6 6L0.500 7L-4 5.500L-7 2Z", l.c(0xd08e6c)); trace("M-4.600 -3.800L-1.600 -5.200L2 -4L5 -1.400L3.800 2.600L4.400 4.600L0.400 5.400L-3 4.200L-5.400 1.400Z", l.o(0x3c3440)); }
+        trace("M-6 -5L-2 -7L2.500 -5.500L6.500 -2L5 3L6 6L0.500 7L-4 5.500L-7 2Z", l.c(0xd08e6c)); trace("M-4.600 -3.800L-1.600 -5.200L2 -4L5 -1.400L3.800 2.600L4.400 4.600L0.400 5.400L-3 4.200L-5.400 1.400Z", l.o(0x3c3440));
         match m.phare.trou {
             // La mouette, en peinture. Elle ne se trouve pas ressemblante : elle le retourne.
             n @ (3 | 4) => avec(rot(0.05), || {
@@ -695,15 +698,15 @@ pub fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
     if p.panne == Some(Panne::Vitres) { salissure(m, l); }
     // La casserole n'était pas vide.
     if p.teinte == 3 { for (i, (x, h)) in [(-5.6, 12.0), (-3.6, 16.6), (-1.0, 9.0), (1.4, 15.0), (3.8, 11.0), (5.8, 16.0)].into_iter().enumerate() { let h = h * lisse(p.repare / (0.6 + 0.3 * i as f32)); trait_(vec2(x, -17.4), vec2(x, -17.4 + h), 2.8, l.c(0xf08838)); rond(x, -17.4 + h, 1.7, l.c(0xf08838)); } rect(-7.4, -18.2, 14.8, 2.0, l.c(0xf49a48)); }
-    if !nu { if p.toit == 5 { crate::trucs::toit_de_moulin(l, m.t); } else if p.toit != 2 || !crate::degats::parapluie_ferme(m, l) { avec(crate::voleurs::secoue(m), || dome(l, p.toit)); } } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
+    if !nu { if p.toit == 5 { crate::trucs::toit_de_moulin(l, m.t); } else if p.toit != 2 || !crate::degats::parapluie_ferme(m, l) { avec(crate::ballon::tire(m) * crate::voleurs::secoue(m), || dome(l, p.toit)); } } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); crate::ballon::toit_tordu(m, l); }
     // La neige du toit, tant qu'elle ne lui est pas tombée dessus.
     if !nu && p.toit == 0 && !m.toit_nu && m.neige_au_sol() > 0.0 {
         trace("M-10.500 -16C-10 -21.500 -5 -24 -2 -29.500L2 -29.500C5 -24 10 -21.500 10.500 -16C8.500 -14.200 7.500 -17.400 5 -16.600C3 -13.800 1.500 -17.600 -1 -16.800C-3.500 -14 -5 -17.600 -7 -16.400C-8.500 -14.600 -9.500 -15 -10.500 -16Z", alpha(l.c(0xfbfdff), m.neige_au_sol()));
     }
-    if !nu && p.toit == 0 && !m.objets.contains_key(&Objet::Nid) {
+    if !nu && p.toit == 0 && !m.objets.contains_key(&Objet::Nid) { avec(crate::ballon::tire(m), || {
         ligne(0.0, -31.0, 0.0, -36.5, 0.6, l.o(0x59606e));
         avec(en(0.0, -34.0) * ech((m.t * 0.35).sin(), 1.0), || { trace("M-4 -0.400L3 -0.400L3 -1.800L6 0L3 1.800L3 0.400L-4 0.400L-5.500 1.600L-5.500 -1.600Z", l.o(0x59606e)); });
-    }
+    }); }
     arrondi(-14.5, -0.6, 29.0, 2.8, 1.2, l.c(0xf0e2c8)); rect(-14.0, 1.0, 28.0, 1.2, l.o(0xb8a690));
 }
 fn salissure(m: &Monde, l: &Lumiere) {

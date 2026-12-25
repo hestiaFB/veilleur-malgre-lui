@@ -101,11 +101,13 @@ fn fracas(m: &Monde, l: &Lumiere) {
     let s = if m.phare.panne == Some(Panne::TombeG) { -1.0 } else { 1.0 };
     // Au départ, les briques sautent là où ça casse.
     if t < 0.9 { let k = t / 0.9; for i in 0..18 { let v = (hasard(i) - 0.5) * 90.0; avec(en(PHARE_X + v * k, 168.0 - hasard(i + 9) * 60.0 * k + 90.0 * k * k) * rot(k * 9.0 + i as f32), || arrondi(-1.8, -1.2, 3.6, 2.4, 0.4, alpha(if i % 3 == 0 { l.c(0xe0705c) } else { l.c(0xf0e4cc) }, 1.0 - k * k))); } }
+    // Sur le dos de la tortue, il n'y a pas de sable au-delà du rocher.
+    let long = if m.gag(Gag::Tortue).is_some() { 52.0 } else { 116.0 };
     let k = (t - 1.0) / 1.7;
     if !(0.0..1.0).contains(&k) { return; }
-    for i in 0..56 { let u = hasard(i); let x = PHARE_X + s * (6.0 + u * 116.0) + (hasard(i + 60) - 0.5) * 40.0 * k; let r = (5.0 + hasard(i + 20) * 9.0) * (0.55 + 0.7 * lisse(k)); rond(x, 206.0 - r * 0.5 - (hasard(i + 40) * 44.0 + 6.0) * lisse(k * 0.9 + 0.1), r, alpha(mix(l.c(0xf6ead6), l.o(0xcdb8a4), hasard(i + 5)), 0.88 * (1.0 - k).powf(0.8))); }
+    for i in 0..56 { let u = hasard(i); let x = PHARE_X + s * (6.0 + u * long) + (hasard(i + 60) - 0.5) * 40.0 * k; let r = (5.0 + hasard(i + 20) * 9.0) * (0.55 + 0.7 * lisse(k)); rond(x, 206.0 - r * 0.5 - (hasard(i + 40) * 44.0 + 6.0) * lisse(k * 0.9 + 0.1), r, alpha(mix(l.c(0xf6ead6), l.o(0xcdb8a4), hasard(i + 5)), 0.88 * (1.0 - k).powf(0.8))); }
     let q = (t - 1.0) / 0.9;
-    if q < 1.0 { for i in 0..26 { let x = PHARE_X + s * (10.0 + hasard(i + 70) * 110.0) + (hasard(i + 80) - 0.5) * 70.0 * q; let h = 24.0 + hasard(i + 90) * 60.0; avec(en(x, 200.0 - 4.0 * q * (1.0 - q) * h) * rot(q * 10.0 + i as f32), || arrondi(-2.4, -1.5, 4.8, 3.0, 0.5, [l.c(0xe0705c), l.c(0xf0e4cc), l.c(0xe1907a), l.o(0xb8825a)][i as usize % 4])); } }
+    if q < 1.0 { for i in 0..26 { let x = PHARE_X + s * (10.0 + hasard(i + 70) * (long - 6.0)) + (hasard(i + 80) - 0.5) * 70.0 * q; let h = 24.0 + hasard(i + 90) * 60.0; avec(en(x, 200.0 - 4.0 * q * (1.0 - q) * h) * rot(q * 10.0 + i as f32), || arrondi(-2.4, -1.5, 4.8, 3.0, 0.5, [l.c(0xe0705c), l.c(0xf0e4cc), l.c(0xe1907a), l.o(0xb8825a)][i as usize % 4])); } }
 }
 /// La corde entre le phare et la barque : molle, puis tendue à craquer.
 fn corde(m: &Monde, l: &Lumiere, x: f32) {
@@ -234,23 +236,12 @@ pub fn devant_scene(m: &Monde, l: &Lumiere, v: &Vue) {
         }
         for i in 0..3 { let k = (t * 1.3 + i as f32 / 3.0).fract(); eclat(hx + (hasard(i + (t * 1.3) as i32 * 3) - 0.5) * 52.0, hy - 16.0 - k * 20.0, 4.5 * (1.0 - k), hex(0xffe07a)); }
     }
-    if let Some(k) = m.effet(Effet::Vague) {
-        let cx = v.x0 - 110.0 + k * (v.x1 - v.x0 + 230.0) / 4.0;
-        // Une grande lame qui déferle, crête en volute.
-        avec(en(cx, 238.0) * ech(1.1, 1.0), || {
-            trace("M-120 14C-70 10 -44 -20 -28 -52C-16 -78 10 -92 34 -82C52 -74 56 -54 44 -46C46 -56 38 -62 28 -58C14 -52 16 -26 38 -6C52 6 72 10 96 14Z", P::V(-88.0, mix(l.mer[0], WHITE, 0.15), 14.0, l.mer[2]));
-            trace("M-58 0C-34 -22 -22 -58 0 -72C-10 -40 -4 -14 26 6L-40 8Z", alpha(mix(l.mer[0], WHITE, 0.45), 0.55)); trace("M-86 8C-50 0 -34 -30 -22 -54C-26 -24 -26 -4 -8 10Z", alpha(l.mer[2], 0.4));
-            for (x, y, r) in [(-30.0, -48.0, 4.0), (-26.0, -57.0, 5.5), (-20.0, -66.0, 6.5), (-12.0, -74.0, 7.5), (-3.0, -81.0, 8.5), (8.0, -85.0, 8.5), (19.0, -86.0, 9.0), (30.0, -83.0, 9.0), (40.0, -76.0, 8.5), (47.0, -67.0, 7.5), (49.0, -58.0, 6.5), (45.0, -50.0, 5.0)] { rond(x + (t * 5.0 + y).sin(), y, r, l.c(0xffffff)); }
-            for i in 0..16 { let q = (t * 1.4 + i as f32 / 16.0).fract(); rond(30.0 + hasard(i) * 40.0 + q * 16.0, -76.0 + q * q * 74.0 - hasard(i + 5) * 16.0, 1.9 * (1.0 - q * 0.6), alpha(l.c(0xffffff), 1.0 - q)); }
-            for i in 0..34 { let k = i as f32 / 33.0; rond(-112.0 + k * 216.0, 13.0 + (i as f32 * 2.0 + t * 4.0).sin() * 1.6, 2.0 + (k * 3.14).sin() * 4.6, l.c(0xffffff)); }
-        });
-    }
     crate::ennuis::devant(m, l, v);
     crate::fins::devant(m, l, v);
     if let Some(k) = m.effet(Effet::Echouage) { echouage(l, k); }
     if let Some(k) = m.effet(Effet::Canon) { boulet(m, l, k); }
     if let Some(x) = m.barque() { corde(m, l, x); }
-    if m.phare.panne.is_some_and(|p| p.tombe()) { fracas(m, l); }
+    if m.phare.panne.is_some_and(|p| p.tombe()) { avec(crate::immenses::ile(m), || fracas(m, l)); }
     if m.phare.panne == Some(Panne::Explose) { explosion(l, v, m.phare.depuis); }
     if let Some(k) = m.effet(Effet::Avalanche) { avalanche(l, k); }
     if let Some(k) = m.effet(Effet::Disco) { disco(m, l, k); }
