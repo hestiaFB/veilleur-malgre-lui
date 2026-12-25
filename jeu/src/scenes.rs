@@ -69,6 +69,16 @@ pub enum Pose {
     Puise, Verse, Tiraille,
     /// Il mange, assis : quatre bouchées et une main sur le ventre (5 s). Le poisson, il le gobe et il en retire l'arête (4,4 s).
     Mange(Plat),
+    /// Le sport : il s'étire, il saute bras et jambes écartés, il plie les genoux, il se relève sur le dos. Il n'en peut plus, puis il lève les bras.
+    Etire, Ecarts, Flexions, Abdos, Traine, Victoire,
+    /// Il s'éponge le front. Assis, les bras sur la tête : il attend que ça tombe.
+    Eponge, Protege,
+    /// Sur son vélo sans roues.
+    Pedale,
+    /// Il fait la circulation. Il tombe à plat, bras et jambes écartés.
+    Circule, Plat,
+    /// Au ping-pong, une poêle à la main.
+    Raquette,
 }
 
 /// Ce qu'il y a dans la poêle, ou dans sa main.
@@ -258,6 +268,12 @@ pub enum Truc {
     PartPizza, Chiffon,
     /// Le toit du phare, sur sa tête.
     ToitPhare,
+    /// Un petit gâteau, une seule bougie.
+    PetitGateau,
+    /// Son chapeau de paille, enfin celui d'un touriste. Le touriste, en caleçon. Un caneton dans sa casquette.
+    /// Son assiette ébréchée, et la belle.
+    Ebrechee, Porcelaine,
+    Poele, ChapeauPaille, Touriste, CasquetteCaneton,
     /// Il remonte sur le dos, tout cuit.
     PoissonCuit,
 }
@@ -282,10 +298,12 @@ pub enum Habit {
     Aimant, AmpouleBouche,
     /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée.
     MouetteMoustache, MouetteNeige, MouetteScotch, MouetteRouge, UnePatte,
+    /// Sa tenue de sport. La chemise à fleurs et les palmes d'un touriste.
+    Sport, Fleurs, Palmes,
 }
 impl Habit {
     /// Ce qu'on a en main ou au bec ne survit pas à la scène.
-    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::Fiente | Habit::Algues | Habit::PiedNu | Habit::Ficele) }
+    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::Fiente | Habit::Algues | Habit::PiedNu | Habit::Ficele | Habit::Sport | Habit::Fleurs | Habit::Palmes) }
 }
 
 /// Les effets d'une seule scène, dessinés dans greffes.rs.
@@ -349,10 +367,24 @@ pub enum Gag {
     Robinet, Tortue, Demonte, Chat,
     /// Le crabe ne veut pas être balayé. Le pingouin redresse le phare avec son cric.
     Balai, Cric,
+    /// Le sport : la mouette et le crabe courent à sa place.
+    Relais,
+    /// Les fins heureuses : le faisceau trouve le bateau, le jour sans accident sur l'ardoise, la pomme de pin, les invités et leurs brochettes.
+    Naufrage, JourSans, PommeDePin, Grillades,
+    /// L'essuie-glace : vissé, au travail, emballé, la crasse sur la figure, la mouette au bout. Le carton : plié, glissé, trop épais. Le vélo : posé, pédalé, pédalé par la mouette.
+    EssuiePose, Balaie, Emballe, Crasse, Balade, Pliage, Cale, CaleTrop, Velo, Pedale, VeloMouette,
+    /// La file de canetons, le dernier rendu à sa mère, ou toute la couvée derrière lui. La valise ouverte, et celles qu'il y a dedans. Le concours des dauphins, et leur note.
+    /// La balance, les copines dessus, la crêpe partagée. Le galet qui part et qui revient, le ping-pong du poisson. Le cerf-volant, la rafale, le fil autour du phare.
+    Balance, Volee, Partage, Galet, GaletRetour, PingPong, CerfVolant, Tourbillon, Enroule,
+    /// La vaisselle à laver, la vague qui échange l'assiette, ce qu'il jette, ce que le poulpe rapporte, et son pourboire. La guimauve, collée à la moustache, puis partout.
+    Pile, VagueAssiette, Jette, Rapporte, Pourboire, Guimauve, Collee, Eclate,
+    /// La purée de pois, la chaise qu'il trouve à tâtons, le pont du cargo, la main tendue, et le brouillard qui s'en va.
+    Puree, Tatonne, Pont, Poignee, Eclaircie,
+    Canards, CanetonRendu, Couvee, ValiseOuverte, Gigogne, Dauphins, Zeros,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
-    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::VitreFendue | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele) }
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::VitreFendue | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele | Gag::EssuiePose | Gag::Cale | Gag::CaleTrop) }
 }
 
 /// Ce que l'île garde quelques histoires, après coup.
@@ -646,7 +678,23 @@ pub struct Scene {
     pub etapes: Vec<Etape>,
 }
 
+/// À peu près combien de secondes dure une suite d'étapes, sans événement.
+fn secondes(v: &[Etape]) -> f32 {
+    v.iter().map(|e| match e {
+        Etape::Pose(_, s) | Etape::Attendre(s) => *s,
+        Etape::Penser(_, s) | Etape::Parler(_, _, s) => s.max(1.3),
+        Etape::Marcher(_) | Etape::Trotter(_) => 1.5,
+        Etape::Glisser(..) | Etape::Rejoindre(_) => 0.8,
+        Etape::Soir => 7.0,
+        Etape::Evenement(_, w) => secondes(w),
+        Etape::Hasard(w) => w.iter().map(|x| secondes(x)).sum::<f32>() / w.len().max(1) as f32,
+        Etape::Repeter(n, w) => *n as f32 * secondes(w),
+        _ => 0.0,
+    }).sum()
+}
 impl Scene {
+    /// Trop longue pour une histoire d'une minute à peine.
+    pub fn traine(&self) -> bool { matches!(self.role, Role::Vie | Role::Travail) && secondes(&self.etapes) > 18.0 }
     /// Les événements qui peuvent se greffer sur elle.
     pub fn greffes(&self) -> Vec<&Greffe> {
         fn chercher<'a>(l: &'a [Etape], v: &mut Vec<&'a Greffe>) {

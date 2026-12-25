@@ -142,9 +142,12 @@ fn decor(m: &Monde, l: &Lumiere, v: &Vue) {
 
 /// L'île, du rocher aux fleurs du premier plan.
 fn ile(m: &Monde, l: &Lumiere) {
+    crate::sport::derriere(m, l);
     rocher(m, l);
     pin(m, l);
     maison(m, l);
+    crate::jeux::derriere(m, l);
+    if crate::sport::planque(m) { heros::dessiner(m, l); }
     phare(m, l);
     let zap = m.effet(Effet::Zap).is_some();
     if m.heros.haut && !zap { avec(pivot(m), || heros::dessiner(m, l)); }
@@ -167,7 +170,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
-    if !h.haut && !zap && !rares::absent(m) && !memorables::a_part(m) {
+    if !h.haut && !zap && !rares::absent(m) && !memorables::a_part(m) && !crate::sport::cache(m) && !crate::sport::planque(m) {
         if h.pose == Pose::Adosse && m.effet(Effet::Vacille).is_some() { avec(en(h.x, h.y) * rot(m.penchant()) * en(-h.x, -h.y), || heros::dessiner(m, l)); }
         // Le phare lui est tombé dessus, mais il y avait une fenêtre.
         else if traverse(m) { let y = h.y - 15.0; coupe(y, || heros::dessiner(m, l)); fenetre(l, h.x, y); }
@@ -193,6 +196,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     crate::meche::devant(m, l);
     crate::nid::devant(m, l);
     crate::crachat::devant(m, l);
+    crate::sport::sur_l_ile(m, l);
     crate::soleil::chute(m, l);
     crate::soleil::devant(m);
 }

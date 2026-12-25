@@ -307,6 +307,7 @@ fn ardoise(m: &Monde, l: &Lumiere) {
             if k == 4 { ligne(-6.4, -12.4, -6.4 + 12.0 * q, -12.4 - 4.0 * q, 0.9, craie); } else { let x = -4.6 + k as f32 * 2.9; ligne(x, -17.4, x + 0.3, -17.4 + 6.0 * q, 0.9, craie); }
         }
     });
+    crate::belles::sur_l_ardoise(m, l); crate::visites::sur_l_ardoise(m, l); crate::jeux::sur_l_ardoise(m, l);
 }
 /// Éclats quand ça casse, lumière quand ça repart.
 pub fn eclats(m: &Monde, l: &Lumiere) {
@@ -355,7 +356,7 @@ pub fn pin(m: &Monde, l: &Lumiere) {
 
 pub fn allume(_: &Monde, l: &Lumiere) -> bool { l.nuit > 0.35 }
 pub fn lampe(m: &Monde) -> f32 {
-    if let Some(v) = crate::ennuis::ma_lampe(m) { return v; }
+    if let Some(v) = crate::ennuis::ma_lampe(m).or_else(|| crate::bricoles::ma_lampe(m)) { return v; }
     if let Some(v) = crate::degats::ma_lampe(m).filter(|_| m.eclaire()) { return v; }
     if let Some(t) = m.effet(Effet::PhareClignote) { return if (t * 7.0).sin() > -0.2 { 1.0 } else { 0.1 }; }
     // Il hésite une fraction de seconde avant de repartir.
@@ -629,7 +630,7 @@ fn trou(m: &Monde, l: &Lumiere) {
 /// Le câble qui alimente la lampe depuis la maisonnette.
 fn cable(m: &Monde, l: &Lumiere) {
     let p = &m.phare;
-    if effets::phare_dy(m) < -2.0 || p.emporte || parti(m) || p.panne.is_some_and(Panne::envole) || matches!(p.panne, Some(Panne::Ecroule | Panne::TombeD)) { return; }
+    if effets::phare_dy(m) < -2.0 && crate::bricoles::hauteur(m) == 0.0 || p.emporte || parti(m) || p.panne.is_some_and(Panne::envole) || matches!(p.panne, Some(Panne::Ecroule | Panne::TombeD)) { return; }
     let c = l.o(0x2c2838);
     // Il sort du pied du phare, court dans l'herbe et remonte sur le mur de la maison.
     let brin = |a: Vec2, p: Vec2, q: Vec2, b: Vec2| { let v: Vec<(Vec2, f32)> = (0..=14).map(|i| { let k = i as f32 / 14.0; let u = 1.0 - k; (a * u * u * u + p * 3.0 * u * u * k + q * 3.0 * u * k * k + b * k * k * k, 1.5) }).collect(); ruban(&v, c); };
@@ -809,6 +810,10 @@ pub fn camp(m: &Monde, l: &Lumiere) {
     if m.temps.noel() { sapin(m, l); }
     if m.enleves.contains(&Decor::Tente) { matelas(l); return; }
     abri(m, l, 0.0, sol(TENTE_X) + 1.0);
+    crate::bricoles::dessous(m, l);
+    crate::visites::dessous(m, l);
+    crate::jeux::dessous(m, l);
+    crate::cuisine::dessous(m, l);
 }
 /// La tente, posée au sol `y`, décalée de `dx`. Sans sa paillasse, ce n'est plus la vraie.
 pub fn abri(m: &Monde, l: &Lumiere, dx: f32, y: f32) { avec(en(dx, 0.0), || abri_ici(m, l, dx == 0.0, y)); }
@@ -897,7 +902,7 @@ pub fn faisceau(m: &Monde, l: &Lumiere) {
     // Une crêpe sur la lampe : il ne passe presque plus rien.
     let f = if m.objets.get(&Objet::Crepe).is_some_and(|c| c.y < 90.0) { 0.05 * f } else { f };
     lueur(x, y, 34.0, 34.0, vif, 0.8 * f); lueur(x, y, 78.0, 70.0, vif, (0.22 + 0.3 * (1.0 - l.nuit)) * f); lueur(x, y, 20.0, 20.0, WHITE, 0.7 * (1.0 - l.nuit));
-    let a = m.t * 0.42;
+    let a = m.t * 0.42 + crate::bricoles::toupie(m);
     for s in [1.0, -1.0] {
         let c = a.cos() * s;
         let prof = (a.sin() * s + 1.0) / 2.0;

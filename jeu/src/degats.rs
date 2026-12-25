@@ -14,10 +14,10 @@ pub fn penche(m: &Monde) -> f32 {
     let a = m.gag(Gag::Canetons).map_or(0.0, |q| { let coups: f32 = (0..4).map(|i| lisse((q - choc(i)) / 0.12)).sum(); 0.05 * coups * (1.0 - lisse((q - 9.4) / 1.4)) });
     let b = m.gag(Gag::BrasDeFer).map_or(0.0, |q| passage(q, 7.0) * (0.15 * (q * 1.9).sin() + 0.02 * (m.t * 21.0).sin()));
     let c = m.gag(Gag::PencheTrop).map_or(0.0, |q| -0.34 * lisse(q / 0.5) * (1.0 - lisse((q - 3.0) / 0.9)) + 0.01 * (m.t * 17.0).sin() * passage(q, 4.0));
-    a + b + c
+    a + b + c + crate::bricoles::pente(m)
 }
 /// Sous le parapluie gonflé, le phare quitte le sol.
-pub fn souleve(m: &Monde) -> f32 { m.gag(Gag::Souleve).map_or(0.0, |q| -52.0 * passage_long(q, 6.4) + if q > 0.8 && q < 5.8 { (m.t * 2.6).sin() * 4.0 } else { 0.0 }) }
+pub fn souleve(m: &Monde) -> f32 { m.gag(Gag::Souleve).map_or(0.0, |q| -52.0 * passage_long(q, 6.4) + if q > 0.8 && q < 5.8 { (m.t * 2.6).sin() * 4.0 } else { 0.0 }) + crate::bricoles::hauteur(m) }
 fn passage_long(q: f32, d: f32) -> f32 { lisse(q / 1.1) * (1.0 - lisse((q - d + 0.8) / 0.8)) }
 /// Il s'accroche en bas, et il monte avec.
 pub fn accroche(m: &Monde) -> Option<(f32, f32)> { m.gag(Gag::Souleve)?; let dy = souleve(m); Some((PHARE_X - 6.0 + (m.t * 1.9).sin() * 1.6, (GALERIE_Y + 113.0 + dy + 43.0).min(sol(PHARE_X)))) }

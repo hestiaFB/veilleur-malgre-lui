@@ -76,7 +76,7 @@ fn lieu(l: Lieu) -> (f32, bool) {
 }
 
 #[derive(Clone)]
-pub struct Heros { pub x: f32, pub y: f32, pub gauche: bool, pub pose: Pose, pub haut: bool, escalier: f32, suit: Option<(Objet, f32, f32)>,
+pub struct Heros { pub x: f32, pub y: f32, pub gauche: bool, pub pose: Pose, pub haut: bool, escalier: f32, pub suit: Option<(Objet, f32, f32)>,
     /// Chemin parcouru à pied : c'est lui qui anime les jambes, pour qu'elles ne patinent pas.
     pub chemin: f32,
     /// La pose précédente, pour passer en douceur de l'une à l'autre.
@@ -447,7 +447,7 @@ impl Monde {
 
     /// Pioche sans remise : une carte ne revient que lorsque toutes celles possibles sont sorties.
     fn piocher(&mut self, garder: impl Fn(&Scene) -> bool) -> Option<usize> {
-        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && s.histoire.is_none() && s.etiquettes.is_none() && garder(s) && self.possible(s) }).collect();
+        let tous: Vec<usize> = (0..self.scenes.len()).filter(|&i| { let s = &self.scenes[i]; s.poids > 0 && s.histoire.is_none() && s.etiquettes.is_none() && garder(s) && !(self.court() && s.traine()) && self.possible(s) }).collect();
         // Jamais deux fois le même effet dans une histoire, tant qu'il reste autre chose.
         let neufs: Vec<usize> = tous.iter().copied().filter(|&i| !self.scenes[i].sorte.iter().any(|x| self.sortes.contains(x))).collect();
         let tous = if neufs.is_empty() { tous } else { neufs };
@@ -869,7 +869,8 @@ impl Monde {
         match p {
             Panne::Ampoule => { let k = de(4); self.phare.teinte = if k > 2 { 0 } else { k }; }
             Panne::Vitres => {}
-            Panne::Courant => self.phare.scotch = true,
+            // 9 : le courant est revenu tout seul.
+            Panne::Courant => self.phare.scotch = n != 9,
             // 5 : le toit du moulin. 6 : le sien, de travers. 7 : le sien, comme avant.
             Panne::Toit => { let k = de(4); if k == 8 { self.phare.teinte = 3; } self.phare.toit = match k { 7 => 0, 8 => 1, k => k }; }
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
@@ -944,6 +945,7 @@ impl Monde {
         // Le pingouin redresse le phare lui-même, cran par cran, et le laisse vraiment droit.
         if let Some(x) = crate::pingouin::avance(self) { if let Some(p) = self.objets.get_mut(&Objet::Pingouin) { (p.x, p.y, p.tx, p.ty, p.gauche) = (x, sol(x), x, sol(x), true); } }
         if self.phare.panne == Some(Panne::Penche) && crate::pingouin::droit(self) { self.reparer(9); }
+        if let Some(a) = crate::bricoles::redresse(self) { (self.phare.angle, self.phare.vise) = (a, 0.0); }
         if let Some(a) = crate::pingouin::redresse(self) { (self.phare.angle, self.phare.vise) = (a, if self.phare.panne.is_none() { 0.0 } else { a }); }
         if let Some(x) = crate::balai::avance(self) { self.heros.x = x; self.heros.y = sol(x); }
         if let Some((x, y, g)) = crate::numeros::girouette(self) { (self.heros.x, self.heros.y, self.heros.gauche) = (x, y, g); }
@@ -1078,7 +1080,7 @@ impl Monde {
             Etape::Placer(x, y, p) => { let h = &mut self.heros; h.x = x; h.y = y; h.pose = p; h.haut = false; h.suit = None; }
             Etape::Glisser(x, y, v, p) => {
                 let h = &mut self.heros;
-                if matches!(p, Pose::Marche | Pose::Somnambule) { h.chemin += v * dt; }
+                if matches!(p, Pose::Marche | Pose::Somnambule | Pose::Trot | Pose::Traine | Pose::Victoire) { h.chemin += v * dt; }
                 h.pose = p;
                 h.haut = false;
                 h.suit = None;
@@ -1088,6 +1090,8 @@ impl Monde {
             Etape::Plouf(x, y) => if debut { self.ploufs.push((x, y, 0.0)); },
             Etape::Effet(Effet::Fleurit, _) => self.fleurie = Some(0.0),
             Etape::Effet(Effet::Aplatit, _) => self.aplatie = Some(0.0),
+            // Presque rien : c'est fini, on range.
+            Etape::Effet(f @ Effet::Gag(_), s) if s < 0.05 => self.effets.retain(|e| e.0 != f),
             Etape::Effet(f, s) => { if f == Effet::Arrache { (self.arrache, self.etiquettes) = (self.etiquettes, self.etiquettes.saturating_sub(1)); } if f == Effet::Tonnerre { self.eclair = (0.0, self.rng.n(400) as i32 * 20); self.prochain_eclair = self.prochain_eclair.max(9.0); } self.toit_nu |= f == Effet::Avalanche; self.effets.push((f, 0.0, s)); }
             Etape::Casser(p) => self.casser(p),
             Etape::Salir(k) => { self.phare.salete = k; self.casser(Panne::Vitres); }
@@ -1576,7 +1580,7 @@ mod tests {
     /// Un gag de neige, de canicule ou de brume n'attend que son temps ; choisi au menu, il l'apporte et le remporte.
     #[test]
     fn les_gags_du_temps() {
-        let noms = ["deneiger", "le_bonhomme_de_neige", "le_parapluie_retourne", "l_oeuf_sur_la_pierre", "perdu_dans_la_brume",
+        let noms = ["deneiger", "le_bonhomme_de_neige", "le_parapluie_retourne", "l_oeuf_sur_la_pierre", "perdu_dans_la_brume", "le_mauvais_bateau",
             "le_casque", "le_linge_au_vent", "l_arc_en_ciel", "le_patinage", "compter_l_orage", "l_etoile_filante", "la_langue", "la_douche", "le_nuage_a_moustache", "le_coup_de_soleil"];
         let joue = |t: &str, neige: bool| {
             let mut m = carte(t, 1);
@@ -1595,7 +1599,7 @@ mod tests {
         assert_eq!(joue("nuages 0.9\nneige 1", true), ["deneiger", "le_bonhomme_de_neige", "la_langue"]);
         assert_eq!(joue("nuages 1\npluie 1\nvent 0.9", false), ["le_parapluie_retourne", "le_linge_au_vent", "la_douche"]);
         assert_eq!(joue("nuages 0.1\nchaleur 1", false), ["l_oeuf_sur_la_pierre"]);
-        assert_eq!(joue("brume 1", false), ["perdu_dans_la_brume"]);
+        assert_eq!(joue("brume 1", false), ["perdu_dans_la_brume", "le_mauvais_bateau"]);
         for t in ["vent 0.9", "gel 1", "grele 1", "orage 1", "pluie 1"] { assert!(joue(&format!("nuages 0.5\n{t}\nprudence 1"), false).is_empty(), "{t}"); }
         assert!(joue("nuages 0.1\nchaleur 1\nprudence 1", false).is_empty() && joue("nuages 0.9\nneige 1\nprudence 1", true).is_empty());
         let mut m = carte("nuages 0.1", 1);

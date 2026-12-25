@@ -98,7 +98,8 @@ fn feu_final(m: &Monde, l: &Lumiere, q: f32) {
     for i in 0..34 {
         let (d, b) = fusee(i); if q < d { continue; }
         let c = hex(if i < 18 { TONS[i as usize * 5 % 6] } else { [0xffc83c, 0xffe48a, 0xffa83c][i as usize % 3] });
-        let a = vec2(b.x + (240.0 - b.x) * 0.45, 214.0);
+        // Le bateau sauvé tire le sien, du pont.
+        let a = m.objets.get(&Objet::Navire).map_or(vec2(b.x + (240.0 - b.x) * 0.45, 214.0), |n| vec2(n.x + 6.0 + (hasard(i + 60) - 0.5) * 20.0, n.y - 16.0));
         let k = (q - d) / 0.8; let p = |k: f32| vec2(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * (1.0 - (1.0 - k).powi(2)));
         if k < 1.0 { let v: Vec<(Vec2, f32)> = (0..=8).map(|j| { let u = j as f32 / 8.0; (p((k - 0.26 * (1.0 - u)).max(0.0)), 0.2 + 1.5 * u) }).collect(); ruban(&v, alpha(mix(c, WHITE, 0.4), 0.85)); let o = p(k); eclat(o.x, o.y, 4.0, hex(0xfff6d0)); continue; }
         let long = if i >= 18 { 3.0 } else { 1.9 }; let u = (q - d - 0.8) / long; if u >= 1.0 { continue; }

@@ -1,10 +1,19 @@
 # Nouveautés
 
-## 1.3.5 — Chaque chose à sa place
+## 1.4.0 — Seize nouvelles scènes
+
+**16 scènes ajoutées**, avec un événement possible pour treize d'entre elles :
+- Sa vie quotidienne : La vaisselle ; La veillée.
+- Ses loisirs : Le sport ; Les ricochets ; Le cerf-volant.
+- La mouette et lui : La balance.
+- Les petits événements : Les canetons ; La valise ; Les dauphins.
+- Ses réparations : Vitres : l'essuie-glace ; Phare penché : la cale ; Courant : le vélo.
+- La vraie météo : Le mauvais bateau, seulement par brouillard.
+- Les fins heureuses : Le bateau sauvé ; Un jour sans accident ; Tous autour du feu.
 
 **La page du Veilleur** : les scènes sont mieux rangées, en seize catégories. « Sa vie de tous les jours » devient quatre catégories : Sa vie quotidienne, Ses loisirs, La mouette et lui, Les petits événements. Les fêtes et les saisons sont séparées, et les pannes sont coupées en deux : les animaux d'un côté, la mer, le ciel et les visiteurs de l'autre.
 
-**Les fins heureuses** ont maintenant leur numéro, comme les autres scènes.
+**Le moteur** : dans une histoire d'une minute, il ne tire plus les scènes trop longues.
 
 ## 1.3.4 — Le toit sur la tête
 
