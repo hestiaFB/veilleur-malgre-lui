@@ -18,6 +18,7 @@ mod gags;
 mod geants;
 mod immenses;
 mod numeros;
+mod bande;
 mod greffes;
 mod heros;
 mod hiver;
@@ -25,6 +26,10 @@ mod huissier;
 mod journal;
 mod meche;
 mod nid;
+mod soleil;
+mod crachat;
+mod voleurs;
+mod guet;
 mod choc;
 mod autre_phare;
 mod lumiere;
@@ -203,13 +208,23 @@ async fn jeu(o: Options) {
     let mut souris: Option<(f32, f32)> = None;
     let mut maj_temps = 0.0;
     let mut dit = None;
+    let mut bande = bande::Bande::default();
     loop {
         #[cfg(not(target_arch = "wasm32"))]
         let t0 = std::time::Instant::now();
         let dt = get_frame_time().min(0.1);
+        // La page peut figer l'image, pour chercher un défaut : plus rien n'avance, sauf d'une étape à la fois.
+        let bouton = plateforme::commandes();
+        let (suivi, fige) = (bouton & 8 != 0, bouton & 16 != 0);
+        let dt = if fige { 0.0 } else { dt };
         maj_temps += dt;
         if maj_temps > 1.0 { maj_temps = 0.0; actualiser(&mut m, &o.reglages); }
-        m.avancer(dt);
+        if !fige { m.avancer(dt); }
+        if suivi {
+            bande.suivre(&m);
+            if bouton & 32 != 0 { bande.reculer(&mut m); actualiser(&mut m, &o.reglages); }
+            if bouton & 64 != 0 { bande.avancer(&mut m); actualiser(&mut m, &o.reglages); }
+        }
         let v = peindre(&m);
 
         let p = mouse_position();
@@ -221,7 +236,6 @@ async fn jeu(o: Options) {
                 if (p.0 - r.0).hypot(p.1 - r.1) > 8.0 || clic || get_last_key_pressed().is_some() { break; }
             }
         } else {
-            let bouton = plateforme::commandes();
             if is_key_pressed(KeyCode::Escape) && !cfg!(target_arch = "wasm32") { break; }
             if is_key_pressed(KeyCode::Space) || bouton & 1 != 0 { m.passer(); }
             if is_key_pressed(KeyCode::E) || bouton & 2 != 0 { m.evenement(); }
@@ -229,7 +243,7 @@ async fn jeu(o: Options) {
             if bouton & 4 != 0 { if let Some(t) = plateforme::ambiance() { m.recevoir(air::Ambiance::lire(&t)); actualiser(&mut m, &o.reglages); } }
             if let Some(n) = plateforme::demande() { m.montrer(&n); actualiser(&mut m, &o.reglages); }
             if !cfg!(target_arch = "wasm32") { for (t, n) in TOUCHES.iter().zip(&evenements) { if is_key_pressed(*t) { m.montrer(n); actualiser(&mut m, &o.reglages); } } }
-            if clic {
+            if clic && !fige {
                 let k = (v.x1 - v.x0) / screen_width();
                 let (x, y) = (v.x0 + p.0 * k, v.y0 + p.1 * k);
                 match dessin::cible(&m, x, y) {
@@ -243,7 +257,7 @@ async fn jeu(o: Options) {
                 }
             }
             // La page qui montre ce qui se joue est prévenue à chaque changement, et seulement là.
-            if bouton & 8 != 0 { let r = Some(m.repere()); if r != dit { dit = r; plateforme::publier_maintenant(&m.maintenant()); } }
+            if suivi { let r = Some(m.repere()); if r != dit { dit = r; plateforme::publier_maintenant(&m.maintenant()); } }
         }
         // 60 images par seconde au plus, et le ventilateur reste calme.
         #[cfg(not(target_arch = "wasm32"))]

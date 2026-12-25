@@ -249,7 +249,7 @@ pub enum Truc {
     Crayon, Manivelle, HacheCoincee, Beret, Etoile, Haltere, Marguerite, Parapluie, Savon, Tonneau, Chaussette, PantalonGele,
     Chaise, Serviette, Pancarte(u8), Billet, Notice, Enveloppe, Facture, Constat, Mouchoir, Tasse, Cocktail, Soupe,
     BoiteLettres, ToitMoulin, PetitColis, PansementGeant, Pain, Carotte, Tartine, Assiette, GlaconPoisson, LigneGelee,
-    TenteVole, TentePeriscope, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
+    TenteVole, TenteRoulee, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
     Allumette, Bouton, Clou, Marteau, Morceau(u8), Lunettes, Tampon, Bouteille, Lettre, Ampoule, Ventouse, Chapeau, Colis, Peigne,
     Journal, Page, Crabe, Bouee, Barquette, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture, Crepe, Periscope, PetiteTortue,
     /// Un passager du paquebot, son cocktail à la main.
@@ -270,15 +270,15 @@ pub enum Habit {
     /// La mouette tient en l'air sur quelque chose, sans voler.
     Posee,
     /// Lui : une rayure de peinture dans le dos, puis tout le reste. De l'encre, une figure bleue, sept couleurs, la marque blanche d'une mouette.
-    Raye, Rouge, Encre, Bleu, SeptCouleurs, Silhouette,
+    Raye, Rouge, Encre, Tache, Bleu, SeptCouleurs, Silhouette,
     /// Sa moustache : en ressort, gelée, hérissée, allumée, à l'horizontale.
     Ressort, Gelee, Herissee, Allumee, Couchee,
     /// Ficelé dans sa corde. Le pouce énorme. Un pied nu. Deux glaçons aux pieds. Le pied en feu. Sans son manteau. Son pull à trois manches. Dans un tonneau.
     Ficele, Pouce, PiedNu, Glacons, PiedEnFeu, SansManteau, Pull, Tonneau,
     /// Tout le métal de l'île est collé sur lui. L'ampoule s'allume dans sa bouche.
     Aimant, AmpouleBouche,
-    /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée, avoir des bâtons de craie sur le ventre.
-    MouetteMoustache, MouetteNeige, MouetteScotch, MouetteCraie, MouetteRouge, UnePatte,
+    /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée.
+    MouetteMoustache, MouetteNeige, MouetteScotch, MouetteRouge, UnePatte,
 }
 impl Habit {
     /// Ce qu'on a en main ou au bec ne survit pas à la scène.
@@ -294,8 +294,8 @@ pub enum Gag {
     Reflet, Equipage,
     /// La peinture fraîche sur le mur, et des pas rouges partout.
     Fraiche, Pattes,
-    /// Un grand jet d'eau sort de la bûche. Les bâtons qui débordent de l'ardoise sur le phare.
-    Jet, BatonsPhare,
+    /// Un grand jet d'eau sort de la bûche.
+    Jet,
     /// La toile se gonfle quand il ronfle. Le phare brille comme neuf. Le seau déborde. Une petite brise.
     TenteGonfle, Brille, SeauDeborde, Brise,
     /// Le journal : tranquille, à l'envers avec le crabe, tourné dans tous les sens, ou sans sa page des sports.
@@ -308,8 +308,10 @@ pub enum Gag {
     PluieDessous, Coule, HamacPlein, HamacNeige, LessiveSurPlace,
     /// Le vrai phare penche, ou prend l'eau. La lampe en grand. Une ombre dans la brume. La longue-vue se vide. La corde fait le tour de l'île.
     Penche, PrendLEau, PleinFeu, Geant, VideLunette, Cordage,
-    /// Le périscope fait non.
-    Non,
+    /// Le périscope sous la tente, dans son dos. Il fait non.
+    Guet, Non,
+    /// 1, 2, 3, soleil : il compte, il se retourne, ils se figent, et la mouette perd l'équilibre.
+    Compte, Stop, Fige, Perd,
     /// La radio : la foudre sur l'antenne, l'antenne qui tourne au vent, la radio qui enfle, les essuie-glaces et le bras vert de la soucoupe, le piment à lunettes noires, le pain des passagers, un paquebot dans la brume.
     FoudreAntenne, Girouette, PosteGonfle, EssuieGlaces, BrasVert, Piment, PainsLances, OmbreBateau,
     /// L'encre coule sur la lettre. Le petit fait tout comme lui.
@@ -322,8 +324,10 @@ pub enum Gag {
     Tir, TirRate, TirRetour, Fumette, Corne, Tole,
     /// Le crabe clignote, puis il rend le bout de câble. La pluie du petit nuage. Le toit fait le tour de l'horizon. La baleine a le nez rouge, et son éternuement gèle.
     CrabePhare, BoutCable, PluiePerso, ToitHorizon, Enrhume, EternueGele,
-    /// La moustache du phare. Le parachute sur toute l'île. Les canetons. Le bras de fer. La photo de la mouette. Le papillon sur son nez. Les deux phares se répondent. Sa moustache dans le ciel.
-    MoustachePhare, VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, PhareCoule, MoustacheCiel,
+    /// La pieuvre crache sur son ciré, sur sa tête, ou sur la lampe. Les goélands arrachent le toit, et l'emportent, ou le laissent retomber.
+    CracheHaut, CracheTete, CrachePhare, Rapt, RaptRate,
+    /// Le parachute sur toute l'île. Les canetons. Le bras de fer. La photo de la mouette. Le papillon sur son nez. Les deux phares se répondent. Sa moustache dans le ciel.
+    VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, PhareCoule, MoustacheCiel,
     /// Les réparations : le phare tourne, il éternue des étincelles, sa moustache s'ouvre en parapluie, tout s'éteint sauf la lampe, il frotte avec sa moustache.
     Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
     /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
@@ -343,7 +347,7 @@ pub enum Gag {
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
-    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::BatonsPhare | Gag::VitreFendue | Gag::MoustachePhare | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele) }
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::VitreFendue | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele) }
 }
 
 /// Ce que l'île garde quelques histoires, après coup.

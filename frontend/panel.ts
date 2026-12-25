@@ -17,7 +17,7 @@ type View={air:Record<string,number>;source:{kind:'hestia'|'entity';name:string;
 type Settings={place:string|null;weather_entity:string|null;places:{entry_id:string;title:string}[];entities:{entity_id:string;name:string}[]};
 type Scene={name:string;title:string;shelf:number;number:number;events:(string|null)[]};
 type Playing={state:number;name:string;title:string;shelf:number;number:number;event:number;step:number;steps:number;doing:string;taps:number;tapped:string};
-type Card=HTMLElement&{hass?:Hass;scenes:Scene[];playing?:Playing;telling:boolean;setConfig:(c:Record<string,unknown>)=>void;play:(scene?:string,event?:number)=>void};
+type Card=HTMLElement&{hass?:Hass;scenes:Scene[];playing?:Playing;telling:boolean;held:boolean;step:(way:-1|1)=>void;setConfig:(c:Record<string,unknown>)=>void;play:(scene?:string,event?:number)=>void};
 
 /** The shelves of the scripts, by the number the game gives (Rayon in jeu/src/scenes.rs). */
 const shelves=():string[]=>[t('Son travail'),t('Sa vie de tous les jours'),t('L’établi et la radio'),t('Les grandes histoires'),t('La vraie météo'),t('Les fêtes et les saisons'),t('Les scènes rares'),
@@ -28,6 +28,8 @@ const needs=():Record<string,string>=>({Orage:t('orage'),Vent:t('vent'),Neige:t(
 /** What a tap on the picture landed on. */
 const targets=():Record<string,string>=>({moquerie:t('la mouette'),coucou:t('le gardien'),l_ampoule:t('le phare'),la_baleine:t('la mer'),feu:t('le feu'),pin:t('le pin'),tente:t('la tente'),maison:t('la maison'),astre:t('le soleil ou la lune'),
  ciel:t('le ciel'),rien:t('rien de spécial')});
+/** The three buttons of the player (Material icons: skip_previous, pause, play_arrow, skip_next). */
+const ICONS={back:'M6 6h2v12H6zm3.5 6 8.5 6V6z',hold:'M6 19h4V5H6v14zm8-14v14h4V5h-4z',go:'M8 5v14l11-7z',next:'m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z'};
 /** « Œuf » is found with « oeuf », « météo » with « meteo ». */
 const plain=(text:string)=>text.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ');
 
@@ -40,9 +42,14 @@ export class KeeperSetup extends LitElement{
  static styles=[hubStyles,modernStyles,pageStyles,css`
   .story{margin:0 0 12px;border-radius:16px;overflow:hidden}
   .now{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 22px;padding:14px 16px;border:1px solid var(--nk-border);border-radius:16px;background:var(--nk-surface)}
-  .now>div:first-child{flex:1 1 240px;min-width:0}.now h2{margin:2px 0 0;font-size:var(--nw-fs-title,17px);line-height:1.35}
+  .now .title{flex:1 1 150px;min-width:0}.now .title small{display:block}.now h2{margin:2px 0 0;font-size:var(--nw-fs-title,17px);line-height:1.35}
   .now small,.now .step{color:var(--nk-muted);font-size:var(--nw-fs-small,12px);line-height:1.5}
   .now .step{flex:1 0 100%;min-width:0;max-width:100%;font-variant-numeric:tabular-nums;min-height:1.5em}.now .step span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.now code{font-size:inherit}.now .number{min-width:0;margin-right:.55em}
+  /* First and at the top: the buttons never move under the finger from one scene to the next. */
+  .player{display:flex;flex:none;align-self:flex-start;gap:4px}
+  .player button{display:grid;place-content:center;width:44px;min-height:44px;height:44px;margin:0;padding:0;border:1px solid var(--nk-border);border-radius:50%;background:none;color:inherit;cursor:pointer}
+  .player button[aria-pressed=true]{border-color:var(--primary-text-color);background:var(--nk-selected,var(--nk-surface))}
+  .player svg{width:22px;height:22px;fill:currentColor}
   .number{display:inline-block;min-width:2.3em;color:var(--nk-muted);font-weight:500;font-variant-numeric:tabular-nums}
   .find{display:block;margin:0;padding:12px 16px}.find input{box-sizing:border-box;width:100%;min-height:44px;margin:0}
   .scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:4px;margin:0;padding:8px 12px 14px;list-style:none}
@@ -54,7 +61,7 @@ export class KeeperSetup extends LitElement{
   .scenes button[aria-current]:after{content:'';align-self:center;flex:none;width:8px;height:8px;border-radius:50%;background:var(--primary-color)}
   .events{flex:none;color:var(--nk-muted);font-size:var(--nw-fs-small,12px);font-weight:400}
   .none{margin:0;padding:14px 16px;color:var(--nk-muted)}
-  @media(max-width:640px){.versions{flex-basis:100%}.scenes{padding:4px 6px 10px}.nk-more-body .scenes{gap:0}}
+  @media(max-width:640px){.versions,.now .title{flex-basis:100%}.scenes{padding:4px 6px 10px}.nk-more-body .scenes{gap:0}}
   select{min-height:44px;max-width:min(320px,55vw)}`];
  @property({attribute:false}) hass?:Hass;
  @property({attribute:false}) route?:{prefix?:string;path:string};
@@ -112,7 +119,7 @@ export class KeeperSetup extends LitElement{
   try{await this.hass!.callWS({type:'hestia_keeper/set_settings',...change});}catch(e){this.refuse(e);}
   await this.load();
  }
- private play(scene?:string,event?:number){this.card?.play(scene,event);this.card?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});}
+ private play(scene?:string,event?:number){this.card?.play(scene,event);this.requestUpdate();this.card?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});}
 
  render(){
   return html`<main>${this.failed?noteBox(t('Cela n’a pas marché'),this.failed):nothing}
@@ -129,6 +136,12 @@ export class KeeperSetup extends LitElement{
    ${this.library()}${this.about()}`;
  }
 
+ private hold(){if(this.card){this.card.held=!this.card.held;this.requestUpdate();}}
+ private player(){
+  const held=!!this.card?.held,button=(icon:keyof typeof ICONS,label:string,go:()=>void,pressed?:boolean)=>html`<button type="button" title=${label} aria-label=${label} aria-pressed=${pressed===undefined?nothing:String(pressed)} @click=${go}><svg viewBox="0 0 24 24" aria-hidden="true"><path d=${ICONS[icon]}></path></svg></button>`;
+  return html`<div class="player" role="group" aria-label=${t('Étape par étape')}>${button('back',t('Étape précédente'),()=>this.card?.step(-1))}${button(held?'go':'hold',held?t('Reprendre'):t('Mettre en pause'),()=>this.hold(),held)}${button('next',t('Étape suivante'),()=>this.card?.step(1))}</div>`;
+ }
+
  /** What is playing, under the picture: the scene, which of its events, the step it is at, and the last tap received. A click plays it again. */
  private now(){
   const p=this.playing;if(!p)return nothing;
@@ -137,7 +150,7 @@ export class KeeperSetup extends LitElement{
   const event=(n:number)=>{const w=scene?.events[n-1];return t('Événement {n}',{n})+(w?` · ${weather[w]??w}`:'');};
   const steps=[p.state===1&&p.steps?html`<span title=${p.doing}>${t('Étape {n} sur {total}',{n:p.step,total:p.steps})} : <code>${p.doing}</code></span>`:nothing,
    p.taps&&this.tapped?html`<span>${t('Dernier appui sur l’image : {where}, à {time}',{where:targets()[p.tapped]??p.tapped,time:this.tapped.toLocaleTimeString(this.hass?.language)})}</span>`:nothing];
-  return html`<section class="now" aria-label=${t('En ce moment')}><div><small>${t('En ce moment')}${p.state===1?` · ${shelves()[p.shelf]}`:nothing}</small>
+  return html`<section class="now" aria-label=${t('En ce moment')}>${this.player()}<div class="title"><small>${this.card?.held?t('En pause'):t('En ce moment')}${p.state===1?` · ${shelves()[p.shelf]}`:nothing}</small>
     <h2>${p.state===1?html`${p.number?html`<span class="number">${p.number}</span>`:nothing}${t(p.title)}`:p.state===2?t('Le rideau tombe, une autre histoire arrive'):t('Rien, pendant quelques secondes')}</h2></div>
    ${scene?html`<div class="nk-chips versions">${scene.events.length?[version(0,t('Sans événement')),...scene.events.map((_,i)=>version(i+1,event(i+1)))]
      :html`<button type="button" class="nk-chip" @click=${()=>this.play(p.name)}>${t('Rejouer')}</button>`}</div>`:nothing}

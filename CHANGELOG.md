@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.3.3 — 1, 2, 3, soleil
+
+**La page du Veilleur** : sous l'animation, trois boutons mettent l'histoire en pause, reviennent à l'étape précédente ou passent à la suivante. En pause aussi.
+
+**7 scènes améliorées** : 1, 2, 3, soleil (avant : Cache-cache avec le crabe) ; Le sous-marin ; Les goélands voleurs ; L'encre ; Vu d'en haut ; La pizza volante ; Vitres : frotter.
+
+- **L'encre** : quand la pieuvre lui crache dessus, la tache reste sur son ciré jusqu'à la fin de l'histoire.
+- **La mouette** : elle freine avant de se poser, et elle ne reste plus assise dans le vide à côté de la galerie.
+
+**1 scène enlevée** : Compter les pannes.
+
 ## 1.3.2 — Le bon outil dans la bonne main
 
 Dans certaines scènes, un objet venu d'une autre scène apparaissait dans ses mains.

@@ -80,7 +80,18 @@ jobs:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
+      # The check downloads hacs.json from GitHub, and calls the file invalid when the download fails (twice on 25 December, on a file
+      # that had not changed). A failure is checked once more, a minute later: a real fault still fails.
       - uses: hacs/action@main
+        id: first
+        continue-on-error: true
+        with:
+          category: integration
+          ignore: brands
+      - if: steps.first.outcome == 'failure'
+        run: sleep 60
+      - if: steps.first.outcome == 'failure'
+        uses: hacs/action@main
         with:
           category: integration
           ignore: brands

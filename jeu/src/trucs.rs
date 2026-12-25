@@ -69,12 +69,13 @@ pub fn dessin(m: &Monde, l: &Lumiere, k: Truc, age: f32) {
         Truc::Carotte => { trace("M-5 0C-4 -2.200 0 -2.400 5 0C0 2.400 -4 2.200 -5 0Z", l.c(0xf7863c)); for a in [-0.5, 0.0, 0.5] { avec(en(-4.6, 0.0) * rot(a), || ovale(-2.2, 0.0, 2.4, 0.7, l.c(0x78b060))); } for x in [-2.0, 0.6] { ligne(x, -1.4, x + 0.3, -0.4, 0.3, l.o(0xd06a2c)); } }
         Truc::Crepe => { let b = (t * 11.0).sin() * 0.5; forme(&[vec2(-1.6, -1.0), vec2(2.0, -1.2), vec2(3.4 + b, 4.0), vec2(1.4, 7.6 - b), vec2(-1.8, 6.6 + b), vec2(-3.2 - b, 3.0)], l.c(0xf4cc78)); for (x, y) in [(-1.0, 2.0), (1.2, 4.2), (0.0, 5.6)] { ovale(x, y, 0.9, 0.6, l.c(0xdca050)); } }
         Truc::PetiteTortue => { let b = (t * 9.0).sin(); for x in [-4.0, 3.6] { ovale(x, -0.6, 1.7, 1.2, l.o(0x6c9c58)); } trace("M4 -3C6 -7 10 -7 10 -4.400C10 -2 6 -1.600 4 -1.600Z", l.c(0x8cbc70)); rond(8.4, -4.9 + b * 0.1, 0.6, l.o(0x2a2436)); trace("M-7 -1.400C-7 -8.600 6 -8.600 6 -1.400Z", l.c(0xb0885c)); trace("M0 -6.800C4 -6.600 6 -4.400 6 -1.400L1 -1.400Z", l.o(0x94704a)); for (x, y) in [(-3.4, -4.0), (0.0, -5.2), (3.0, -3.6)] { ovale(x, y, 1.3, 1.0, l.o(0x7c5c40)); } }
-        Truc::Periscope => periscope(m, l),
+        Truc::Periscope => {}
         Truc::Tartine => { arrondi(-3.6, -1.0, 7.2, 2.0, 0.8, l.c(0xe0b070)); arrondi(-3.4, -1.7, 6.8, 1.2, 0.6, l.c(0xc83c50)); }
         Truc::Assiette => { ovale(0.0, 0.0, 6.4, 1.5, l.o(0xc8d0dc)); ovale(0.0, -0.5, 6.4, 1.4, l.c(0xffffff)); ovale(0.0, -0.5, 4.0, 0.8, l.c(0xe4ecf4)); }
         Truc::GlaconPoisson => { avec(ech(0.8, 0.8), || crate::visiteurs::poisson(l)); arrondi(-8.0, -5.4, 16.4, 10.8, 1.6, alpha(l.c(0xbfe8fc), 0.55)); ligne(-6.0, -3.8, -6.0, 1.0, 0.9, alpha(l.c(0xffffff), 0.9)); ligne(-4.0, -4.2, -1.4, -4.2, 0.6, alpha(l.c(0xffffff), 0.8)); }
         Truc::LigneGelee => { ligne(-4.0, 1.0, 17.0, -13.0, 1.2, bois); ligne(17.0, -13.0, 40.0, -11.0, 1.2, l.c(0xd4f0fc)); for i in 0..8 { let x = 18.6 + i as f32 * 2.8; let h = 3.4 + (i % 3) as f32 * 1.4; poly(&[vec2(x - 0.8, -12.8), vec2(x + 0.8, -12.8), vec2(x, -12.6 + h)], alpha(l.c(0xe4f6ff), 0.95)); } }
-        Truc::TenteVole | Truc::TentePeriscope => tente(m, l, k == Truc::TentePeriscope),
+        Truc::TenteVole => tente(m, l),
+        Truc::TenteRoulee => crate::guet::roulee(l),
         // La corde entière est partie, avec ses deux piquets.
         Truc::CordeLinge => { let p = |x: f32| vec2(x, -20.0 + (t * 6.0 + x * 0.12).sin() * 3.0); for x in [-24.0, 24.0] { let q = p(x); trait_(q, q + vec2(x.signum() * 2.0, 24.0), 1.5, bois); } let v: Vec<(Vec2, f32)> = (0..=12).map(|i| (p(-24.0 + i as f32 * 4.0), 0.5)).collect(); ruban(&v, l.c(0xe8d8b8)); for (i, x) in [-16.0, -4.0, 9.0].into_iter().enumerate() { let q = p(x); avec(en(q.x, q.y) * rot(0.3 + (t * 7.0 + x).sin() * 0.2), || match i { 0 => trace("M-3.500 0L3.500 0L3.500 9L0.800 9L0 3L-0.800 9L-3.500 9Z", l.c(0x5c88b8)), 1 => trace("M-3 0L3 0L5.600 2L4.600 4L3 3.200L3 9L-3 9L-3 3.200L-4.600 4L-5.600 2Z", l.c(0xfff3de)), _ => { arrondi(-3.4, 0.0, 6.8, 5.4, 0.6, l.c(0xf7b0c0)); } }); } }
         Truc::PieceRadio => { rond(0.0, 0.0, 2.6, l.o(0x59606e)); rond(-0.2, -0.2, 2.1, l.c(0xf0c860)); rond(0.0, 0.0, 0.7, l.o(0x59606e)); }
@@ -140,22 +141,15 @@ pub fn casquette_rouge(l: &Lumiere) {
     trace("M-4.900 -2.300L-5.200 -5.400C-2 -6.400 2.600 -6.400 5 -5.200L4.700 -2.300C2 -3.200 -2 -3.200 -4.900 -2.300Z", l.c(0xfff3de)); trace("M1.600 -3.300C5 -3.700 8 -2.900 8.800 -1.300C6.500 -1.800 4 -1.900 1.600 -1.700Z", l.o(0x2a3450));
     rond(2.3, -4.4, 0.9, l.c(0xffd05c));
 }
-/// La toile de la tente toute seule : dans le vent, ou debout sur un périscope.
-fn tente(m: &Monde, l: &Lumiere, debout: bool) {
-    let t = m.t;
-    let haut = |k: f32| if debout { -21.0 + (k - 0.5).powi(2) * 46.0 + (t * 5.0 + k * 9.0).sin() * 0.5 } else { -6.0 + (t * 8.0 + k * 5.0).sin() * 4.0 };
-    for i in 0..8 { let (a, c) = (i as f32 / 8.0, (i + 1) as f32 / 8.0); let w = if debout { 40.0 } else { 52.0 }; let xs = |k: f32| (k - 0.5) * w;
-        let mut v: Vec<Vec2> = (0..=4).map(|j| { let k = a + (c - a) * j as f32 / 4.0; vec2(xs(k), haut(k)) }).collect(); let e = if debout { 9.0 } else { 6.0 };
-        v.extend((0..=6).map(|j| { let u = j as f32 / 6.0; let k = c - (c - a) * u; vec2(xs(k), haut(k) + e + (u * 3.14).sin() * 2.2) }));
+/// La toile de la tente toute seule, dans le vent.
+fn tente(m: &Monde, l: &Lumiere) {
+    let t = m.t; let haut = |k: f32| -6.0 + (t * 8.0 + k * 5.0).sin() * 4.0;
+    for i in 0..8 { let (a, c) = (i as f32 / 8.0, (i + 1) as f32 / 8.0); let xs = |k: f32| (k - 0.5) * 52.0;
+        let mut v: Vec<Vec2> = (0..=4).map(|j| { let k = a + (c - a) * j as f32 / 4.0; vec2(xs(k), haut(k)) }).collect();
+        v.extend((0..=6).map(|j| { let u = j as f32 / 6.0; let k = c - (c - a) * u; vec2(xs(k), haut(k) + 6.0 + (u * 3.14).sin() * 2.2) }));
         forme(&v, if i > 5 { l.o(if i % 2 == 0 { 0xf79a4c } else { 0xffe6c4 }) } else { l.c(if i % 2 == 0 { 0xf79a4c } else { 0xffe6c4 }) }); }
 }
 
-/// Il sort de l'herbe, il regarde partout. Quand on lui demande s'il cherche quelque chose, il fait non.
-fn periscope(m: &Monde, l: &Lumiere) {
-    let t = m.t; let non = m.gag(Gag::Non).map_or(0.0, |q| (q * 7.0).sin() * 3.0 * (1.0 - lisse((q - 2.0) / 0.4))); let (c, o) = (l.c(0x7c9c8c), l.o(0x5c7c74));
-    rect(-2.0, -24.0, 4.0, 25.0, o); rect(-2.0, -24.0, 1.8, 25.0, c); ovale(0.0, 0.8, 7.0, 1.6, l.o(0x6a5040)); for d in [-5.0, 0.0, 4.6] { rond(d, 0.6, 1.4, l.o(0x8a6a50)); }
-    arrondi(-4.2 + non * 0.3, -31.0, 8.4, 8.0, 2.4, c); rond(non, -27.0, 3.8, l.o(0x34505c)); rond(non, -27.0, 3.0, l.c(0xffffff)); if (t * 0.4).fract() > 0.94 { rond(non, -27.0, 3.1, c); } else { rond(non * 1.3 - 0.5, -27.0, 1.5, l.o(0x2a2436)); rond(non * 1.3 - 1.0, -27.6, 0.5, WHITE); }
-}
 /// Le toit d'un moulin, avec ses ailes. Ce n'est pas le bon.
 pub fn toit_de_moulin(l: &Lumiere, t: f32) { trace("M-10 -16.500C-9 -22 -5 -26 0 -28C5 -26 9 -22 10 -16.500Z", l.c(0xa88458)); trace("M2 -16.500C3 -21 2 -25 0 -28C5 -26 9 -22 10 -16.500Z", l.o(0x8c6a46)); avec(en(0.0, -21.0) * rot(t * 0.9), || for i in 0..4 { avec(rot(i as f32 * 1.5708), || { ligne(0.0, 0.0, 0.0, -21.0, 0.9, l.c(0x8a5c40)); poly(&[vec2(0.4, -5.0), vec2(5.0, -5.0), vec2(5.0, -20.4), vec2(0.4, -20.4)], alpha(l.c(0xfff6e0), 0.95)); for k in 0..4 { ligne(0.4, -8.0 - k as f32 * 3.6, 5.0, -8.0 - k as f32 * 3.6, 0.35, l.o(0xa8906c)); } }); }); rond(0.0, -21.0, 1.6, l.o(0x5c4038)); }
 /// Oublié par la vague : chapeau de paille, lunettes noires, et son cocktail toujours plein.

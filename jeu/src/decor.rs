@@ -695,7 +695,7 @@ pub fn lanterne(m: &Monde, l: &Lumiere, v: f32) {
     if p.panne == Some(Panne::Vitres) { salissure(m, l); }
     // La casserole n'était pas vide.
     if p.teinte == 3 { for (i, (x, h)) in [(-5.6, 12.0), (-3.6, 16.6), (-1.0, 9.0), (1.4, 15.0), (3.8, 11.0), (5.8, 16.0)].into_iter().enumerate() { let h = h * lisse(p.repare / (0.6 + 0.3 * i as f32)); trait_(vec2(x, -17.4), vec2(x, -17.4 + h), 2.8, l.c(0xf08838)); rond(x, -17.4 + h, 1.7, l.c(0xf08838)); } rect(-7.4, -18.2, 14.8, 2.0, l.c(0xf49a48)); }
-    if !nu { if p.toit == 5 { crate::trucs::toit_de_moulin(l, m.t); } else if p.toit != 2 || !crate::degats::parapluie_ferme(m, l) { dome(l, p.toit); } } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
+    if !nu { if p.toit == 5 { crate::trucs::toit_de_moulin(l, m.t); } else if p.toit != 2 || !crate::degats::parapluie_ferme(m, l) { avec(crate::voleurs::secoue(m), || dome(l, p.toit)); } } else { ligne(-7.4, -17.0, 7.4, -17.0, 1.0, l.o(0x59606e)); }
     // La neige du toit, tant qu'elle ne lui est pas tombée dessus.
     if !nu && p.toit == 0 && !m.toit_nu && m.neige_au_sol() > 0.0 {
         trace("M-10.500 -16C-10 -21.500 -5 -24 -2 -29.500L2 -29.500C5 -24 10 -21.500 10.500 -16C8.500 -14.200 7.500 -17.400 5 -16.600C3 -13.800 1.500 -17.600 -1 -16.800C-3.500 -14 -5 -17.600 -7 -16.400C-8.500 -14.600 -9.500 -15 -10.500 -16Z", alpha(l.c(0xfbfdff), m.neige_au_sol()));
@@ -805,13 +805,17 @@ pub fn camp(m: &Monde, l: &Lumiere) {
     crate::hiver::tas_de_bois(m, l, 357.0, sol(357.0) + 2.0);
     if m.temps.noel() { sapin(m, l); }
     if m.enleves.contains(&Decor::Tente) { matelas(l); return; }
-    let y = sol(TENTE_X) + 1.0;
+    abri(m, l, 0.0, sol(TENTE_X) + 1.0);
+}
+/// La tente, posée au sol `y`, décalée de `dx`. Sans sa paillasse, ce n'est plus la vraie.
+pub fn abri(m: &Monde, l: &Lumiere, dx: f32, y: f32) { avec(en(dx, 0.0), || abri_ici(m, l, dx == 0.0, y)); }
+fn abri_ici(m: &Monde, l: &Lumiere, vraie: bool, y: f32) {
     let b = |k: f32| (m.t * 1.4 + k * 5.0).sin() * (0.6 + 1.4 * m.air.vent);
     ovale(164.0, y + 1.6, 29.0, 3.2, alpha(l.o(0x4c5040), 0.4));
     // Fond de l'abri, dans l'ombre.
     forme(&[vec2(143.0, y - 27.0), vec2(185.0, y - 20.0), vec2(184.0, y - 1.0), vec2(145.0, y - 1.0)], P::V(y - 26.0, l.o(0xb8623c), y, l.o(0x8c5648)));
     if l.nuit > 0.3 { lueur(161.0, y - 15.0, 24.0, 18.0, hex(0xffb858), 0.65 * l.nuit); }
-    matelas(l);
+    if vraie { matelas(l); }
     ligne(142.5, y + 1.0, 143.5, y - 28.0, 1.5, l.c(0xb98a5c)); ligne(186.0, y + 1.0, 185.0, y - 21.0, 1.5, l.o(0xb98a5c));
     ligne(143.0, y - 27.0, 134.0, y + 3.0, 0.4, l.o(0xd8c8b0)); ligne(185.0, y - 20.5, 193.0, y + 2.0, 0.4, l.o(0xd8c8b0));
     // Lanterne suspendue.

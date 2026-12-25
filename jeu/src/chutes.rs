@@ -6,6 +6,7 @@ use crate::lumiere::Lumiere;
 use crate::monde::*;
 use crate::pinceau::*;
 use crate::scenes::*;
+use crate::sieste::Bete;
 use macroquad::prelude::*;
 
 // ------------------------------------------------------------------ Ce que tout le décor subit
@@ -80,13 +81,24 @@ fn au_loin(m: &Monde, l: &Lumiere, q: f32) {
     if t < 0.9 { let k = t / 0.9; for i in 0..16 { let a = i as f32 * 0.3927; let d = Vec2::from_angle(a); trait_(but + d * (12.0 + 40.0 * k), but + d * (22.0 + 74.0 * k), 2.6 * (1.0 - k), alpha(hex(0xfff0b0), 1.0 - k)); } }
 }
 const TONS: [u32; 6] = [0xff5a48, 0xffc83c, 0x50d880, 0x58a8ff, 0xf070e0, 0xfff0c8];
+/// Quand part chaque fusée, et où elle s'ouvre, 0,8 seconde plus tard.
+fn fusee(i: i32) -> (f32, Vec2) {
+    (if i < 18 { 0.2 + i as f32 * 0.58 + hasard(i) * 0.25 } else { 11.0 + (i - 18) as f32 * 0.11 },
+     vec2(if i % 4 == 1 { PHARE_X - 14.0 + hasard(i * 5) * 40.0 } else { 74.0 + hasard(i * 5) * 340.0 }, 20.0 + hasard(i * 5 + 1) * 62.0))
+}
+/// La mouette regarde le feu d'artifice : elle suit chaque fusée du bec, et elle rentre la tête quand ça éclate.
+pub fn spectatrice(m: &Monde) -> Option<Bete> {
+    let q = m.gag(Gag::FeuFinal)?; let a = m.objets.get(&Objet::Goeland).filter(|a| a.y < GALERIE_Y && a.arrive())?;
+    let i = (0..34).rev().find(|&i| q >= fusee(i).0 + 0.25).unwrap_or(0); let (d, b) = fusee(i); let k = lisse((q - d - 0.25) / 0.3); let u = q - d - 0.8;
+    let sursaut = if u > 0.0 { (1.0 - lisse(u / 0.45)) * if i < 18 { 1.0 } else { 0.35 } } else { 0.0 };
+    Some(Bete { sens: if b.x < a.x { -1.0 } else { 1.0 }, corps: -0.12 - 0.16 * sursaut + 0.02 * (m.t * 2.0).sin(), tete: -0.2 - 0.38 * k + 0.75 * sursaut, tasse: 0.13 * sursaut })
+}
 /// Quinze secondes de fête : ça monte de derrière l'île, ça s'ouvre au-dessus du phare. À la fin, tout le ciel est en or.
 fn feu_final(m: &Monde, l: &Lumiere, q: f32) {
-    let bouquet = 11.0;
     for i in 0..34 {
-        let d = if i < 18 { 0.2 + i as f32 * 0.58 + hasard(i) * 0.25 } else { bouquet + (i - 18) as f32 * 0.11 }; if q < d { continue; }
+        let (d, b) = fusee(i); if q < d { continue; }
         let c = hex(if i < 18 { TONS[i as usize * 5 % 6] } else { [0xffc83c, 0xffe48a, 0xffa83c][i as usize % 3] });
-        let b = vec2(if i % 4 == 1 { PHARE_X - 14.0 + hasard(i * 5) * 40.0 } else { 74.0 + hasard(i * 5) * 340.0 }, 20.0 + hasard(i * 5 + 1) * 62.0); let a = vec2(b.x + (240.0 - b.x) * 0.45, 214.0);
+        let a = vec2(b.x + (240.0 - b.x) * 0.45, 214.0);
         let k = (q - d) / 0.8; let p = |k: f32| vec2(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * (1.0 - (1.0 - k).powi(2)));
         if k < 1.0 { let v: Vec<(Vec2, f32)> = (0..=8).map(|j| { let u = j as f32 / 8.0; (p((k - 0.26 * (1.0 - u)).max(0.0)), 0.2 + 1.5 * u) }).collect(); ruban(&v, alpha(mix(c, WHITE, 0.4), 0.85)); let o = p(k); eclat(o.x, o.y, 4.0, hex(0xfff6d0)); continue; }
         let long = if i >= 18 { 3.0 } else { 1.9 }; let u = (q - d - 0.8) / long; if u >= 1.0 { continue; }

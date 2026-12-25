@@ -10,6 +10,7 @@ pub const CHEZ_LUI: f32 = 264.0;
 /// À quelle distance devant lui il le pose, et d'où il le ramasse.
 pub const BRAS_TENDU: f32 = 10.0;
 
+#[derive(Clone)]
 pub struct Seau { pub x: f32, pub plein: bool,
     /// Ce qu'il a pêché.
     pub poissons: u8,
