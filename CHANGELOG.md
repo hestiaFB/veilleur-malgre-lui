@@ -9,6 +9,13 @@ Dans certaines scènes, un objet venu d'une autre scène apparaissait dans ses m
 
 **7 autres scènes corrigées** : Étendre le linge ; Compter entre l'éclair et le tonnerre ; Le sous-marin ; Le changement d'heure ; La radio : elle capte de la musique ; L'île était une tortue ; Coupez ! Et deux réparations du toit.
 
+**1 scène améliorée** : L'autre phare.
+
+**La page du Veilleur** est mieux rangée.
+
+- **Les scènes** sont classées en douze rayons, avec leur numéro, et une recherche par titre ou par numéro. Les réparations y sont aussi.
+- **« En ce moment »**, sous l'animation, dit ce qui se joue : la scène, l'événement, l'étape et le dernier appui reçu. On peut y rejouer la scène, avec ou sans son événement.
+
 ## 1.3.1 — Un vrai coup de balai
 
 **6 scènes améliorées** : Balayer l'île, et le crabe ; Le bernard-l'ermite ; L'iceberg accoste ; Lire le journal ; Le nid ; Le feu d'artifice (avant : L'allumette de trop).

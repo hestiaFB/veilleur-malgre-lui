@@ -323,7 +323,7 @@ pub enum Gag {
     /// Le crabe clignote, puis il rend le bout de câble. La pluie du petit nuage. Le toit fait le tour de l'horizon. La baleine a le nez rouge, et son éternuement gèle.
     CrabePhare, BoutCable, PluiePerso, ToitHorizon, Enrhume, EternueGele,
     /// La moustache du phare. Le parachute sur toute l'île. Les canetons. Le bras de fer. La photo de la mouette. Le papillon sur son nez. Les deux phares se répondent. Sa moustache dans le ciel.
-    MoustachePhare, VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, Reponse, MoustacheCiel,
+    MoustachePhare, VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, PhareCoule, MoustacheCiel,
     /// Les réparations : le phare tourne, il éternue des étincelles, sa moustache s'ouvre en parapluie, tout s'éteint sauf la lampe, il frotte avec sa moustache.
     Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
     /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
@@ -355,7 +355,11 @@ pub enum Trace { Epave, Girafe, Botte, Bernard, Boulet, Etiquettes, Fusee, Domin
 /// Ce qu'on peut toucher du doigt, en plus du gardien, du phare, de la mouette et de la mer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Touche { Feu, Pin, Tente, Maison, Astre, Ciel }
-impl Touche { pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 2.6 } } }
+impl Touche {
+    /// Pour dire à la page ce qui a été touché.
+    pub fn nom(self) -> &'static str { match self { Touche::Feu => "feu", Touche::Pin => "pin", Touche::Tente => "tente", Touche::Maison => "maison", Touche::Astre => "astre", Touche::Ciel => "ciel" } }
+    pub fn duree(self) -> f32 { match self { Touche::Feu => 1.3, Touche::Pin => 1.8, Touche::Tente => 1.8, Touche::Maison => 2.2, Touche::Astre => 2.0, Touche::Ciel => 2.6 } }
+}
 
 /// Ce qui peut lâcher, de la simple ampoule au phare en tas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -401,6 +405,10 @@ pub enum Role {
     /// Réaction à un clic.
     Clic,
 }
+
+/// Les rayons du menu, dans l'ordre du document des scripts. La page les connaît par leur rang.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Rayon { Travail, #[default] Quotidien, Etabli, Histoires, VraieMeteo, Fetes, Rares, Huissier, Pannes, Reparations, Catastrophes, Heureuses, Doigt }
 
 /// Ce qui fait rire dans une scène. Jamais deux fois le même effet dans une histoire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -568,6 +576,12 @@ pub struct Scene {
     /// Nom affiché dans le menu. Vide = absente du menu.
     #[serde(default)]
     pub titre: String,
+    /// Sa place dans le menu, la même que dans le document des scripts.
+    #[serde(default)]
+    pub rayon: Rayon,
+    /// Son numéro dans le document des scripts. 0 : elle n'y est pas.
+    #[serde(default)]
+    pub numero: u16,
     /// Chances relatives d'être tirée.
     #[serde(default = "un")]
     pub poids: u32,

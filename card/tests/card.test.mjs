@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 Object.assign(globalThis,{HTMLElement:class{},customElements:{get:()=>1},document:{querySelector:()=>null}});
-const {message,headline,fitted}=await import('../src/card.js');
+const {message,headline,fitted,shelves,nowPlaying}=await import('../src/card.js');
 
 const home={latitude:45.123456,longitude:3.987654};
 test('the air, the length and the place, on one line',()=>{
@@ -35,4 +35,11 @@ test('a mere weather entity: the words of Home Assistant, and nothing for what i
 test('the time in the format chosen in Home Assistant',()=>{
  const at=(language,time_format)=>headline({},{locale:{language,time_format}},evening).time;
  assert.deepEqual([at('fr','12').replace(/\s/g,' '),at('en','24'),at('en','language').replace(/\s/g,' ')],['06:53 PM','18:53','06:53 PM']);
+});
+
+test('the scenes and what is playing, as the game tells them',()=>{
+ assert.deepEqual(shelves('le_bois\tCouper du bois\t0\t10\t-,Gel\nvu_d_en_haut\tVu d\'en haut\t11\t0\t\n'),[
+  {name:'le_bois',title:'Couper du bois',shelf:0,number:10,events:[null,'Gel']},{name:'vu_d_en_haut',title:'Vu d\'en haut',shelf:11,number:0,events:[]}]);
+ assert.deepEqual(nowPlaying('1\tle_bois\tCouper du bois\t0\t10\t2\t3\t9\tPose(Hache, 1.5)\t4\tciel'),
+  {state:1,name:'le_bois',title:'Couper du bois',shelf:0,number:10,event:2,step:3,steps:9,doing:'Pose(Hache, 1.5)',taps:4,tapped:'ciel'});
 });

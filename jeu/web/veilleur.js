@@ -13,22 +13,27 @@ function options() {
 }
 function sauvegarde() { try { return localStorage.getItem(CLE) || ""; } catch { return ""; } }
 
-// Le programme envoie la liste de ses saynètes : nom, titre, et 1 pour un grand événement.
+// Les rayons du menu, dans l'ordre du document des scripts (Rayon dans src/scenes.rs).
+const RAYONS = ["Son travail", "Sa vie de tous les jours", "L'établi et la radio", "Les grandes histoires", "La vraie météo", "Les fêtes et les saisons", "Les scènes rares", "Après l'huissier", "Les petites pannes", "Les réparations", "Les catastrophes de fin", "Les fins heureuses"];
+// Le programme envoie la liste de ses saynètes : nom, titre, rayon, numéro, événements.
 function remplirMenu(texte) {
   carte.dire("scenes", texte);
-  const rayons = [0, 1, 2].map((r) => document.querySelector(`[data-rayon="${r}"]`));
-  for (const r of rayons) r.replaceChildren();
-  const ajouter = (ou, titre, action) => {
+  const menu = document.getElementById("menu"), scenes = texte.split("\n").filter(Boolean).map((l) => l.split("\t"));
+  const bouton = (titre, action) => {
     const li = document.createElement("li"), b = document.createElement("button");
     b.textContent = titre;
     b.onclick = () => { action(); fermerMenu(); };
-    li.append(b); ou.append(li);
+    li.append(b); return li;
   };
-  ajouter(rayons[0], "Au hasard", () => { commandes |= 2; });
-  for (const l of texte.split("\n").filter(Boolean)) {
-    const [nom, titre, rayon] = l.split("\t");
-    ajouter(rayons[rayon], titre, () => { demande = nom; });
-  }
+  menu.replaceChildren(...RAYONS.flatMap((nom, r) => {
+    const d = scenes.filter((s) => Number(s[2]) === r);
+    if (!d.length) return [];
+    const h = document.createElement("h2"), ul = document.createElement("ul");
+    h.textContent = nom;
+    if (nom === "Les petites pannes") ul.append(bouton("Au hasard", () => { commandes |= 2; }));
+    ul.append(...d.map(([n, titre]) => bouton(titre, () => { demande = n; })));
+    return [h, ul];
+  }));
 }
 function ouvrirMenu(oui) {
   document.getElementById("menu").hidden = !oui;
@@ -43,7 +48,7 @@ miniquad_add_plugin({
     const decalage = () => new Date().getTimezoneOffset();
     o.env.veilleur_heure = () => Date.now() / 1000 - decalage() * 60;
     o.env.veilleur_decalage = () => -decalage() / 60;
-    o.env.veilleur_commandes = () => { const c = commandes | (carte.nouveau ? 4 : 0); commandes = 0; return c; };
+    o.env.veilleur_commandes = () => { const c = commandes | (carte.nouveau ? 4 : 0) | (carte.suivi ? 8 : 0); commandes = 0; return c; };
     o.env.veilleur_lire = (quoi, p, max) => {
       const b = new TextEncoder().encode(quoi === 0 ? sauvegarde() : quoi === 1 ? options() : quoi === 2 ? demande : carte.ambiance);
       if (quoi === 2) demande = "";
@@ -53,6 +58,7 @@ miniquad_add_plugin({
       return b.length;
     };
     o.env.veilleur_menu = (p, n) => remplirMenu(new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, p, n).slice()));
+    o.env.veilleur_maintenant = (p, n) => carte.dire("joue", new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, p, n).slice()));
     o.env.veilleur_ecrire = (p, n) => {
       const t = new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, p, n).slice());
       try { localStorage.setItem(CLE, t); } catch { /* navigation privée : on joue sans sauvegarder */ }

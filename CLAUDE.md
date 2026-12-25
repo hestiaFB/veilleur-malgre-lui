@@ -14,7 +14,7 @@ Un **complément visuel de Hestia Weather** (domaine `hestia_keeper`, page `/hes
 3. **Hestia Weather** se lit par `hass.data["hestia_weather_api"]` (version 1) et ses entités par leur identifiant unique, jamais par ses réglages. Sans elle, une entité météo.
 4. **Seul le temps observé change le ciel**, jamais une prévision ni un simple risque.
 5. En vigilance orange ou rouge, pas de gag avec le danger du moment (`prudente` dans les saynètes).
-6. **Une saynète ajoutée** porte un titre, avec ses mots anglais et allemands dans `frontend/words.ts` (un test le vérifie).
+6. **Une saynète ajoutée** porte un titre, avec ses mots anglais et allemands dans `frontend/words.ts`, et sa place dans le menu : `rayon` et `numero`, les mêmes que dans le document des scripts (des tests le vérifient).
 7. **Performance** : rien ne tourne quand personne ne regarde. Le jeu se met en pause hors de l'écran, et le Python n'écoute que pour une carte affichée.
 8. **Licences** : aucun dessin, son, texte ni code pris ailleurs. Après un changement de `Cargo.lock` : `python3 jeu/licences.py`.
 9. Le domaine et le type de carte (`custom:hestia-keeper-card`) ne changent jamais.

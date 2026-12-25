@@ -209,6 +209,12 @@ pub struct Monde {
     pub effets: Vec<(Effet, f32, f32)>,
     /// Ce qui a déjà fait rire dans cette histoire. L'événement imposé, pour les essais.
     sortes: Vec<Sorte>, sec: bool, pub greffe: Option<usize>,
+    /// L'événement choisi dans le menu pour la prochaine carte : (carte, 0 sans événement, 1 pour le premier).
+    impose: Option<(usize, usize)>,
+    /// L'événement de la carte en cours : 0 sans événement, 1 pour le premier.
+    variante: usize,
+    /// Le dernier appui reçu, et combien depuis le début. Pour savoir ce qui a fait réagir l'île.
+    pub appuis: (u32, &'static str),
     /// Ce qu'il porte, et la mouette : avec depuis quand.
     pub habits: Vec<(Habit, f32)>,
     /// Les bâtons de l'ardoise, et depuis quand le dernier y est. Les bûches du tas.
@@ -252,6 +258,10 @@ const VIDE: (f32, f32) = (1.0, 10.0);
 /// Une bulle reste au moins le temps d'être lue.
 fn duree_bulle(s: f32) -> f32 { s.max(1.3) }
 
+/// Une ligne du menu. `temps` : un élément par événement, avec le temps qu'il demande.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub struct Choix { pub nom: String, pub titre: String, pub rayon: Rayon, pub numero: u16, pub temps: Vec<Option<Ciel>> }
+
 impl Monde {
     pub fn new(scenes: Vec<Scene>, sauvegarde: Sauvegarde, temps: Temps, ambiance: Option<Ambiance>, graine: u32) -> Self {
         let mut m = Monde {
@@ -259,7 +269,7 @@ impl Monde {
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
             objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
-            sortes: vec![], sec: false, greffe: None, habits: vec![], batons: (0, 9.0), bois: 4, plan: LARGE, plan_vise: LARGE, insiste: (0, 9.0),
+            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, plan: LARGE, plan_vise: LARGE, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -423,6 +433,7 @@ impl Monde {
     pub fn porte(&self, h: Habit) -> Option<f32> { self.habits.iter().find(|x| x.0 == h).map(|x| x.1) }
     /// L'événement qui se greffe, ou rien. Le temps du jour passe d'abord, et rien ne fait rire deux fois de la même façon.
     fn greffer(&mut self, v: &[Greffe], sec: bool) -> Option<usize> {
+        if let Some((_, n)) = self.impose { return n.checked_sub(1).filter(|n| *n < v.len()); }
         if let Some(n) = self.greffe { return (!v.is_empty()).then(|| n % v.len()); }
         let libre = |g: &Greffe| g.sorte.map_or(true, |s| !self.sortes.contains(&s));
         let temps: Vec<usize> = (0..v.len()).filter(|&i| v[i].si.is_some_and(|c| self.observe(c) && (!sec || matches!(c, Ciel::Pluie | Ciel::PluieEtVent))) && (sec || libre(&v[i]))).collect();
@@ -462,6 +473,8 @@ impl Monde {
 
     /// La suite de la scénette, ou rien si elle est finie. Une panne est toujours réparée avant de continuer.
     fn choisir(&mut self) -> Option<usize> {
+        // La réparation choisie au menu passe avant le tirage.
+        if let (Some(p), Some(Morceau::Scene(i))) = (self.phare.panne, self.programme.front()) { if self.scenes[*i].repare == Some(p) { let i = *i; self.programme.pop_front(); return Some(i); } }
         if let Some(p) = self.phare.panne { if let Some(i) = self.piocher(|s| s.repare == Some(p)) { return Some(i); } }
         if self.reste > 4.0 && !matches!(self.programme.front(), Some(Morceau::Scene(_))) { return self.occupation(); }
         while let Some(m) = self.programme.pop_front() {
@@ -579,7 +592,11 @@ impl Monde {
         // Avant de réparer, il note la panne sur l'ardoise.
         if self.scenes[i].role == Role::Reparation && self.batons.0 < self.phare.compte { l.extend([Etape::Marcher(Lieu::Ardoise), Etape::Regarder(Cote::Droite), Etape::Pose(Pose::Craie, 0.5), Etape::Baton, Etape::Pose(Pose::Craie, 0.5)]); }
         self.sec = self.scenes[i].pluie == Some(false) && self.pluie();
+        // Ce qui a été choisi au menu ne vaut que pour cette carte.
+        if self.impose.is_some_and(|x| x.0 != i) { self.impose = None; }
+        self.variante = 0;
         self.derouler(&brut, &mut l);
+        self.impose = None;
         // Interrompu tout à l'heure, il revient au même endroit et continue.
         if self.calme() { if let Some((j, suite)) = self.coupee.take() { if j == i { l = suite; } } }
         self.etapes = l;
@@ -633,7 +650,7 @@ impl Monde {
                     l.extend(l_[k].clone());
                 }
                 Etape::Evenement(v, normal) => match self.greffer(v, self.sec) {
-                    Some(k) => { if let Some(x) = v[k].sorte { self.sortes.push(x); } self.derouler(&v[k].fait, l); }
+                    Some(k) => { self.variante = k + 1; if let Some(x) = v[k].sorte { self.sortes.push(x); } self.derouler(&v[k].fait, l); }
                     None => self.derouler(normal, l),
                 },
                 Etape::Repeter(n, v) => for _ in 0..*n { self.derouler(v, l); },
@@ -667,27 +684,51 @@ impl Monde {
         }
     }
 
-    /// Le menu : (nom, titre, rayon). Rayons : 0 petites pannes, 1 grosses catastrophes, 2 sa petite vie.
-    pub fn menu(&self) -> Vec<(String, String, u8)> {
-        self.scenes.iter().filter(|s| !s.titre.is_empty()).filter_map(|s| Some((s.nom.clone(), s.titre.clone(), match s.role { Role::Panne => 0, Role::Chute => 1, Role::Vie | Role::Travail | Role::Fin => 2, _ => return None }))).collect()
+    /// Le menu, dans l'ordre du document des scripts.
+    pub fn menu(&self) -> Vec<Choix> {
+        let mut v: Vec<&Scene> = self.scenes.iter().filter(|s| !s.titre.is_empty() && !matches!(s.role, Role::Ouverture | Role::Clic)).collect();
+        v.sort_by_key(|s| (s.rayon, match s.numero {
+            // Le cadeau de Noël, écrit après les autres, suit le traîneau.
+            180 => (89, 1), 0 => (u16::MAX, 0), n => (n, 0),
+        }));
+        v.iter().map(|s| Choix { nom: s.nom.clone(), titre: s.titre.clone(), rayon: s.rayon, numero: s.numero, temps: s.greffes().iter().map(|g| g.si).collect() }).collect()
     }
+    /// Ce qui se joue en ce moment, pour la page, séparé par des tabulations : l'état (0 rien, 1 une carte, 2 le rideau), le nom, le titre,
+    /// le rayon, le numéro, l'événement (0 sans), l'étape, le nombre d'étapes, l'étape en clair, le nombre d'appuis et le dernier.
+    pub fn maintenant(&self) -> String {
+        let (n, quoi) = self.appuis;
+        let etat = if matches!(self.rideau, Rideau::Ferme | Rideau::Noir) { 2 } else { self.courante.is_some() as u8 };
+        let Some(s) = self.scene().filter(|_| etat == 1) else { return format!("{etat}\t\t\t0\t0\t0\t0\t0\t\t{n}\t{quoi}") };
+        let mut e = self.etapes.get(self.etape).map(|e| format!("{e:?}")).unwrap_or_default();
+        if e.chars().count() > 70 { e = e.chars().take(69).chain(['…']).collect(); }
+        format!("1\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{e}\t{n}\t{quoi}", s.nom, s.titre, s.rayon as u8, s.numero, self.variante, (self.etape + 1).min(self.etapes.len()), self.etapes.len())
+    }
+    /// Vaut autre chose dès que `maintenant` change : la page n'est prévenue qu'à ce moment-là.
+    pub fn repere(&self) -> (Option<usize>, usize, usize, bool, u32) { (self.courante, self.etape, self.variante, matches!(self.rideau, Rideau::Ferme | Rideau::Noir), self.appuis.0) }
     /// Joue tout de suite une scénette construite autour de la carte choisie.
-    pub fn montrer(&mut self, nom: &str) -> bool {
+    /// « le_bois », ou « le_bois 2 » pour son deuxième événement (0 : sans événement).
+    pub fn montrer(&mut self, choix: &str) -> bool {
+        let (nom, n) = choix.split_once(' ').map_or((choix, None), |(a, b)| (a, b.parse::<usize>().ok()));
         let Some(i) = self.scenes.iter().position(|s| s.nom == nom) else { return false };
         self.autour(i);
+        self.impose = n.map(|n| (i, n));
+        // Un événement qui demande un temps particulier vient avec lui.
+        if let Some(c) = n.and_then(|n| self.scenes[i].greffes().get(n.wrapping_sub(1)).and_then(|g| g.si)) { self.imposer(c); }
         true
+    }
+    /// Le temps d'une carte choisie au menu, jusqu'au prochain rideau.
+    fn imposer(&mut self, c: Ciel) {
+        let a = Air::pour(c);
+        self.temps_force = Some((a, self.temps_force.map_or(self.blanc, |f| f.1)));
+        (self.meteo, self.air) = (a.meteo(), a);
+        if a.neige > 0.0 { self.blanc = 1.0; }
     }
     fn autour(&mut self, i: usize) {
         self.lever_de_rideau(Some(i));
         if let Some(h) = self.scenes[i].humeur { self.sauvegarde.humeur = 4 * h; }
         if let Some(n) = self.scenes[i].etiquettes { self.etiquettes = n; }
         if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
-        if let Some(c) = self.scenes[i].seulement {
-            let a = Air::pour(c);
-            self.temps_force = Some((a, self.blanc));
-            (self.meteo, self.air) = (a.meteo(), a);
-            if a.neige > 0.0 { self.blanc = 1.0; }
-        }
+        if let Some(c) = self.scenes[i].seulement { self.imposer(c); }
         if let Some(n) = self.scenes[i].radio { self.radio = n; }
         let (f, s) = (self.scenes[i].fete, self.scenes[i].saison);
         self.date_forcee = f.filter(|f| !self.temps.est(*f)).map(|f| self.temps.date(f)).or(s.filter(|s| *s != self.temps.saison()).map(|s| self.temps.jour_de(s)));
@@ -1359,7 +1400,7 @@ mod tests {
     fn le_menu() {
         let mut m = monde(12.0, Meteo::Clair, 2);
         assert!(m.scenes.iter().all(|s| !matches!(s.role, Role::Panne | Role::Chute | Role::Vie | Role::Travail) || !s.titre.is_empty()), "une carte sans titre");
-        for (n, _, _) in m.menu() {
+        for n in m.menu().into_iter().map(|c| c.nom) {
             assert!(m.montrer(&n), "{n}");
             for _ in 0..45 { m.avancer(1.0 / 30.0); }
             assert_eq!(m.scene().map(|s| s.nom.clone()), Some(n));
@@ -1369,6 +1410,24 @@ mod tests {
         m.passer();
         for _ in 0..90 { m.avancer(1.0 / 30.0); }
         assert!(m.heure_forcee.is_none());
+    }
+
+    /// Chaque scène du menu se rejoue sans événement, ou avec celui qu'on veut, et la page sait lequel. Il ne vaut que pour elle.
+    #[test]
+    fn les_versions() {
+        let mut m = monde(12.0, Meteo::Clair, 5);
+        for c in m.menu() {
+            assert!((c.rayon == Rayon::Heureuses) == (c.numero == 0), "{} sans numéro", c.nom);
+            for n in 0..=c.temps.len() {
+                assert!(m.montrer(&format!("{} {n}", c.nom)));
+                for _ in 0..45 { m.avancer(1.0 / 30.0); }
+                let dit = m.maintenant();
+                let d: Vec<&str> = dit.split('\t').collect();
+                assert_eq!((d.len(), d[0], d[1], d[5].parse()), (11, "1", c.nom.as_str(), Ok(n)), "{dit}");
+                assert!(m.impose.is_none());
+                if let Some(t) = n.checked_sub(1).and_then(|n| c.temps[n]) { assert!(m.temps_force.is_some(), "{} {n} sans son temps ({t:?})", c.nom); }
+            }
+        }
     }
 
     /// Les nuages avancent d'un pas régulier, même après des heures et quand l'heure change.

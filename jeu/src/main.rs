@@ -26,6 +26,7 @@ mod journal;
 mod meche;
 mod nid;
 mod choc;
+mod autre_phare;
 mod lumiere;
 mod memoire;
 mod memorables;
@@ -194,13 +195,14 @@ async fn jeu(o: Options) {
     }
 
     plateforme::publier_menu(&m.menu());
-    let evenements: Vec<String> = m.menu().into_iter().filter(|e| e.2 == 1).map(|e| e.0).collect();
+    let evenements: Vec<String> = m.menu().into_iter().filter(|c| c.rayon == scenes::Rayon::Catastrophes).map(|c| c.nom).collect();
     const TOUCHES: [KeyCode; 12] = [KeyCode::F1, KeyCode::F2, KeyCode::F3, KeyCode::F4, KeyCode::F5, KeyCode::F6, KeyCode::F7, KeyCode::F8, KeyCode::F9, KeyCode::F10, KeyCode::F11, KeyCode::F12];
     let mut plein = o.veille || o.plein;
     if o.veille { show_mouse(false); }
     let debut = get_time();
     let mut souris: Option<(f32, f32)> = None;
     let mut maj_temps = 0.0;
+    let mut dit = None;
     loop {
         #[cfg(not(target_arch = "wasm32"))]
         let t0 = std::time::Instant::now();
@@ -232,10 +234,16 @@ async fn jeu(o: Options) {
                 let (x, y) = (v.x0 + p.0 * k, v.y0 + p.1 * k);
                 match dessin::cible(&m, x, y) {
                     // À force de se faire chasser, la mouette se vexe.
-                    Some(n) => if m.jouer(n) && n == "moquerie" { m.vexer(1); },
-                    None => if m.touche.is_none() { m.touche = rares::sous_le_doigt(&m, x, y).map(|q| (q, 0.0, x, y)); },
+                    Some(n) => { m.appuis = (m.appuis.0 + 1, n); if m.jouer(n) && n == "moquerie" { m.vexer(1); } }
+                    None => {
+                        let q = rares::sous_le_doigt(&m, x, y);
+                        m.appuis = (m.appuis.0 + 1, q.map_or("rien", |q| q.nom()));
+                        if m.touche.is_none() { m.touche = q.map(|q| (q, 0.0, x, y)); }
+                    }
                 }
             }
+            // La page qui montre ce qui se joue est prévenue à chaque changement, et seulement là.
+            if bouton & 8 != 0 { let r = Some(m.repere()); if r != dit { dit = r; plateforme::publier_maintenant(&m.maintenant()); } }
         }
         // 60 images par seconde au plus, et le ventilateur reste calme.
         #[cfg(not(target_arch = "wasm32"))]
