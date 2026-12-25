@@ -21,7 +21,7 @@ C'est un complément visuel de [Hestia Weather](https://github.com/hestiaFB/hest
 
 - **Une carte** pour vos tableaux de bord : une petite histoire qui ne se répète pas, de jour comme de nuit, avec un bouton plein écran.
 - **La vraie météo** : pluie, neige, vent, brouillard, orage et nuages suivent ceux de la maison. Le jour et la nuit aussi.
-- **Une page** dans le panneau Hestia-FB, sous Météo, pour voir l'histoire en grand et lancer la saynète de votre choix.
+- **Une page** dans le panneau Hestia-FB, sous Météo, pour voir l'histoire en grand, savoir ce qui se joue et lancer la scène de votre choix.
 
 Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, ni capteur. Il lit la météo et ne commande rien. Rien ne sort de chez vous.
 

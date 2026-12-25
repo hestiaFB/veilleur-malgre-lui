@@ -27,13 +27,10 @@ pub fn tourne(m: &Monde) -> Option<f32> { m.gag(Gag::Tourne).map(|q| q * 2.4 * l
 pub fn facade(m: &Monde, y: f32, depart: f32) -> Option<(f32, f32)> { let Some(a) = tourne(m) else { return Some((0.0, 1.0)) }; let a = a + depart; (a.cos() > 0.08).then(|| (a.sin() * tour(y) * 0.92, a.cos())) }
 /// Le coup de pied a rallumé la lampe, et éteint tout le reste.
 pub fn noir_partout(m: &Monde) -> f32 { m.gag(Gag::NoirPartout).map_or(0.0, |q| passage(q, 60.0).min(1.0)) }
-/// Ma lampe, et celle d'en face : la conversation, ou les étincelles d'un éternuement.
+/// Ma lampe, pendant les étincelles d'un éternuement.
 pub fn ma_lampe(m: &Monde) -> Option<f32> {
-    if m.gag(Gag::Reponse).is_some() { return Some(if tour_de_parole(m) == 0 { 1.0 } else { 0.1 }); }
     m.gag(Gag::Etincelles).map(|q| if (q * 14.0).sin() > 0.0 { 1.0 } else { 0.1 })
 }
-fn tour_de_parole(m: &Monde) -> usize { let q = (m.gag(Gag::Reponse).unwrap_or(0.0) / 2.8).fract(); if q < 0.36 { 0 } else if (0.5..0.86).contains(&q) { 1 } else { 2 } }
-pub fn sa_lampe(m: &Monde) -> Option<bool> { m.gag(Gag::Reponse).map(|_| tour_de_parole(m) == 1) }
 /// La corne de brume couche tout ce qui dépasse.
 pub fn corne(m: &Monde) -> f32 { m.gag(Gag::Corne).map_or(0.0, |q| passage(q, 2.4)) }
 /// Quelqu'un frappe, derrière les planches.

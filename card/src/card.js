@@ -91,6 +91,17 @@ export function headline(infos, hass, now = new Date()) {
   };
 }
 
+/** The game's scenes, one by line: « name, title, shelf, number, events », in the order of the scripts. Each event says the weather it needs, or « - ». */
+export const shelves = (text) => text.split("\n").filter(Boolean).map((l) => {
+  const [name, title, shelf, number, events] = l.split("\t");
+  return { name, title, shelf: Number(shelf), number: Number(number), events: events ? events.split(",").map((w) => (w === "-" ? null : w)) : [] };
+});
+/** What is playing: `state` 0 nothing for a moment, 1 a scene, 2 the curtain. */
+export function nowPlaying(text) {
+  const [state, name, title, shelf, number, event, step, steps, doing, taps, tapped] = text.split("\t");
+  return { state: Number(state), name, title, shelf: Number(shelf), number: Number(number), event: Number(event), step: Number(step), steps: Number(steps), doing, taps: Number(taps), tapped };
+}
+
 const STYLE = `
   :host { display: block; height: 100% }
   ha-card { display: block; position: relative; overflow: hidden; height: 100%; min-height: 120px; border: 0; background: #5a5a90 }
@@ -303,17 +314,19 @@ class KeeperCard extends HTMLElement {
         value && el("div", "degrees", value, s.range && el("p", "range", s.range)))));
   }
 
-  /** The scenes of the story, once it runs: « name, title, shelf » by line (0 a small breakdown, 1 a big disaster, 2 his daily life). */
-  scenes = [];
-  /** Plays one scene of the story now, or the next sketch without a name. Used by its page in the panel. */
-  play(scene) {
-    if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: scene ? { scene } : { suivante: true } }, location.origin);
+  // For its page in the panel. The scenes of the story, once it runs, and what is playing, only for a page that asks for it.
+  scenes = []; playing; #telling = false;
+  get telling() { return this.#telling; }
+  set telling(on) { this.#telling = Boolean(on); this.#send(); }
+  /** Plays one scene of the story now, or the next sketch without a name. `event`: 0 for the scene alone, 1 for its first event; without it, chance decides. */
+  play(scene, event) {
+    if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: scene ? { scene: event === undefined ? scene : `${scene} ${event}` } : { suivante: true } }, location.origin);
   }
 
   #sent = "";
   #send() {
     if (!this.#ready) return;
-    const d = { ambiance: this.#message, pause: !this.#visible || this.#waits, ...QUALITIES[this.#config.quality] }, key = JSON.stringify(d);
+    const d = { ambiance: this.#message, pause: !this.#visible || this.#waits, ...(this.#telling ? { suivi: true } : {}), ...QUALITIES[this.#config.quality] }, key = JSON.stringify(d);
     if (key === this.#sent) return;
     this.#sent = key;
     this.#frame.contentWindow?.postMessage({ veilleur: d }, location.origin);
@@ -337,8 +350,12 @@ class KeeperCard extends HTMLElement {
     if (!this.#frame || e.source !== this.#frame.contentWindow || e.origin !== location.origin) return;
     switch (e.data?.veilleur) {
       case "scenes":
-        this.scenes = String(e.data.texte).split("\n").filter(Boolean).map((l) => { const [name, title, shelf] = l.split("\t"); return { name, title, shelf: Number(shelf) }; });
+        this.scenes = shelves(String(e.data.texte));
         this.dispatchEvent(new CustomEvent("keeper-scenes"));
+        break;
+      case "joue":
+        this.playing = nowPlaying(String(e.data.texte));
+        this.dispatchEvent(new CustomEvent("keeper-playing"));
         break;
       case "touche": this.#wake(); break;
       case "pret": clearTimeout(this.#timer); this.#over(); this.#ready = true; this.#send(); break;

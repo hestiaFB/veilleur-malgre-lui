@@ -1,6 +1,7 @@
 //! Ce qui change entre Linux et le navigateur : l'heure, la sauvegarde, les options.
 #[cfg(not(target_arch = "wasm32"))]
 mod ici {
+    use crate::monde::Choix;
     use std::path::PathBuf;
     fn dossier(var: &str, defaut: &str) -> Option<PathBuf> {
         std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute())
@@ -29,13 +30,15 @@ mod ici {
     }
     pub fn arguments() -> Vec<String> { std::env::args().skip(1).collect() }
     pub fn commandes() -> u32 { 0 }
-    pub fn publier_menu(_: &[(String, String, u8)]) {}
+    pub fn publier_menu(_: &[Choix]) {}
+    pub fn publier_maintenant(_: &str) {}
     pub fn demande() -> Option<String> { None }
     pub fn ambiance() -> Option<String> { None }
 }
 
 #[cfg(target_arch = "wasm32")]
 mod ici {
+    use crate::monde::Choix;
     // Fournies par web/veilleur.js
     extern "C" {
         fn veilleur_heure() -> f64;
@@ -44,6 +47,7 @@ mod ici {
         fn veilleur_ecrire(p: *const u8, n: i32);
         fn veilleur_commandes() -> i32;
         fn veilleur_menu(p: *const u8, n: i32);
+        fn veilleur_maintenant(p: *const u8, n: i32);
     }
     fn texte(quoi: i32) -> Option<String> {
         let mut b = vec![0u8; 65536];
@@ -59,11 +63,17 @@ mod ici {
     /// Les options viennent de l'adresse : ?heure=22&scene=le_poulpe
     pub fn arguments() -> Vec<String> { texte(1).map(|t| t.split('\n').map(String::from).collect()).unwrap_or_default() }
     pub fn commandes() -> u32 { unsafe { veilleur_commandes() as u32 } }
-    /// Donne à la page la liste des saynètes : une par ligne, « nom, titre, rayon ».
-    pub fn publier_menu(l: &[(String, String, u8)]) {
-        let t: String = l.iter().map(|(n, t, e)| format!("{n}\t{t}\t{e}\n")).collect();
+    /// Donne à la page la liste des saynètes : une par ligne, « nom, titre, rayon, numéro, événements ». Les événements : le temps que
+    /// chacun demande, ou « - », séparés par des virgules.
+    pub fn publier_menu(l: &[Choix]) {
+        let t: String = l.iter().map(|c| {
+            let e: Vec<String> = c.temps.iter().map(|t| t.map_or("-".into(), |t| format!("{t:?}"))).collect();
+            format!("{}\t{}\t{}\t{}\t{}\n", c.nom, c.titre, c.rayon as u8, c.numero, e.join(","))
+        }).collect();
         unsafe { veilleur_menu(t.as_ptr(), t.len() as i32) }
     }
+    /// Ce qui se joue en ce moment, pour une page qui le demande.
+    pub fn publier_maintenant(t: &str) { unsafe { veilleur_maintenant(t.as_ptr(), t.len() as i32) } }
     /// La saynète choisie dans le menu, s'il y en a une.
     pub fn demande() -> Option<String> { texte(2) }
     /// La vraie météo, envoyée par la carte Home Assistant. À lire quand commandes() le signale.

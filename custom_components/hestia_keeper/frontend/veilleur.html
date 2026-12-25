@@ -21,8 +21,6 @@ h1{margin:0;font-size:clamp(34px,7vw,64px);line-height:1.05;font-weight:800;text
 #menu ul:last-child{margin:0}
 #menu li button{width:100%;padding:4px 14px;line-height:1.2;white-space:normal;border-radius:14px;background:#ffeed6;text-align:left}
 #menu li button:hover{background:#ffd9ac}
-#menu [data-rayon="2"] button{background:#e4eef2}
-#menu [data-rayon="2"] button:hover{background:#c8dfe8}
 nav{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;border-radius:999px;background:#fffdf6;box-shadow:0 6px 24px #1a1a2559;transform:translate(-50%,90px);transition:transform .35s}
 .actif nav,.menu nav,nav:focus-within{transform:translate(-50%,0)}
 button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;color:#34405c;font:inherit;white-space:nowrap;cursor:pointer}
@@ -39,16 +37,10 @@ html.carte.arrete #message{display:block}
 <body>
 <canvas id="glcanvas" tabindex="0" role="img" aria-label="Un gardien moustachu en ciré jaune entretient un phare sur une île, sous l'œil d'une mouette"></canvas>
 <div id="accueil"><h1>Veilleur malgré lui</h1><p id="message">Il n'a qu'une chose à faire : garder le phare allumé.</p></div>
-<section id="menu" aria-label="Choisir une panne" hidden>
-<h2>Petites pannes</h2>
-<ul data-rayon="0"></ul>
-<h2>Grosses catastrophes</h2>
-<ul data-rayon="1"></ul>
-<h2>Son quotidien</h2>
-<ul data-rayon="2"></ul>
+<section id="menu" aria-label="Choisir une scène" hidden>
 </section>
 <nav aria-label="Commandes">
-<button id="evenements" aria-expanded="false" aria-controls="menu" title="Touche M">Pannes</button>
+<button id="evenements" aria-expanded="false" aria-controls="menu" title="Touche M">Scènes</button>
 <button id="suivante" title="Touche Espace">Suivant</button>
 <button id="plein" title="Touche F">Plein écran</button>
 </nav>
@@ -59,7 +51,7 @@ html.carte.arrete #message{display:block}
 "use strict";
 const CARTE = new URLSearchParams(location.search).has("carte") && window.parent !== window;
 /** Ce que la carte envoie, lu par veilleur.js. */
-const carte = { ambiance: "", nouveau: false, dire() {} };
+const carte = { ambiance: "", nouveau: false, suivi: false, dire() {} };
 
 if (CARTE) {
   document.documentElement.classList.add("carte");
@@ -99,9 +91,11 @@ if (CARTE) {
     if (typeof d.cadence === "number") cadence = Math.min(60, Math.max(0, d.cadence));
     if (typeof d.finesse === "number" && d.finesse !== finesse) { finesse = Math.min(3, Math.max(0.5, d.finesse)); window.onresize?.(); }
     if (typeof d.budget === "number" && d.budget !== budget) { budget = Math.min(4e6, Math.max(0, d.budget)); window.onresize?.(); }
-    // Le panneau Hestia-FB lance une saynète précise, ou la suivante. Ces deux-là appartiennent à veilleur.js.
+    // Le panneau Hestia-FB lance une saynète précise (« le_bois », ou « le_bois 1 » avec son premier événement), ou la suivante. Ces deux-là appartiennent à veilleur.js.
     if (typeof d.scene === "string") demande = d.scene;
     if (d.suivante === true) commandes |= 1;
+    // Une page qui montre ce qui se joue le demande : sans elle, rien n'est envoyé.
+    if (typeof d.suivi === "boolean") carte.suivi = d.suivi;
     if (typeof d.pause === "boolean" && d.pause !== pause) { pause = d.pause; if (!pause) reprendre(); }
   };
   window.addEventListener("message", (e) => {
@@ -1718,22 +1712,27 @@ function options() {
 }
 function sauvegarde() { try { return localStorage.getItem(CLE) || ""; } catch { return ""; } }
 
-// Le programme envoie la liste de ses saynètes : nom, titre, et 1 pour un grand événement.
+// Les rayons du menu, dans l'ordre du document des scripts (Rayon dans src/scenes.rs).
+const RAYONS = ["Son travail", "Sa vie de tous les jours", "L'établi et la radio", "Les grandes histoires", "La vraie météo", "Les fêtes et les saisons", "Les scènes rares", "Après l'huissier", "Les petites pannes", "Les réparations", "Les catastrophes de fin", "Les fins heureuses"];
+// Le programme envoie la liste de ses saynètes : nom, titre, rayon, numéro, événements.
 function remplirMenu(texte) {
   carte.dire("scenes", texte);
-  const rayons = [0, 1, 2].map((r) => document.querySelector(`[data-rayon="${r}"]`));
-  for (const r of rayons) r.replaceChildren();
-  const ajouter = (ou, titre, action) => {
+  const menu = document.getElementById("menu"), scenes = texte.split("\n").filter(Boolean).map((l) => l.split("\t"));
+  const bouton = (titre, action) => {
     const li = document.createElement("li"), b = document.createElement("button");
     b.textContent = titre;
     b.onclick = () => { action(); fermerMenu(); };
-    li.append(b); ou.append(li);
+    li.append(b); return li;
   };
-  ajouter(rayons[0], "Au hasard", () => { commandes |= 2; });
-  for (const l of texte.split("\n").filter(Boolean)) {
-    const [nom, titre, rayon] = l.split("\t");
-    ajouter(rayons[rayon], titre, () => { demande = nom; });
-  }
+  menu.replaceChildren(...RAYONS.flatMap((nom, r) => {
+    const d = scenes.filter((s) => Number(s[2]) === r);
+    if (!d.length) return [];
+    const h = document.createElement("h2"), ul = document.createElement("ul");
+    h.textContent = nom;
+    if (nom === "Les petites pannes") ul.append(bouton("Au hasard", () => { commandes |= 2; }));
+    ul.append(...d.map(([n, titre]) => bouton(titre, () => { demande = n; })));
+    return [h, ul];
+  }));
 }
 function ouvrirMenu(oui) {
   document.getElementById("menu").hidden = !oui;
@@ -1748,7 +1747,7 @@ miniquad_add_plugin({
     const decalage = () => new Date().getTimezoneOffset();
     o.env.veilleur_heure = () => Date.now() / 1000 - decalage() * 60;
     o.env.veilleur_decalage = () => -decalage() / 60;
-    o.env.veilleur_commandes = () => { const c = commandes | (carte.nouveau ? 4 : 0); commandes = 0; return c; };
+    o.env.veilleur_commandes = () => { const c = commandes | (carte.nouveau ? 4 : 0) | (carte.suivi ? 8 : 0); commandes = 0; return c; };
     o.env.veilleur_lire = (quoi, p, max) => {
       const b = new TextEncoder().encode(quoi === 0 ? sauvegarde() : quoi === 1 ? options() : quoi === 2 ? demande : carte.ambiance);
       if (quoi === 2) demande = "";
@@ -1758,6 +1757,7 @@ miniquad_add_plugin({
       return b.length;
     };
     o.env.veilleur_menu = (p, n) => remplirMenu(new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, p, n).slice()));
+    o.env.veilleur_maintenant = (p, n) => carte.dire("joue", new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, p, n).slice()));
     o.env.veilleur_ecrire = (p, n) => {
       const t = new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, p, n).slice());
       try { localStorage.setItem(CLE, t); } catch { /* navigation privée : on joue sans sauvegarder */ }

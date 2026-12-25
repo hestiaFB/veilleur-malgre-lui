@@ -55,7 +55,7 @@ pub fn tremblement(m: &Monde) -> (Vec2, f32) {
         Effet::Fusees => if m.phare.panne.is_none() { 0.8 * lisse(t / 1.5) } else { 0.0 }, Effet::Bouchon => coup(2.6, 3.2, *t, 0.7), Effet::PinTombe => coup(2.6, 0.75, *t, 0.5), Effet::Boulet => coup(4.0, crate::fins::CHOC, *t, 0.5),
         Effet::Depart => m.promenade().map_or(0.0, |(x, _, _, pas)| if *t < 1.7 { 0.8 } else if pas > 0.0 && x > -200.0 { 1.9 * (1.0 - pas.fract() * 1.6).max(0.0).powi(2) } else { 0.0 }), _ => 0.0 }).fold(0.0, f32::max);
     // Le phare qui touche le sol, c'est la fin de l'histoire : ça doit s'entendre avec les yeux.
-    let p = m.phare.depuis; let f = f.max(crate::choc::secousse(m));
+    let p = m.phare.depuis; let f = f.max(crate::choc::secousse(m)).max(crate::autre_phare::secousse(m));
     let f = f.max(match m.phare.panne { Some(Panne::Ecroule) => if p < 1.05 { 1.0 } else { coup(3.6, 1.05, p, 0.8) }, Some(Panne::Casse) => coup(3.2, 0.75, p, 0.6), Some(Panne::TombeG | Panne::TombeD) => if p < 1.0 { 0.5 } else { coup(5.0, 1.0, p, 1.0) }, Some(Panne::Explose) => coup(6.4, 0.0, p, 1.3).max(coup(2.0, 2.3, p, 0.35)), _ => 0.0 });
     (vec2((m.t * 43.0).sin(), (m.t * 57.0 + 1.0).sin() * 0.8) * f, 1.0 + 0.009 * f)
 }

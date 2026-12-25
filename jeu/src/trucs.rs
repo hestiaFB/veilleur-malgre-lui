@@ -12,11 +12,13 @@ const BOIS: u32 = 0xb8825a;
 /// Un accessoire qui joue tout seul, posé ou en vol.
 pub fn objet(m: &Monde, l: &Lumiere, k: Truc, a: &Acteur) {
     let t = m.t; let marche = !a.arrive(); let f = if a.gauche { -1.0 } else { 1.0 };
-    let tourne = marche && matches!(k, Truc::Manivelle | Truc::Tartine | Truc::Pain | Truc::Morceau(_) | Truc::PieceRadio | Truc::Botte | Truc::Bouteille | Truc::Poisson | Truc::Casquette | Truc::CasquetteRouge | Truc::Page | Truc::HacheCoincee | Truc::Marteau | Truc::Enveloppe);
+    let tourne = marche && matches!(k, Truc::Manivelle | Truc::Tartine | Truc::Pain | Truc::Morceau(_) | Truc::PieceRadio | Truc::Botte | Truc::Bouteille | Truc::Poisson | Truc::Casquette | Truc::CasquetteRouge | Truc::Page | Truc::Peigne | Truc::Marteau | Truc::Enveloppe);
     let pose = !marche && a.y > 190.0 && a.y < 216.0;
     if pose && !matches!(k, Truc::Page | Truc::Bouton) { ovale(a.x, a.y + 0.8, 5.0, 0.9, alpha(l.o(0x4c5040), 0.35)); }
     if k == Truc::Passager { let nage = a.y > 212.0; avec(en(a.x, a.y + if nage { (t * 2.2).sin() } else { 0.0 }) * ech(f, 1.0), || passager(l, t, nage, marche)); if nage { crate::visiteurs::ecume(m, l, a.x, a.y + 1.0, 22.0); } return; }
-    avec(en(a.x, a.y) * rot(if tourne { t * 8.0 } else { 0.0 }) * ech(f, 1.0), || if k == Truc::Facture { facture(l, 20.0 + (a.x - 166.0).max(0.0)) } else { dessin(m, l, k, a.age) });
+    // La bûche est plus lourde que la hache : elle passe dessous en tombant, et le manche reste en l'air.
+    let bascule = if k == Truc::HacheCoincee { let q = lisse(a.age / 0.3); en(0.0, -20.0 * q) * rot(3.1416 * q) } else { Affine2::IDENTITY };
+    avec(en(a.x, a.y) * bascule * rot(if tourne { t * 8.0 } else { 0.0 }) * ech(f, 1.0), || if k == Truc::Facture { facture(l, 20.0 + (a.x - 166.0).max(0.0)) } else { dessin(m, l, k, a.age) });
 }
 
 /// Un bout de papier, avec ses lignes.

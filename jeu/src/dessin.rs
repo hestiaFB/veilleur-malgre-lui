@@ -129,6 +129,7 @@ fn decor(m: &Monde, l: &Lumiere, v: &Vue) {
         for r in [14.0, 8.0] { ovale(*x, *y, r * t + 1.0, (r * t + 1.0) * 0.26, alpha(l.c(0xffffff), 0.5 * k)); }
     }
     crate::choc::devant(m, l);
+    crate::autre_phare::devant(m, l);
     faisceau(m, l);
     // La décharge : tout s'éteint autour de lui, et il passe devant tout le monde.
     if zap { effets::penombre(m, v); avec(if m.heros.haut { pivot(m) } else { en(0.0, 0.0) }, || heros::dessiner(m, l)); }
