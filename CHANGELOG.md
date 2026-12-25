@@ -4,9 +4,10 @@
 
 **La page du Veilleur** : sous l'animation, trois boutons mettent l'histoire en pause, reviennent à l'étape précédente ou passent à la suivante. En pause aussi.
 
-**4 scènes améliorées** : 1, 2, 3, soleil (avant : Cache-cache avec le crabe) ; Le sous-marin ; Les goélands voleurs ; L'encre.
+**7 scènes améliorées** : 1, 2, 3, soleil (avant : Cache-cache avec le crabe) ; Le sous-marin ; Les goélands voleurs ; L'encre ; Vu d'en haut ; La pizza volante ; Vitres : frotter.
 
 - **L'encre** : quand la pieuvre lui crache dessus, la tache reste sur son ciré jusqu'à la fin de l'histoire.
+- **La mouette** : elle freine avant de se poser, et elle ne reste plus assise dans le vide à côté de la galerie.
 
 **1 scène enlevée** : Compter les pannes.
 

@@ -968,7 +968,9 @@ impl Monde {
                 a.x = p.x; a.y = p.y + if dessus.contains(&o) { -6.0 } else if matches!(o, Objet::Seau | Objet::Talkie) { 0.0 } else if *o == Objet::Medaille { 7.0 } else { 12.0 }; a.tx = a.x; a.ty = a.y;
             }
         }
-        if self.perchee { let (x, y) = (self.heros.x, self.heros.y - 47.0); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
+        // Quand il lève la tête, la casquette part en arrière, et elle avec.
+        if self.perchee { let leve = |p: Pose| if p == Pose::TeteEnLair { 1.0 } else { 0.0 }; let k = lisser(self.depuis / 0.22); let k = leve(self.heros.avant) * (1.0 - k) + leve(self.heros.pose) * k;
+            let (x, y) = (self.heros.x + if self.heros.gauche { 2.8 } else { -2.8 } * k, self.heros.y - 47.0 + 1.7 * k); if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty) = (x, y, x, y); } }
         // Si elle est sur le toit quand il s'en va, elle part avec lui.
         if let Some((o, dx, dy)) = self.heros.suit {
             if let Some(a) = self.objets.get(&o) { self.heros.x = a.x + dx; self.heros.y = a.y + dy; }

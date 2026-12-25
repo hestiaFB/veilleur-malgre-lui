@@ -15,11 +15,16 @@ fn chiffre(n: usize) -> &'static [(f32, f32)] {
         _ => &[(-1.6, -2.5), (-0.1, -3.0), (1.5, -2.0), (0.9, -0.6), (-0.3, -0.2), (1.1, 0.1), (1.8, 1.4), (0.7, 2.8), (-0.5, 3.0), (-1.7, 2.3)],
     }
 }
-/// Le même tracé, sans ses angles : une courbe qui passe par tous les points. Les vrais coins restent des coins.
-fn lisser(p: &[(f32, f32)]) -> Vec<Vec2> {
-    let p: Vec<Vec2> = p.iter().map(|&(x, y)| vec2(x, y)).collect(); let n = p.len(); if n < 4 { return p; }
-    let coin = |i: usize| i == 0 || i == n - 1 || (p[i] - p[i - 1]).normalize().dot((p[i + 1] - p[i]).normalize()) < -0.1; let tangente = |i: usize| if coin(i) { Vec2::ZERO } else { (p[i + 1] - p[i - 1]) * 0.5 };
-    let mut v = vec![p[0]]; for i in 0..n - 1 { for j in 1..=5 { let k = j as f32 / 5.0; let (a, b) = (k * k, k * k * k); v.push(p[i] * (2.0 * b - 3.0 * a + 1.0) + tangente(i) * (b - 2.0 * a + k) + p[i + 1] * (3.0 * a - 2.0 * b) + tangente(i + 1) * (b - a)); } } v
+/// Le même tracé en courbes douces. À chaque angle vif, un nouveau trait commence, pour que la pointe reste pleine.
+fn traits(p: &[(f32, f32)]) -> Vec<Vec<Vec2>> {
+    let p: Vec<Vec2> = p.iter().map(|&(x, y)| vec2(x, y)).collect(); let n = p.len();
+    let coin = |i: usize| i == 0 || i == n - 1 || (p[i] - p[i - 1]).normalize().dot((p[i + 1] - p[i]).normalize()) < 0.1; let tangente = |i: usize| if coin(i) { Vec2::ZERO } else { (p[i + 1] - p[i - 1]) * 0.5 };
+    let mut v = vec![];
+    for i in 0..n - 1 {
+        if coin(i) { v.push(vec![p[i]]); } let u = v.last_mut().unwrap();
+        for j in 1..=5 { let k = j as f32 / 5.0; let (a, b) = (k * k, k * k * k); u.push(p[i] * (2.0 * b - 3.0 * a + 1.0) + tangente(i) * (b - 2.0 * a + k) + p[i + 1] * (3.0 * a - 2.0 * b) + tangente(i + 1) * (b - a)); }
+    }
+    v
 }
 /// Ce qui arrive d'un coup : un peu trop grand, puis à sa taille.
 fn surgit(q: f32) -> f32 { if q <= 0.0 { 0.0 } else { let k = (q / 0.12).min(1.0); k * (1.0 + 0.45 * (1.0 - lisse((q - 0.12) / 0.16))) } }
@@ -31,7 +36,7 @@ pub fn devant(m: &Monde) {
         for n in 0..3 {
             let k = surgit(q - n as f32 * PAS) * TAILLE; if k == 0.0 { continue; }
             avec(en(x + (n as f32 - 1.0) * 21.0, y) * rot((n as f32 - 1.0) * 0.1 + (m.t * 7.0 + n as f32).sin() * 0.03) * ech(k, k), || {
-                for (e, c) in [(2.6, bord), (1.35, if n == 2 { hex(0xff9a3c) } else { or })] { let v: Vec<(Vec2, f32)> = lisser(chiffre(n)).into_iter().map(|p| (p, e)).collect(); ruban(&v, c); }
+                for (e, c) in [(2.6, bord), (1.35, if n == 2 { hex(0xff9a3c) } else { or })] { for u in traits(chiffre(n)) { let v: Vec<(Vec2, f32)> = u.into_iter().map(|p| (p, e)).collect(); ruban(&v, c); } }
             });
         }
     }
