@@ -44,7 +44,7 @@ pub enum Pose {
     Surprise, Eternue, Trempe, Carbonise,
     /// Il a mis les doigts dedans : raide, au-dessus du sol, et on lui voit les os. Va avec l'effet Zap.
     Electrise,
-    Sonne, Plante, Vole, Suspendu,
+    Sonne, Plante, Pique, Vole, Suspendu,
     /// La vraie météo : il s'évente les pieds dans un seau, son parapluie se retourne, il pousse la neige, il la reçoit.
     Evente, Retourne, Pelle, Enneige,
     /// Les bras le long du corps, bien serré : il ne peut plus rien faire.

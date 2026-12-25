@@ -301,6 +301,8 @@ impl Monde {
     /// À quel point il est énervé, de 0 à 1. Ça monte à chaque panne, et ça retombe quand le phare remarche.
     pub fn enerve(&self) -> f32 { if self.phare.panne.is_some() { (0.4 + 0.12 * self.phare.compte as f32).min(1.0) } else { 0.0 } }
     /// La mouette rit quand il lui arrive malheur.
+    /// Depuis quand il a cette attitude : zéro à l'image même où il la prend.
+    pub fn age_de_la_pose(&self) -> f32 { if self.attitude() == self.attitude_prec { self.depuis } else { 0.0 } }
     pub fn moquerie(&self) -> bool { matches!(self.attitude(), Pose::Plante | Pose::Sonne | Pose::Poing | Pose::Colere | Pose::Trepigne | Pose::JetteCap | Pose::Facepalm | Pose::Carbonise | Pose::Electrise | Pose::Trempe) }
     /// Ce que le héros exprime vraiment : quand il est debout sans rien faire, la bulle prend le dessus.
     pub fn attitude(&self) -> Pose {

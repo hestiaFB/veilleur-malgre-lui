@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.4.1 — Un vrai plongeon
+
+**Le plongeon** : pendant la chute, le gardien n'avait plus de tête ni de bras. Il bascule maintenant en entier, la tête la première, et disparaît dans l'eau à mesure qu'il y entre.
+
+**7 scènes améliorées** : Le cadeau de la mouette ; La mouette vise bien ; Une histoire de fan ; Printemps : le rhume des foins ; Le poulpe s'appuie ; Courant : scotcher ; La météorite.
+
 ## 1.4.0 — Seize nouvelles scènes
 
 **16 scènes ajoutées**, avec un événement possible pour treize d'entre elles :

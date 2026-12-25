@@ -249,6 +249,8 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
         Pose::Hamac => avec(en(0.0, -20.0 / ECH) * rot(crate::vie::tour(m) * f) * en(16.0, 5.6) * rot(-1.45), || debout(m, l, f, coiffe)),
         Pose::Vole => avec(en(0.0, -14.0) * rot(crate::nid::culbute(m).unwrap_or(t * 9.0)) * en(0.0, 14.0), || debout(m, l, f, coiffe)),
         Pose::Plat => avec(en(0.0, -8.0) * rot(1.2) * en(0.0, 14.0), || debout(m, l, f, coiffe)),
+        // Le plongeon : il bascule en entier, la tête la première, les bras devant. L'eau ou l'herbe le cache à mesure qu'il entre.
+        Pose::Pique => coupe(if h.x < 112.0 { 231.0 } else { 205.0 }, || avec(en(0.0, -20.0) * rot(2.95 * lisse(m.age_de_la_pose() / 0.4)) * en(0.0, 20.0), || debout(m, l, f, coiffe))),
         Pose::Plante => coupe(h.y + 1.0, || avec(rot(3.1416) * en(0.0, 15.0), || debout(m, l, -f, coiffe))),
         Pose::Balaye => avec(ech(crate::balai::tourne(m), 1.0), || debout(m, l, f, coiffe)),
         _ => debout(m, l, f, coiffe),
@@ -490,6 +492,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         // Une main près de l'œil, l'autre loin devant : elle suit la lunette, qui balaie l'horizon.
         Pose::Longuevue => { let u = Vec2::from_angle(vise(t)); c.mains = [OEIL + u * (3.6 + 6.0 * lisse(k / 0.4)) + v(1.2, 0.6), OEIL + u * 2.6 + v(-1.0, 0.8)]; c.pente = -0.02; c.cou = vise(t) * 0.6 + 0.04; c.avance = 0.6; }
         Pose::Suspendu | Pose::Vole | Pose::Drapeau => { let q = (t * 7.0).sin(); c.pieds = [(v(-2.5 + q * 2.2, 0.6), 0.4), (v(2.5 - q * 2.2, 0.2), 0.4)]; c.mains = if pose == Pose::Vole { [v(-7.6, -3.0 + q * 2.4), v(8.0, -3.0 - q * 2.4)] } else { [v(-3.0, -10.2), v(3.4, -10.2)] }; }
+        Pose::Pique => { let q = (t * 14.0).sin() * 0.5; c.pieds = [(v(-1.6 + q, 0.0), 0.9), (v(1.2 - q, 0.6), 0.9)]; c.mains = [v(-0.4, -10.2), v(1.6, -10.4)]; c.cou = -0.1; }
         Pose::Plante => { let q = (t * 6.0).sin(); c.pieds = [(v(-3.4 + q * 1.6, 0.0), 0.5), (v(3.4 + q * 1.6, 0.6), 0.5)]; }
         _ => if k > 1.4 { tape(&mut c); },
     }
@@ -555,7 +558,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Soude => Mine { yeux: Yeux::Plisses, bouche: Bouche::Moue, sourcil: 0.6, ..BOUGON },
         Pose::Appelle => Mine { bouche: Bouche::Crie(0.2 + 0.5 * ((t * 12.0).sin() * (t * 5.1).sin()).abs()), sourcil: 0.6, haut: 0.0, ..BOUGON },
         Pose::Transat => Mine { sourcil: 0.0, haut: 0.3, ..BOUGON },
-        Pose::Vole | Pose::Suspendu | Pose::Plante => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.5, haut: 0.2, ..BOUGON },
+        Pose::Vole | Pose::Suspendu | Pose::Plante | Pose::Pique => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.5, haut: 0.2, ..BOUGON },
         Pose::Carbonise => Mine { yeux: Yeux::Ronds, sourcil: 0.2, haut: 0.0, ..BOUGON },
         Pose::Electrise => Mine { yeux: Yeux::Ronds, bouche: Bouche::Crie(0.9), sourcil: -0.4, haut: 1.4, ..BOUGON },
         Pose::Eternue => Mine { yeux: if k < 0.3 { Yeux::Las } else { Yeux::Plisses }, bouche: if k < 0.62 { Bouche::Parle(0.9 * lisse(k / 0.4)) } else { Bouche::Moue }, haut: 0.7 * lisse(k / 0.4), ..BOUGON },
