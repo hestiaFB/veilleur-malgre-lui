@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 1.3.3 — Étape par étape
+
+**La page du Veilleur** : sous l'animation, trois boutons mettent l'histoire en pause, reviennent à l'étape précédente ou passent à la suivante. En pause aussi.
+
 ## 1.3.2 — Le bon outil dans la bonne main
 
 Dans certaines scènes, un objet venu d'une autre scène apparaissait dans ses mains.

@@ -48,7 +48,7 @@ miniquad_add_plugin({
     const decalage = () => new Date().getTimezoneOffset();
     o.env.veilleur_heure = () => Date.now() / 1000 - decalage() * 60;
     o.env.veilleur_decalage = () => -decalage() / 60;
-    o.env.veilleur_commandes = () => { const c = commandes | (carte.nouveau ? 4 : 0) | (carte.suivi ? 8 : 0); commandes = 0; return c; };
+    o.env.veilleur_commandes = () => { const c = commandes | (carte.nouveau ? 4 : 0) | (carte.suivi ? 8 : 0) | (carte.fige ? 16 : 0) | (carte.pas.shift() ?? 0); commandes = 0; return c; };
     o.env.veilleur_lire = (quoi, p, max) => {
       const b = new TextEncoder().encode(quoi === 0 ? sauvegarde() : quoi === 1 ? options() : quoi === 2 ? demande : carte.ambiance);
       if (quoi === 2) demande = "";

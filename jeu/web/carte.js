@@ -3,7 +3,7 @@
 "use strict";
 const CARTE = new URLSearchParams(location.search).has("carte") && window.parent !== window;
 /** Ce que la carte envoie, lu par veilleur.js. */
-const carte = { ambiance: "", nouveau: false, suivi: false, dire() {} };
+const carte = { ambiance: "", nouveau: false, suivi: false, fige: false, pas: [], dire() {} };
 
 if (CARTE) {
   document.documentElement.classList.add("carte");
@@ -11,18 +11,24 @@ if (CARTE) {
 
   // La cadence et la pause. En pause, plus rien n'est dessiné : l'image reste là.
   const image = window.requestAnimationFrame.bind(window);
-  let cadence = 0, pause = false, attente = null, prochaine = 0;
+  // Figée par la page qui montre ce qui se joue, elle ne dessine que les quelques images qu'il faut après chaque changement.
+  let cadence = 0, pause = false, images = 0, attente = null, prochaine = 0;
   const tourner = (f) => image((t) => {
-    if (pause) { attente = f; return; }
+    if (pause || (carte.fige && images <= 0)) { attente = f; return; }
     if (cadence) {
       if (t < prochaine - 2) { tourner(f); return; }
       // On garde le rythme, sans rattraper le retard d'un onglet resté caché.
       prochaine = Math.max(prochaine + 1000 / cadence, t);
     }
+    images--;
     f(t);
   });
   window.requestAnimationFrame = (f) => { if (pause) attente = f; else tourner(f); return 0; };
   const reprendre = () => { const f = attente; attente = null; if (f) tourner(f); };
+  const redessiner = () => { images = 3 + carte.pas.length; if (!pause) reprendre(); };
+  window.addEventListener("resize", () => { if (carte.fige) redessiner(); });
+  // Un appui sur l'image figée ne doit pas attendre la reprise pour agir.
+  window.addEventListener("mousedown", (x) => { if (carte.fige) x.stopImmediatePropagation(); }, { capture: true });
 
   // La finesse de l'image : c'est elle qui coûte le plus cher sur une tablette. Une petite carte a peu de points à dessiner :
   // elle a droit à toute la finesse de l'écran, tant que l'image reste sous « budget » points.
@@ -46,9 +52,13 @@ if (CARTE) {
     // Le panneau Hestia-FB lance une saynète précise (« le_bois », ou « le_bois 1 » avec son premier événement), ou la suivante. Ces deux-là appartiennent à veilleur.js.
     if (typeof d.scene === "string") demande = d.scene;
     if (d.suivante === true) commandes |= 1;
+    // Une étape en arrière ou en avant, une par image : aucun appui ne se perd.
+    if (d.pas === -1 || d.pas === 1) carte.pas.push(d.pas < 0 ? 32 : 64);
+    if (typeof d.fige === "boolean") carte.fige = d.fige;
     // Une page qui montre ce qui se joue le demande : sans elle, rien n'est envoyé.
     if (typeof d.suivi === "boolean") carte.suivi = d.suivi;
     if (typeof d.pause === "boolean" && d.pause !== pause) { pause = d.pause; if (!pause) reprendre(); }
+    if (!pause) carte.fige ? redessiner() : reprendre();
   };
   window.addEventListener("message", (e) => {
     if (e.source === window.parent && e.origin === location.origin && e.data && typeof e.data.veilleur === "object" && e.data.veilleur) regler(e.data.veilleur);

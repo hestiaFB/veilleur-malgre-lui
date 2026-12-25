@@ -4,6 +4,7 @@ use crate::sauvegarde::Sauvegarde;
 use crate::scenes::*;
 use crate::temps::{Meteo, Temps};
 use std::collections::{BTreeMap, VecDeque};
+use std::rc::Rc;
 
 pub const PHARE_X: f32 = 304.0;
 pub const GALERIE_Y: f32 = 92.0;
@@ -25,6 +26,7 @@ pub fn sol(x: f32) -> f32 {
 /// De combien le fond descend, au bout de l'île à gauche.
 pub fn creux(x: f32) -> f32 { (120.0 - x).max(0.0) * 0.8 }
 
+#[derive(Clone)]
 pub struct Rng(u32);
 impl Rng {
     pub fn new(g: u32) -> Self { Rng(g | 1) }
@@ -73,6 +75,7 @@ fn lieu(l: Lieu) -> (f32, bool) {
     }
 }
 
+#[derive(Clone)]
 pub struct Heros { pub x: f32, pub y: f32, pub gauche: bool, pub pose: Pose, pub haut: bool, escalier: f32, suit: Option<(Objet, f32, f32)>,
     /// Chemin parcouru à pied : c'est lui qui anime les jambes, pour qu'elles ne patinent pas.
     pub chemin: f32,
@@ -132,6 +135,7 @@ const FERME: f32 = 2.4;
 const NOIR: f32 = 0.55;
 const OUVRE: f32 = 1.1;
 
+#[derive(Clone)]
 pub struct Monde {
     /// Horloge des animations. Remise à zéro derrière chaque fondu : au bout de quelques heures, un f32 n'est plus assez fin et tout saccade.
     pub t: f32,
@@ -240,7 +244,8 @@ pub struct Monde {
     pub iris: bool,
     /// Faux pendant les tests et les captures : rien n'est écrit sur le disque.
     pub persistant: bool,
-    scenes: Vec<Scene>,
+    /// Partagées : une copie du monde (voir bande.rs) ne recopie pas les scènes.
+    scenes: Rc<Vec<Scene>>,
     courante: Option<usize>,
     etapes: Vec<Etape>,
     etape: usize,
@@ -272,7 +277,7 @@ impl Monde {
             sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, plan: LARGE, plan_vise: LARGE, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
-            scenes, courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
+            scenes: Rc::new(scenes), courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
             rng: Rng::new(graine),
         };
         m.air = m.air_voulu();

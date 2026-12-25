@@ -315,18 +315,26 @@ class KeeperCard extends HTMLElement {
   }
 
   // For its page in the panel. The scenes of the story, once it runs, and what is playing, only for a page that asks for it.
-  scenes = []; playing; #telling = false;
+  scenes = []; playing; #telling = false; #held = false;
   get telling() { return this.#telling; }
   set telling(on) { this.#telling = Boolean(on); this.#send(); }
+  /** Stops the picture, for a page that shows what is playing. The story goes on from the same moment. */
+  get held() { return this.#held; }
+  set held(on) { this.#held = Boolean(on); this.#send(); }
+  /** One step back (-1) or forward (1) in the story, held or not. */
+  step(way) {
+    if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: { pas: way < 0 ? -1 : 1 } }, location.origin);
+  }
   /** Plays one scene of the story now, or the next sketch without a name. `event`: 0 for the scene alone, 1 for its first event; without it, chance decides. */
   play(scene, event) {
+    this.held = false;
     if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: scene ? { scene: event === undefined ? scene : `${scene} ${event}` } : { suivante: true } }, location.origin);
   }
 
   #sent = "";
   #send() {
     if (!this.#ready) return;
-    const d = { ambiance: this.#message, pause: !this.#visible || this.#waits, ...(this.#telling ? { suivi: true } : {}), ...QUALITIES[this.#config.quality] }, key = JSON.stringify(d);
+    const d = { ambiance: this.#message, pause: !this.#visible || this.#waits, ...(this.#telling ? { suivi: true, fige: this.#held } : {}), ...QUALITIES[this.#config.quality] }, key = JSON.stringify(d);
     if (key === this.#sent) return;
     this.#sent = key;
     this.#frame.contentWindow?.postMessage({ veilleur: d }, location.origin);
@@ -343,7 +351,7 @@ class KeeperCard extends HTMLElement {
   #close() {
     clearTimeout(this.#timer);
     this.#frame?.remove();
-    this.#frame = undefined; this.#ready = false; this.#sent = "";
+    this.#frame = undefined; this.#ready = false; this.#sent = ""; this.#held = false;
   }
 
   #hear = (e) => {

@@ -258,6 +258,12 @@ export const EN:Record<string,string>={
  "Il est furieux":"He is furious",
  "Il s'enferme":"He locks himself in",
  "La mouette se moque":"The seagull mocks",
+ "Étape par étape":"Step by step",
+ "Étape précédente":"Previous step",
+ "Étape suivante":"Next step",
+ "Mettre en pause":"Pause",
+ "Reprendre":"Resume",
+ "En pause":"Paused",
 };
 export const DE:Record<string,string>={
  "ciel dégagé":"klarer Himmel",
@@ -518,4 +524,10 @@ export const DE:Record<string,string>={
  "Il est furieux":"Er ist wütend",
  "Il s'enferme":"Er schließt sich ein",
  "La mouette se moque":"Die Möwe spottet",
+ "Étape par étape":"Schritt für Schritt",
+ "Étape précédente":"Vorheriger Schritt",
+ "Étape suivante":"Nächster Schritt",
+ "Mettre en pause":"Pause",
+ "Reprendre":"Fortsetzen",
+ "En pause":"Pausiert",
 };
