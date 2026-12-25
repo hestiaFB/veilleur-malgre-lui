@@ -82,6 +82,9 @@ pub fn en_main(m: &Monde, l: &Lumiere, mains: [Vec2; 2], ep: Vec2, f: f32) {
     for (h, q) in &m.habits { match h {
         // Son parapluie fermé, c'est sa guitare.
         Habit::Main(Truc::Parapluie) if m.heros.pose == Pose::Guitare => { let u = (mains[1] - mains[0]).normalize_or_zero(); let (a, b) = (mains[0] - u * 7.0, mains[1] + u * 7.0); let n = vec2(-u.y, u.x); trait_(a, b, 1.0, l.o(0x59606e)); poly(&[a - u * 1.0, a + u * 1.0 + n * 3.4, a + u * 9.0 + n * 1.6, a + u * 17.0, a + u * 9.0 - n * 1.6, a + u * 1.0 - n * 3.4], l.c(0xe8604c)); poly(&[a - u * 1.0, a + u * 1.0 + n * 1.2, a + u * 17.0, a + u * 1.0 - n * 1.2], l.c(0xfff3de)); courbe(b, b + u * 4.0, b + u * 3.0 - n * 3.4, 1.2, 1.2, l.o(0x8a5c40)); for p in mains { rond(p.x, p.y, 1.5, l.c(0xf6c6a2)); } }
+        // Le geste a déjà sa tasse, ou son éponge.
+        Habit::Main(Truc::Tasse) if m.heros.pose == Pose::Boit => {}
+        Habit::Main(Truc::Savon) if m.heros.pose == Pose::Frotte => {}
         Habit::Main(k) => avec(en(mains[1].x, mains[1].y) * rot(incline(*k)) * if ecrit(*k) { ech(f, 1.0) } else { ech(1.0, 1.0) }, || dessin(m, l, *k, *q)),
         // Le parapluie se tient au-dessus de la tête, quoi que fasse l'autre main.
         Habit::Autre(Truc::Parapluie) => avec(en(ep.x - 3.4, ep.y + 2.0) * rot(0.08 + (m.t * 1.7).sin() * 0.03), || dessin(m, l, Truc::Parapluie, *q)),

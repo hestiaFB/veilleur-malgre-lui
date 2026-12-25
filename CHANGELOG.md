@@ -1,5 +1,14 @@
 # Nouveautés
 
+## 1.3.2 — Le bon outil dans la bonne main
+
+Dans certaines scènes, un objet venu d'une autre scène apparaissait dans ses mains.
+
+- **Couper du bois** : le crabe ne vient plus se pendre à son pied. Et la bûche retombe pour de bon dessus.
+- **Peigner sa moustache** : il tire sur le peigne coincé, plus sur le phare.
+
+**7 autres scènes corrigées** : Étendre le linge ; Compter entre l'éclair et le tonnerre ; Le sous-marin ; Le changement d'heure ; La radio : elle capte de la musique ; L'île était une tortue ; Coupez ! Et deux réparations du toit.
+
 ## 1.3.1 — Un vrai coup de balai
 
 **6 scènes améliorées** : Balayer l'île, et le crabe ; Le bernard-l'ermite ; L'iceberg accoste ; Lire le journal ; Le nid ; Le feu d'artifice (avant : L'allumette de trop).

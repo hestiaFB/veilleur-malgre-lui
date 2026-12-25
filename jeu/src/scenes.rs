@@ -14,6 +14,8 @@ pub enum Pose {
     Debout, Marche, Trot, Assis, Peche, Dort, Coucou, Rame, Lance, Boit, Nage, Longuevue, Parapluie, Cache,
     /// Sa petite vie.
     Cuisine(Plat), Pompes, Halteres, Corde, Yoga, Lit, Tricote, Balaye, Harmonica, Peigne,
+    /// Le peigne ne veut plus sortir de sa moustache : il tire dessus à deux mains.
+    PeigneCoince,
     /// Son travail de tous les jours : le registre, la manivelle, regarder la mer.
     Ecrit, Manivelle, Morose, Hache, Etend,
     /// Il aligne ses dominos, un par un, en reculant.
