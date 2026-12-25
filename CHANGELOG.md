@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.3.5 — Chaque chose à sa place
+
+**La page du Veilleur** : les scènes sont mieux rangées, en seize catégories. « Sa vie de tous les jours » devient quatre catégories : Sa vie quotidienne, Ses loisirs, La mouette et lui, Les petits événements. Les fêtes et les saisons sont séparées, et les pannes sont coupées en deux : les animaux d'un côté, la mer, le ciel et les visiteurs de l'autre.
+
+**Les fins heureuses** ont maintenant leur numéro, comme les autres scènes.
+
 ## 1.3.4 — Le toit sur la tête
 
 **La page du Veilleur** : à côté des boutons d'étape, deux nouveaux boutons reviennent à la scène précédente ou passent à la suivante.

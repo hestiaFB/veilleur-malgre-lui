@@ -417,7 +417,7 @@ pub enum Role {
 
 /// Les rayons du menu, dans l'ordre du document des scripts. La page les connaît par leur rang.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-pub enum Rayon { Travail, #[default] Quotidien, Etabli, Histoires, VraieMeteo, Fetes, Rares, Huissier, Pannes, Reparations, Catastrophes, Heureuses, Doigt }
+pub enum Rayon { Travail, #[default] Quotidien, Loisirs, Mouette, Evenements, Etabli, Histoires, VraieMeteo, Fetes, Saisons, Rares, Animaux, Pannes, Reparations, Catastrophes, Heureuses, Doigt }
 
 /// Ce qui fait rire dans une scène. Jamais deux fois le même effet dans une histoire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

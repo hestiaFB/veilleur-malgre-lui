@@ -1724,7 +1724,7 @@ function options() {
 function sauvegarde() { try { return localStorage.getItem(CLE) || ""; } catch { return ""; } }
 
 // Les rayons du menu, dans l'ordre du document des scripts (Rayon dans src/scenes.rs).
-const RAYONS = ["Son travail", "Sa vie de tous les jours", "L'établi et la radio", "Les grandes histoires", "La vraie météo", "Les fêtes et les saisons", "Les scènes rares", "Après l'huissier", "Les petites pannes", "Les réparations", "Les catastrophes de fin", "Les fins heureuses"];
+const RAYONS = ["Son travail", "Sa vie quotidienne", "Ses loisirs", "La mouette et lui", "Les petits événements", "L'établi et la radio", "Les grandes histoires", "La vraie météo", "Les fêtes", "Les saisons", "Les scènes rares", "Pannes : les animaux", "Pannes : la mer, le ciel et les visiteurs", "Les réparations", "Les catastrophes de fin", "Les fins heureuses"];
 // Le programme envoie la liste de ses saynètes : nom, titre, rayon, numéro, événements.
 function remplirMenu(texte) {
   carte.dire("scenes", texte);
@@ -1740,7 +1740,7 @@ function remplirMenu(texte) {
     if (!d.length) return [];
     const h = document.createElement("h2"), ul = document.createElement("ul");
     h.textContent = nom;
-    if (nom === "Les petites pannes") ul.append(bouton("Au hasard", () => { commandes |= 2; }));
+    if (nom === "Pannes : les animaux") ul.append(bouton("Au hasard", () => { commandes |= 2; }));
     ul.append(...d.map(([n, titre]) => bouton(titre, () => { demande = n; })));
     return [h, ul];
   }));

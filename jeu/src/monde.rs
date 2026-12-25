@@ -691,8 +691,8 @@ impl Monde {
     pub fn menu(&self) -> Vec<Choix> {
         let mut v: Vec<&Scene> = self.scenes.iter().filter(|s| !s.titre.is_empty() && !matches!(s.role, Role::Ouverture | Role::Clic)).collect();
         v.sort_by_key(|s| (s.rayon, match s.numero {
-            // Le cadeau de Noël, écrit après les autres, suit le traîneau.
-            180 => (89, 1), 0 => (u16::MAX, 0), n => (n, 0),
+            // Le cadeau de Noël, écrit après les autres, suit le traîneau. « Attendre que ça passe » vient après le reste de la météo.
+            180 => (89, 1), 36 => (80, 1), n => (n, 0),
         }));
         v.iter().map(|s| Choix { nom: s.nom.clone(), titre: s.titre.clone(), rayon: s.rayon, numero: s.numero, temps: s.greffes().iter().map(|g| g.si).collect() }).collect()
     }
@@ -1437,7 +1437,7 @@ mod tests {
     fn les_versions() {
         let mut m = monde(12.0, Meteo::Clair, 5);
         for c in m.menu() {
-            assert!((c.rayon == Rayon::Heureuses) == (c.numero == 0), "{} sans numéro", c.nom);
+            assert!(c.numero > 0, "{} sans numéro", c.nom);
             for n in 0..=c.temps.len() {
                 assert!(m.montrer(&format!("{} {n}", c.nom)));
                 for _ in 0..45 { m.avancer(1.0 / 30.0); }
