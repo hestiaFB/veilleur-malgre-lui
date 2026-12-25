@@ -78,7 +78,7 @@ pub fn echarpe(m: &Monde, l: &Lumiere, tour: impl Fn(f32) -> f32) {
 /// Quand il fait froid, on voit son souffle.
 pub fn buee(m: &Monde, l: &Lumiere) {
     let h = &m.heros;
-    if !(est(m) || m.air.gel > 0.3) || h.haut || matches!(h.pose, Pose::Cache | Pose::Nage | Pose::Vole | Pose::Dort | Pose::Hamac | Pose::Plante | Pose::Gele | Pose::Electrise | Pose::Carbonise | Pose::Suspendu | Pose::Transat | Pose::Bronze) { return; }
+    if !(est(m) || m.air.gel > 0.3) || h.haut || matches!(h.pose, Pose::Cache | Pose::Nage | Pose::Vole | Pose::Dort | Pose::Hamac | Pose::Plante | Pose::Pique | Pose::Gele | Pose::Electrise | Pose::Carbonise | Pose::Suspendu | Pose::Transat | Pose::Bronze) { return; }
     let f = if h.gauche { -1.0 } else { 1.0 }; let q = (m.t / 3.4).fract() * 3.4; if q > 1.5 { return; }
     let assis = if matches!(h.pose, Pose::Assis | Pose::Peche | Pose::Boit | Pose::Lit | Pose::Tricote | Pose::Mange(_)) { 9.0 } else { 0.0 };
     for i in 0..5 { let k = ((q - i as f32 * 0.07) / 1.2).clamp(0.0, 1.0); if k > 0.0 && k < 1.0 { rond(h.x + f * (9.0 + k * (9.0 + i as f32)), h.y - 29.0 + assis - k * 4.0 + (i as f32 * 2.1).sin(), 0.8 + k * 2.4, alpha(l.c(0xffffff), 0.5 * (1.0 - k))); } }
