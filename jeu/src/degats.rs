@@ -35,8 +35,6 @@ pub fn ma_lampe(m: &Monde) -> Option<f32> {
 pub fn corne(m: &Monde) -> f32 { m.gag(Gag::Corne).map_or(0.0, |q| passage(q, 2.4)) }
 /// Quelqu'un frappe, derrière les planches.
 pub fn frappe(m: &Monde) -> f32 { m.gag(Gag::Frappe).map_or(0.0, |q| { let k = (q * 1.1).fract(); if k < 0.5 { (k * 44.0).sin().max(0.0) } else { 0.0 } }) }
-/// Le parapluie s'est refermé sur elle.
-pub fn avalee(m: &Monde) -> bool { m.gag(Gag::ParapluieFerme).is_some_and(|q| q > 0.12) }
 
 // ------------------------------------------------------------------ Chez les autres, dans leur repère
 
@@ -46,18 +44,6 @@ pub fn enrhumee(m: &Monde, l: &Lumiere) {
     rond(-31.0, 5.0, 4.0 * b, l.c(0xf0503c)); ovale(-32.4, 3.6, 1.2, 0.9, l.c(0xffb4a0)); let g = (q * 0.7).fract(); ovale(-32.0, 9.0 + g * 5.0, 1.3 + g * 0.5, 1.8 + g, l.c(0xc4ecfa));
     trait_(vec2(-22.6, 1.4), vec2(-17.4, 2.8), 1.0, l.o(0x40587c));
 }
-/// Le parapluie refermé, avec quelqu'un dedans.
-pub fn parapluie_ferme(m: &Monde, l: &Lumiere) -> bool {
-    let Some(q) = m.gag(Gag::ParapluieFerme) else { return false }; let b = (m.t * 24.0).sin() * 0.07 * passage(q - 0.3, 3.4); ligne(0.0, -17.0, 0.0, -44.0, 0.8, l.o(0x59606e));
-    avec(en(0.0, -18.0) * rot(b), || {
-        let g = 1.0 + 0.1 * (m.t * 19.0).sin() * passage(q - 0.3, 3.4);
-        for s in [-1.0, 1.0] { let p = (m.t * 21.0 + s).sin(); trait_(vec2(s * 2.0, -2.0), vec2(s * 3.4 + p, 4.6), 0.8, l.c(0xf7a03c)); trait_(vec2(s * 3.4 + p, 4.6), vec2(s * 3.4 + p + 2.0, 4.6), 0.9, l.c(0xf7a03c)); }
-        forme(&[vec2(-5.4 * g, -1.0), vec2(-6.4 * g, -9.0), vec2(-3.4, -17.0), vec2(0.0, -26.0), vec2(3.4, -17.0), vec2(6.4 * g, -9.0), vec2(5.4 * g, -1.0)], l.c(0x6ca4d0)); forme(&[vec2(1.0, -1.0), vec2(2.0, -10.0), vec2(0.0, -26.0), vec2(3.4, -17.0), vec2(6.4 * g, -9.0), vec2(5.4 * g, -1.0)], l.o(0x5a90bc));
-        for i in 0..4 { let x = -5.0 + i as f32 * 3.0; trace_dent(l, x * g); } poly(&[vec2(5.0, -8.0), vec2(12.0, -6.6 + b * 20.0), vec2(5.0, -5.4)], l.c(0xf7a03c));
-    });
-    true
-}
-fn trace_dent(l: &Lumiere, x: f32) { poly(&[vec2(x, -1.6), vec2(x + 3.0, -1.6), vec2(x + 1.5, 1.4)], l.c(0x9cc8e8)); }
 
 // ------------------------------------------------------------------ Dans le repère du phare : la galerie à l'origine
 

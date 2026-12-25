@@ -147,6 +147,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     pin(m, l);
     maison(m, l);
     crate::jeux::derriere(m, l);
+    crate::corde::derriere_phare(m, l);
     if crate::sport::planque(m) { heros::dessiner(m, l); }
     phare(m, l);
     let zap = m.effet(Effet::Zap).is_some();
@@ -168,6 +169,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     crate::canne::posee(m, l);
     fins::saisie(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
+    crate::corde::derriere_lui(m, l);
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
     if !h.haut && !zap && !rares::absent(m) && !memorables::a_part(m) && !crate::sport::cache(m) && !crate::sport::planque(m) {

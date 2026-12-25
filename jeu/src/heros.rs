@@ -193,14 +193,18 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
             if g.bras > 0.01 { let k = lisse(g.bras); let (ep, main) = (vec2(2.0, y - 1.0), vec2(4.0, y - 2.0).lerp(vec2(9.4 + g.main, -13.6), k)); membre(ep, main, BRAS * 1.1, BRAS * 1.1, -1.0, 3.8, 2.9, l.o(0xcfd8e8)); membre(ep, main, BRAS * 1.1, BRAS * 1.1, -1.0, 3.0, 2.2, l.c(0xf4f8ff)); rond(main.x, main.y, 1.6, l.c(PEAU)); }
         }
         Pose::Pompes => {
-            // Le corps d'une seule planche, les bras qui plient.
-            let b = (t * 4.2).sin() * 2.6 - 3.0;
-            let (h, e) = (vec2(-4.0, -5.4 + b * 0.5), vec2(5.4, -6.6 + b));
-            membre(e + vec2(-0.6, 0.4), vec2(5.0, -0.8), BRAS, BRAS, -1.0, 3.6, 2.7, l.o(MANCHE));
+            // Le corps d'une seule planche, les bras qui plient. Avec du monde dessus, il descend plus bas, et il y reste.
+            let b = (t * 4.2).sin() * 2.6 - 3.0; let charge = crate::poids::charge(m); let plat = crate::poids::a_plat(m); let tape = crate::poids::tape(m);
+            let (h, e) = crate::poids::hauteur(m).map_or((vec2(-4.0, -5.4 + b * 0.5), vec2(5.4, -6.6 + b)), |k| (vec2(-4.0, -3.4 - 4.4 * k + 1.6 * charge * k), vec2(5.4, -3.6 - 8.4 * k)));
+            let main = |d: f32| if plat { vec2(13.6 + d, -0.9 - 3.4 * tape) } else { vec2(5.8 + d, -0.8) };
+            membre(e + vec2(-0.6, 0.4), if plat { vec2(-3.0, -0.6) } else { main(-0.8) }, BRAS, BRAS, -1.0, 3.6, 2.7, l.o(MANCHE));
             for (c, b, d) in [(l.o(PANT), l.o(BOTTES), -0.8), (l.c(PANT), l.c(BOTTES), 0.0)] { membre(h, vec2(-14.0 + d, -2.4), 5.5, 5.5, -1.0, 4.4, 3.4, c); avec(en(-14.4 + d, -2.4) * rot(1.1), || trace("M-1.900 -1.600L1.500 -1.600C1.700 -0.200 4.200 -0.200 4.500 2.300L-2.100 2.300Z", b)); }
             avec(en(h.x, h.y) * rot((e.y - h.y).atan2(e.x - h.x) + 1.5708), || torse(m, l, f));
-            avec(en(e.x + 5.6, e.y - 3.4) * rot(0.42), || tete(l, f, Mine { yeux: if b < -3.0 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Dents, rouge: 0.35 * lisse(m.depuis / 3.0), sourcil: 0.8, ..BOUGON }, coiffe, t));
-            membre(e + vec2(0.4, 0.8), vec2(6.6, -0.8), BRAS, BRAS, -1.0, 4.4, 3.5, l.o(0xe0962e)); membre(e + vec2(0.4, 0.8), vec2(6.6, -0.8), BRAS, BRAS, -1.0, 3.6, 2.7, l.c(MANCHE)); rond(6.8, -0.8, 1.5, l.c(PEAU));
+            let effort = (0.35 * lisse(m.depuis / 3.0)).max(1.3 * charge); let bas = b < -3.0 || charge > 0.2;
+            let mine = if plat { Mine { yeux: Yeux::Ronds, bouche: Bouche::Crie(0.5), rouge: 0.9, sourcil: 0.0, haut: 0.9, ..BOUGON } } else { Mine { yeux: if bas { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Dents, rouge: effort, sourcil: 0.8, ..BOUGON } };
+            avec(en(e.x + 5.6, e.y - if plat { 2.6 } else { 3.4 }) * rot(if plat { 0.12 } else { 0.42 }), || tete(l, f, mine, coiffe, t));
+            let m1 = main(0.8); membre(e + vec2(0.4, 0.8), m1, BRAS, BRAS, -1.0, 4.4, 3.5, l.o(0xe0962e)); membre(e + vec2(0.4, 0.8), m1, BRAS, BRAS, -1.0, 3.6, 2.7, l.c(MANCHE)); rond(m1.x + 0.2, m1.y, 1.5, l.c(PEAU));
+            crate::poids::dessus(m, l, h, e);
         }
         Pose::Abdos => {
             // Le dos au sol, les genoux pliés. Il se relève, de moins en moins haut.
@@ -329,6 +333,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
             else { let p = q.max(0.0); c.pieds[1] = (v(7.0, -1.0 - p * 5.4), -0.2 * p); c.pente = 0.14; c.mains = [v(-5.0, 3.6 + q), v(6.0, 3.0 - q)]; c.epaules = -0.8; c.cou = 0.2; }
         }
         Pose::Facepalm => { c.mains = [balance(-0.05, 0.3), v(4.6, -5.0)]; c.pente = 0.12; c.cou = 0.3 + (t * 2.4).sin() * 0.05; }
+        Pose::Ligote => { let q = (t * 9.0).sin() * 0.03; c.mains = [v(-2.4, 7.8), v(2.0, 8.0)]; c.pieds = [(v(-1.2, 0.0), 0.0), (v(1.2, 0.0), 0.0)]; c.pente = q; c.cou = -q * 2.0; }
         Pose::Blase => { c.mains = [v(-3.0, 6.6), v(2.6, 6.8)]; c.pente = -0.02; c.cou = -0.12 * lisse(k / 0.4); }
         Pose::Doute => { c.mains = [v(3.2, 5.4), v(5.0, 0.2)]; c.cou = -0.16; }
         Pose::Montre => { c.mains = [balance(-0.1, 0.3), v(5.6, 1.6)]; c.cou = 0.26; }
@@ -360,7 +365,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::SousCasquette => { let q = lisse(k / 0.3) - lisse((k - 1.1) / 0.3); c.mains = [v(-3.0, 6.4 - 16.4 * q), v(4.6, 4.0 - 14.4 * q)]; c.cou = -0.02; }
         Pose::Ciseaux => { c.mains = [v(-2.8, 6.6), v(7.2 + (t * 6.0).sin() * 0.4, -3.4)]; c.cou = -0.08; c.pente = 0.1; }
         Pose::Pointe => { let q = (t * 1.6).sin(); c.mains = [v(-3.2, 6.6), v(6.4 + q * 0.6, -8.0 + q * 0.7)]; c.cou = -0.3; c.pente = -0.06; }
-        Pose::BainPieds => { let q = (t * 1.8).sin(); c.hanche = v(0.0, -3.4); c.pente = -0.12; c.pieds = [(v(6.6, 6.6 + q * 0.8), 0.5), (v(8.4, 7.0 - q * 0.8), 0.5)]; c.mains = [v(-5.0, 7.6), v(-1.6, 8.0)]; c.cou = -0.04; }
+        Pose::BainPieds => { let rire = crate::bain::rire(m); let q = if rire { (t * 15.0).sin() * 1.5 } else { (t * 1.8).sin() }; c.hanche = v(0.0, -3.4); c.pente = -0.12 + if rire { (t * 21.0).sin() * 0.05 - 0.08 } else { 0.0 }; c.pieds = [(v(6.6, 6.6 + q * 0.8), 0.5), (v(8.4, 7.0 - q * 0.8), 0.5)]; c.mains = [v(-5.0, 7.6), v(-1.6, 8.0)]; c.cou = -0.04; }
         Pose::Souffle => { let q = lisse(k / 0.5) - lisse((k - 0.6) / 0.12); c.pente = -0.1 * q + 0.32 * lisse((k - 0.6) / 0.14); c.cou = -0.16 * q + 0.1; c.mains = [v(-3.6, 5.6), v(3.6, 6.4)]; c.epaules = -1.0 * q; }
         // Personne ne regarde. Il se lâche.
         Pose::Danse => { let q = (t * 6.2).sin(); let p = (t * 3.1).sin(); c.hanche.x = q * 1.7; c.hanche.y += 0.8 + (t * 12.4).cos() * 0.7; c.pente = -q * 0.13; c.cou = q * 0.16; c.mains = [v(-5.6, -1.0 + p * 7.6), v(6.0, -1.0 - p * 7.6)]; c.pieds = [(v(-3.4, -q.max(0.0) * 3.0), 0.3 * q.max(0.0)), (v(3.4, -(-q).max(0.0) * 3.0), -0.3 * (-q).max(0.0))]; }
@@ -513,6 +518,9 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Croise => Mine { bouche: Bouche::Moue, sourcil: 0.8, haut: -0.6, ..BOUGON },
         Pose::Soupire => Mine { yeux: Yeux::Fermes, bouche: if (0.45..0.95).contains(&k) { Bouche::Parle(0.6) } else { Bouche::Rien }, sourcil: 0.2, haut: 0.1, ..BOUGON },
         // Les yeux au ciel.
+        // Serré de près, il voit rouge. Ficelé pour de bon, il attend que ça passe.
+        Pose::Ligote if k > 4.2 && m.gag(Gag::Cordage).is_some() => Mine { yeux: Yeux::Las, bouche: Bouche::Moue, ..BOUGON },
+        Pose::Ligote => Mine { yeux: Yeux::Ronds, bouche: Bouche::Dents, rouge: 0.5 * lisse(k / 1.5), sourcil: 0.4, haut: 0.6, ..BOUGON },
         Pose::Blase => Mine { yeux: Yeux::Ciel, bouche: Bouche::Moue, sourcil: 0.1, haut: 0.5, ..BOUGON },
         Pose::Facepalm => Mine { yeux: Yeux::Fermes, bouche: Bouche::Moue, ..BOUGON },
         Pose::Doute | Pose::Montre => Mine { bouche: Bouche::Moue, sourcil: 0.6, haut: 0.1, ..BOUGON },
@@ -539,6 +547,8 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::SousCasquette => Mine { sourcil: 0.4, chapeau: 5.6 * (lisse((k - 0.25) / 0.15) - lisse((k - 0.95) / 0.15)), ..BOUGON },
         Pose::Ciseaux => Mine { yeux: Yeux::Plisses, bouche: Bouche::Moue, sourcil: 0.2, haut: 0.2, ..BOUGON },
         Pose::Pointe => Mine { yeux: Yeux::Ciel, bouche: marmonne, sourcil: 0.1, haut: 0.4, ..BOUGON },
+        Pose::BainPieds if crate::bain::yeux_ouverts(m) => Mine { yeux: Yeux::Ronds, bouche: Bouche::Moue, sourcil: 0.0, haut: 0.9, ..BOUGON },
+        Pose::BainPieds if crate::bain::rire(m) => Mine { yeux: Yeux::Fermes, bouche: Bouche::Crie(0.35 + 0.3 * (t * 21.0).sin().abs()), rouge: 0.35, sourcil: -0.2, haut: 0.8, ..BOUGON },
         Pose::BainPieds => Mine { yeux: Yeux::Fermes, sourcil: 0.0, haut: 0.3, ..BOUGON },
         Pose::Souffle => Mine { yeux: Yeux::Plisses, bouche: Bouche::Parle(if k < 0.6 { 1.0 } else { 0.4 }), rouge: 0.3 * lisse(k / 0.5), sourcil: 0.2, haut: 0.2, ..BOUGON },
         Pose::Danse => Mine { yeux: Yeux::Fermes, bouche: Bouche::Sourire, sourcil: 0.0, haut: 0.4 + 0.2 * (t * 6.2).sin(), ..BOUGON },

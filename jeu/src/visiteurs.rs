@@ -67,7 +67,7 @@ pub fn poisson(l: &Lumiere) { trace("M-6 0C-3 -4 2.500 -3.600 4.500 -0.500L8 -3.
 /// La mouette de l'île : posée, elle observe le gardien, et se moque de lui.
 fn mouette(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
-    if crate::degats::avalee(m) || crate::sport::mouette_au_relais(m) || crate::bricoles::mouette_occupee(m) || crate::visites::mouette_a_l_eau(m) { return; }
+    if crate::corde::mouette_prise(m) || crate::poids::mouette_prise(m) || crate::sport::mouette_au_relais(m) || crate::bricoles::mouette_occupee(m) || crate::visites::mouette_a_l_eau(m) { return; }
     // Posée : sur l'ardoise, sur le toit du phare ou sur la tête du gardien.
     let posee = (a.x - PERCHOIR.0).abs() < 1.0 || (a.x - PHARE_X).abs() < 3.0 && a.y < 60.0 && !m.phare.panne.is_some_and(|p| p.tombe() || p.envole() || matches!(p, Panne::Ecroule | Panne::Explose | Panne::Casse)) || m.objets.get(&Objet::Bonhomme).is_some_and(|b| (a.x - b.x).abs() < 2.0) || a.y > 182.0 || (a.x - m.heros.x).abs() < 14.0 && a.y > m.heros.y - 52.0;
     let posee = posee || m.objets.contains_key(&Objet::Nid) && (a.x - PHARE_X).abs() < 2.0;

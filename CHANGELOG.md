@@ -13,7 +13,9 @@
 
 **La page du Veilleur** : les scènes sont mieux rangées, en seize catégories. « Sa vie de tous les jours » devient quatre catégories : Sa vie quotidienne, Ses loisirs, La mouette et lui, Les petits événements. Les fêtes et les saisons sont séparées, et les pannes sont coupées en deux : les animaux d'un côté, la mer, le ciel et les visiteurs de l'autre.
 
-**Le moteur** : dans une histoire d'une minute, il ne tire plus les scènes trop longues.
+**5 scènes améliorées** : Sauter à la corde ; Toit : le parapluie ; Le bain de pieds ; Faire des pompes ; La sirène.
+
+**Le moteur** : dans une histoire d'une minute, il ne tire plus les scènes trop longues. La durée choisie est mieux respectée.
 
 ## 1.3.4 — Le toit sur la tête
 

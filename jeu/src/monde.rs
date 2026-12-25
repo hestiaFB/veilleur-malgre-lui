@@ -797,8 +797,8 @@ impl Monde {
         }[self.rng.n(8) as usize];
         let mut v: Vec<f32> = (0..=pannes).map(|_| self.attente()).collect();
         if let Some(d) = duree {
-            // Une panne, sa réparation et le vide qui suit prennent environ 26 secondes ; la chute, le rideau et la fin d'un geste, 45.
-            let libre = (d - 45.0 - 26.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
+            // Une panne, sa réparation et le vide qui suit prennent environ 28 secondes ; la chute, le rideau et la fin d'un geste, 50.
+            let libre = (d - 50.0 - 28.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
             // Chacun garde un minimum, le reste se partage au hasard.
             let (mini, total) = (if self.court() { 3.2 } else { 3.0 }, v.iter().sum::<f32>());
             let plus = libre - mini * v.len() as f32;
@@ -952,6 +952,7 @@ impl Monde {
         // Elle a mordu le poisson d'étoiles : c'est lui qui l'emmène.
         if let Some(p) = crate::vie::mordue(self) { if let Some(g) = self.objets.get_mut(&Objet::Goeland) { (g.x, g.y, g.tx, g.ty, g.v) = (p.x, p.y, p.x - 30.0, p.y, 0.0); } }
         if let Some((x, y)) = crate::degats::accroche(self) { (self.heros.x, self.heros.y) = (x, y); }
+        if let Some((x, y)) = crate::bain::hauteur(self) { (self.heros.x, self.heros.y) = (x, y); }
         // Il vient vers nous à grands pas.
         if self.effet(Effet::Vitre).is_some() { self.heros.chemin += VITESSE * dt; }
         for a in self.objets.values_mut() {
