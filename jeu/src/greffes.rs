@@ -53,6 +53,7 @@ pub fn sur_le_torse(m: &Monde, l: &Lumiere, f: f32) {
     let t = m.t;
     let pull = |c1: u32, c2: u32| { trace("M-4.300 -1L-4.500 -8C-4.500 -10.600 -2.600 -11 0 -11C2.600 -11 4.500 -10.600 4.500 -8L4.300 -1L4.600 2C2 3 -2 3 -4.600 2Z", l.c(c1)); for y in [-8.4, -5.0, -1.6] { let v: Vec<(Vec2, f32)> = (0..=8).map(|i| (vec2(-4.3 + i as f32 * 1.08, y + if i % 2 == 0 { 0.7 } else { -0.7 }), 0.8)).collect(); ruban(&v, l.c(c2)); } };
     for (h, q) in &m.habits { match h {
+        Habit::Tache => crate::crachat::tache(l, *q),
         Habit::Raye => { trait_(vec2(-4.2, -9.0), vec2(-4.6, 3.6), 2.2, l.c(0xe8503c)); trait_(vec2(-4.4, -8.0), vec2(-4.6, 0.0), 0.6, l.c(0xff9a80)); }
         Habit::SeptCouleurs => for (i, c) in [0xffdc50, 0x9cd860, 0x50b870, 0x48b0c8, 0x5078d8].into_iter().enumerate() { rect(-4.6, -11.0 + i as f32 * 3.1, 9.2, 3.2, l.c(c)); },
         // La mouette a dormi là. Tout le reste a bronzé.
@@ -78,8 +79,8 @@ pub fn flammes(x: f32, y: f32, k: f32, t: f32) {
 }
 /// Ce qu'il tient, dans son repère à lui.
 pub fn en_main(m: &Monde, l: &Lumiere, mains: [Vec2; 2], ep: Vec2, f: f32) {
-    let _ = ep;
     for (h, q) in &m.habits { match h {
+        Habit::Tache => crate::crachat::manche(l, ep, *q),
         // Son parapluie fermé, c'est sa guitare.
         Habit::Main(Truc::Parapluie) if m.heros.pose == Pose::Guitare => { let u = (mains[1] - mains[0]).normalize_or_zero(); let (a, b) = (mains[0] - u * 7.0, mains[1] + u * 7.0); let n = vec2(-u.y, u.x); trait_(a, b, 1.0, l.o(0x59606e)); poly(&[a - u * 1.0, a + u * 1.0 + n * 3.4, a + u * 9.0 + n * 1.6, a + u * 17.0, a + u * 9.0 - n * 1.6, a + u * 1.0 - n * 3.4], l.c(0xe8604c)); poly(&[a - u * 1.0, a + u * 1.0 + n * 1.2, a + u * 17.0, a + u * 1.0 - n * 1.2], l.c(0xfff3de)); courbe(b, b + u * 4.0, b + u * 3.0 - n * 3.4, 1.2, 1.2, l.o(0x8a5c40)); for p in mains { rond(p.x, p.y, 1.5, l.c(0xf6c6a2)); } }
         // Le geste a déjà sa tasse, ou son éponge.
@@ -112,7 +113,6 @@ pub fn mouette_posee(m: &Monde, l: &Lumiere, _rit: bool) {
         Habit::Patte(k) => avec(en(4.6, -4.6), || dessin(m, l, *k, *q)),
         Habit::MouetteMoustache => avec(en(3.6, -12.4) * ech(0.9, 0.9), || trace("M-0.700 4.500C0 1.600 1.800 1.200 2.900 1.800C4 1.200 5.700 1.600 6.300 4.300C5 4 3.900 3.300 2.900 2.700C2 3.400 0.700 4.300 -0.700 4.500Z", l.c(0x8a6656))),
         Habit::MouetteScotch => { for (y, a) in [(-7.6, 0.2), (-5.4, -0.15), (-3.4, 0.1)] { avec(en(-1.6, y) * rot(a), || rect(-6.6, -1.0, 13.0, 2.0, l.c(0xc8d4dc))); } avec(en(6.6, -10.0) * rot(0.1), || rect(-2.6, -0.9, 5.6, 1.9, l.c(0xc8d4dc))); }
-        Habit::MouetteCraie => for i in 0..4 { let x = -4.4 + i as f32 * 1.8; ligne(x, -7.0, x + 0.3, -3.4, 0.7, l.o(0x3f5a52)); },
         Habit::MouetteRouge => for x in [-0.8, 1.0] { ovale(x + 0.3, 0.0, 1.6, 0.7, l.c(0xe8503c)); },
         // Trois boules, une carotte. Elle ne trouve pas ça drôle.
         Habit::MouetteNeige => { let c = l.c(0xfbfdff); let o = l.o(0xd4e4f0); rond(-0.6, -5.0, 7.2, o); rond(-1.0, -5.4, 6.8, c); rond(1.4, -13.4, 4.8, o); rond(1.1, -13.8, 4.5, c); for x in [0.6, 3.0] { rond(x, -14.6, 0.6, l.o(0x20202c)); } trace("M4 -14L10 -12.800L4 -12.400Z", l.c(0xf7863c)); ligne(-7.0, -8.0, -11.0, -11.0, 0.7, l.o(0x6a4c40)); let _ = t; }
@@ -147,7 +147,6 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
         for i in 0..3 { let y = haut + 3.0 + i as f32 * 6.0; if y < bas - 3.0 { ligne(-crate::decor::tour(y) + 1.6, y, -crate::decor::tour(y) + 1.4, y + 3.4, 0.8, alpha(l.c(0xffb4a0), 0.8 * a)); } }
         let e = (t * 0.8).fract() * 3.0; if e < 1.0 { eclat(-crate::decor::tour(98.0) + 3.4, 98.0, 2.6 * (e * 3.1416).sin(), alpha(WHITE, a)); }
     }
-    if let Some(q) = m.gag(Gag::BatonsPhare) { for i in 0..((q * 3.0) as i32).min(14) { let (x, y) = (-9.6 + (i % 5) as f32 * 1.9 + (i / 5) as f32 * 0.4, 77.0 + (i / 5) as f32 * 9.0); let c = l.o(0x3a5c78); if i % 5 == 4 { ligne(x - 7.8, y + 5.6, x - 0.8, y + 1.0, 0.8, c); } else { ligne(x, y, x + 0.3, y + 6.4, 0.8, c); } } }
 }
 
 /// Sur l'île, devant tout le monde.

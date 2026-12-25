@@ -63,12 +63,6 @@ fn trace_dent(l: &Lumiere, x: f32) { poly(&[vec2(x, -1.6), vec2(x + 3.0, -1.6), 
 
 pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
     let t = m.t;
-    // L'encre lui a fait une moustache. Elle est très réussie.
-    if let Some(q) = m.gag(Gag::MoustachePhare) {
-        let k = lisse(q / 0.35) * (1.0 - lisse((q - 24.0) / 3.0)); let c = l.c(0x2c2048);
-        for s in [-1.0, 1.0] { let v: Vec<(Vec2, f32)> = (0..=20).map(|i| { let u = i as f32 / 20.0; (vec2(s * u * 23.0 * k, 24.0 + 5.4 * (u * 3.1).sin() - 7.0 * u * u * u), (6.6 * (1.0 - u).powf(0.6) + 0.6) * k) }).collect(); ruban(&v, c); }
-        for i in 0..4 { let x = -8.0 + i as f32 * 5.2; let h = (q * 1.4 * (0.6 + hasard(i))).min(7.0 + 5.0 * hasard(i + 4)); trait_(vec2(x, 27.0), vec2(x, 27.0 + h * k), 1.5 * k, c); rond(x, 27.0 + h * k, 1.1 * k, c); }
-    }
     // Son manteau, cloué par la manche.
     if let Some(q) = m.gag(Gag::ManteauCloue) {
         let k = lisse(q / 0.2); let b = |u: f32| (t * 3.4 + u * 3.0).sin() * 2.2 * u + 3.0 * u * (0.3 + m.air.vent); let o = vec2(-10.0, -18.0);

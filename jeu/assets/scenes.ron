@@ -77,15 +77,6 @@
   (nom: "arroser", titre: "Arroser la lavande", rayon: Travail, numero: 11, role: Travail, pluie: false, etapes: [
     Evenement([(si: Pluie, fait: [Habiller(Autre(Parapluie)), Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Pose(Debout, 0.3), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.4), Marcher(Maison), Regarder(Gauche), Pose(Debout, 0.5), Effet(Fleurit, 1), Pose(Verse, 2.7), Pose(Mouais, 1), Parler(Goeland, Question, 1.3), Regarder(Gauche), Pose(Blase, 1.2), RangerSeau, Pose(Debout, 0.6)]), (fait: [Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Pose(Debout, 0.3), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.4), Marcher(Maison), Regarder(Gauche), Pose(Debout, 0.5), Effet(Fleurit, 1), Pose(Verse, 2.7), Montrer(Poisson, 325, 187), Aller(Poisson, 326, 204, 90), Rejoindre(Poisson), Effet(Aplatit, 1), Pose(Surprise, 0.7), Pose(Doute, 1), Aller(Goeland, 326, 192, 150), Rejoindre(Goeland), Accrocher(Poisson, Goeland), Attendre(0.3), Aller(Goeland, 271, 167, 90), Rejoindre(Goeland), Cacher(Poisson), Parler(Goeland, Coeur, 1.3), Pose(Soupire, 1.2), RangerSeau, Pose(Blase, 1.2)])], [Marcher(Seau), Regarder(Droite), Pose(Accroupi, 0.6), Porter(Seau), Pose(Debout, 0.3), Marcher(Quai), Regarder(Gauche), Pose(Puise, 0.5), Plouf(106, 224), Pose(Puise, 2.4), Pose(Debout, 0.4), Marcher(Maison), Regarder(Gauche), Pose(Debout, 0.5), Effet(Fleurit, 1), Pose(Verse, 2.7), Pose(Mouais, 1.1), RangerSeau, Pose(Debout, 0.6)]),
   ]),
-  // Elle relit ses comptes par-dessus son épaule.
-  (nom: "les_comptes", titre: "Compter les pannes", rayon: Travail, numero: 12, role: Travail, etapes: [
-    Evenement([
-      (fait: [Marcher(Ardoise), Regarder(Droite), Pose(Doute, 2), Pose(Compte, 2.5), Parler(Goeland, Note, 1.4), Pose(Croise, 1.6), Pose(Craie, 1), Pose(Doute, 1), Marcher(Pied), Regarder(Droite), Effet(Gag(BatonsPhare), 60), Pose(Craie, 1.4), Pose(Peint, 3), Pose(Soupire, 1.4), Pose(Facepalm, 1.4)]),
-      (fait: [Marcher(Ardoise), Regarder(Droite), Pose(Doute, 2), Pose(Compte, 2.5), Parler(Goeland, Note, 1.4), Pose(Croise, 1.6), Pose(Craie, 1), Pose(Doute, 1), Aller(Goeland, 266, 188, 60), Rejoindre(Goeland), Habiller(Posee), Pose(Craie, 1.2), Habiller(MouetteCraie), Pose(Craie, 0.8), Parler(Goeland, Juron, 1.4), Oter(Posee), Aller(Goeland, 271, 167, 60), Pose(Mouais, 1.2)]),
-    ], [
-    Marcher(Ardoise), Regarder(Droite), Pose(Doute, 2), Pose(Compte, 2.5), Parler(Goeland, Note, 1.4), Pose(Croise, 1.6), Pose(Craie, 1.6), Pose(Facepalm, 1.6),
-    ]),
-  ]),
 
   // ---------------------------------------------------------------- Sa petite vie, à temps perdu.
   // Il ronfle. Elle trouve la place confortable.
@@ -533,8 +524,11 @@
     ]),
   ]),
   // Le crabe triche. Enfin, il est surtout très bon.
-  (nom: "cache_cache", titre: "Cache-cache avec le crabe", rayon: Quotidien, numero: 38, role: Vie, etapes: [
-    Marcher(Pied), Regarder(Droite), Montrer(Crabe, 262, 204), Pose(CompteMur, 3.4), Parler(Crabe, Note, 1), Pose(CompteMur, 0.6), Pose(Debout, 0.4), Aller(Crabe, 299, 204, 160), Rejoindre(Crabe), Aller(Crabe, 259, 204, 37), Marcher(Milieu), Pose(Doute, 0.9), Aller(Crabe, 229, 204, 150), Rejoindre(Crabe), Regarder(Droite), Pose(Longuevue, 1.6), Aller(Crabe, 196, 204, 36), Marcher(Feu), Aller(Crabe, 228, 204, 150), Rejoindre(Crabe), Regarder(Gauche), Pose(Accroupi, 1.4), Pose(Doute, 1), Parler(Goeland, Note, 1.2), Aller(Crabe, 288, 204, 90), Rejoindre(Crabe), Parler(Crabe, Etoile, 1.4), Regarder(Droite), Pose(Surprise, 0.6), Pose(Croise, 1.6),
+  (nom: "un_deux_trois", titre: "1, 2, 3, soleil", rayon: Quotidien, numero: 38, role: Vie, etapes: [
+    Montrer(Crabe, 116, 210), Aller(Crabe, 222, 204, 95), Aller(Goeland, 206, 204, 75), Marcher(Pied), Regarder(Gauche), Rejoindre(Crabe), Pose(Tend, 0.9), Parler(Crabe, Note, 0.8), Regarder(Droite),
+    Effet(Gag(Compte), 1.6), Aller(Crabe, 236, 204, 10), Aller(Goeland, 219, 204, 9), Pose(CompteMur, 1.55), Regarder(Gauche), Effet(Gag(Stop), 1.5), Effet(Gag(Fige), 1.9), Habiller(UnePatte), Pose(Surprise, 0.5), Pose(Louche, 1.4), Oter(UnePatte), Regarder(Droite),
+    Effet(Gag(Compte), 1.6), Aller(Crabe, 252, 204, 11), Aller(Goeland, 236, 204, 12), Pose(CompteMur, 1.55), Regarder(Gauche), Effet(Gag(Stop), 1.5), Effet(Gag(Fige), 4.4), Effet(Gag(Perd), 2.4), Habiller(UnePatte), Pose(Surprise, 0.5), Pose(Doute, 1.2), Pose(Tend, 0.8), Parler(Goeland, Juron, 1), Oter(UnePatte), Aller(Goeland, 206, 204, 40), Pose(Croise, 0.7), Regarder(Droite),
+    Effet(Gag(Compte), 1.6), Aller(Crabe, 276, 204, 60), Pose(CompteMur, 0.5), Aller(Crabe, 281, 166, 70), Pose(CompteMur, 1.05), Regarder(Gauche), Suivre(Crabe, 2, 38), Effet(Gag(Stop), 1.5), Pose(Surprise, 0.5), Pose(Louche, 1.3), Parler(Goeland, Note, 1.2), Pose(Doute, 1), Lacher, Aller(Crabe, 296, 178, 60), Rejoindre(Crabe), Aller(Crabe, 297, 204, 60), Rejoindre(Crabe), Parler(Crabe, Etoile, 1.4), Regarder(Droite), Pose(Surprise, 0.7), Pose(Facepalm, 1.5),
   ]),
   // Très ressemblant. Demandez-lui.
   (nom: "le_portrait", titre: "Le portrait de la mouette", rayon: Quotidien, numero: 39, role: Vie, pluie: false, moments: [Jour, Matin, Soir], sorte: [Envole], etapes: [
@@ -743,7 +737,8 @@
     Marcher(Quai), Regarder(Gauche), Montrer(Sirene, 352, 292), Aller(Sirene, 352, 250, 32), Pose(Peche, 1.6), Effet(Sirene, 7.6), Pose(Peche, 1.6), Parler(Sirene, Note, 1.6), Parler(Goeland, Coeur, 1.4), Regarder(Droite), Pose(Surprise, 0.8), Parler(Sirene, Coeur, 1.3), Regarder(Gauche), Pose(Peigne, 0.6), Plouf(352, 250), Aller(Goeland, 350, 243, 150), Pose(Peigne, 1.4), Habiller(Bec(Peigne)), Habiller(Posee), Pose(Mouais, 0.8), Regarder(Droite), Plan(318, 206, 1.9), Pose(Coucou, 0.8), Parler(Goeland, Coeur, 1.5), Attendre(0.6), Plan(240, 135, 1), Pose(Surprise, 0.8), Pose(Facepalm, 1.4), Oter(Posee), Oter(Bec(Peigne)), Aller(Goeland, 271, 167, 90), Aller(Sirene, 352, 292, 24), Pose(Blase, 1.4),
   ]),
   (nom: "le_sous_marin", titre: "Le sous-marin", rayon: Quotidien, numero: 99, role: Vie, sorte: [Dos], etapes: [
-    Marcher(Pied), Regarder(Droite), Pose(Frotte, 2), Effet(Secousse, 0.3), Enlever(Tente), Montrer(Truc(TentePeriscope), 164, 204), Pose(Frotte, 1), Aller(Truc(TentePeriscope), 262, 204, 40), Parler(Goeland, Exclamation, 1), Pose(Frotte, 0.8), Rejoindre(Truc(TentePeriscope)), Regarder(Gauche), Pose(Debout, 0.4), Pose(Doute, 1.2), Aller(Truc(TentePeriscope), 306, 204, 36), Marcher(Pointe), Aller(Truc(TentePeriscope), 322, 204, 60), Rejoindre(Truc(TentePeriscope)), Pose(Debout, 0.6), Regarder(Gauche), Pose(Surprise, 0.6), Aller(Truc(TentePeriscope), 200, 204, 40), Marcher(Milieu), Regarder(Gauche), Rejoindre(Truc(TentePeriscope)), Aller(Truc(TentePeriscope), 226, 204, 40), Rejoindre(Truc(TentePeriscope)), Pose(Doute, 0.8), Pose(Tend, 0.5), Pose(Souleve, 0.4), Cacher(Truc(TentePeriscope)), Montrer(Truc(TenteVole), 206, 180), Aller(Truc(TenteVole), 158, 205, 90), Montrer(Truc(Periscope), 226, 204), Plan(236, 180, 2.2), Pose(Surprise, 1.2), Pose(Doute, 1), Effet(Gag(Non), 2.4), Pose(Debout, 2.6), Aller(Truc(Periscope), 226, 242, 40), Plan(240, 135, 1), Rejoindre(Truc(Periscope)), Cacher(Truc(Periscope)), Pose(Doute, 1.2), Parler(Goeland, Points, 1.2), Marcher(Tente), Regarder(Droite), Pose(Tire, 0.6), Cacher(Truc(TenteVole)), Remettre(Tente), Pose(Soupire, 1),
+    Marcher(Pied), Regarder(Droite), Pose(Frotte, 1.2), Enlever(Tente), Montrer(Truc(Periscope), 164, 204), Effet(Gag(Guet), 22), Pose(Frotte, 2.4), Parler(Goeland, Exclamation, 1.1), Regarder(Gauche), Pose(Debout, 0.3), Pose(Louche, 0.8), Pose(Doute, 1), Regarder(Droite), Pose(Frotte, 2.1), Parler(Goeland, Exclamation, 1), Regarder(Gauche), Pose(Surprise, 0.6), Pose(Debout, 0.6), Pose(Tend, 0.5), Pose(Tire, 0.6), Pose(Surprise, 0.9), Pose(Doute, 0.9), Effet(Gag(Non), 2.4), Pose(Debout, 2.5), Pose(Louche, 1), Parler(Goeland, Points, 1.2),
+    Marcher(Milieu), Pose(Accroupi, 0.7), Habiller(Main(TenteRoulee)), Marcher(Toile), Oter(Main(TenteRoulee)), Regarder(Gauche), Pose(Souleve, 0.7), Remettre(Tente), Cacher(Truc(Periscope)), Pose(Soupire, 1),
   ]),
   // Il paraît qu'on a tous un double quelque part.
   (nom: "l_ile_voisine", titre: "L'île d'en face", rayon: Rares, numero: 100, role: Vie, rare: true, etapes: [
@@ -825,9 +820,9 @@
   ]),
   (nom: "les_goelands", titre: "Les goélands voleurs", rayon: Pannes, numero: 114, role: Panne, poids: 2, sorte: [Vol], etapes: [
     Evenement([
-      (fait: [Montrer(Goelands, 520, 20), Aller(Goelands, 304, 44, 220), Rejoindre(Goelands), Regarder(Droite), Attendre(0.3), Casser(Toit), Montrer(Toit, 304, 58), Accrocher(Toit, Goelands), Aller(Goelands, 296, 6, 40), Pose(Surprise, 0.8), Rejoindre(Goelands), Parler(Goelands, Larme, 0.7), Decrocher(Toit), Aller(Toit, 304, 52, 180), Aller(Goelands, -60, -20, 220), Rejoindre(Toit), Cacher(Toit), Reparer(6), Effet(Secousse, 0.3), Pose(Doute, 1), Pose(Mouais, 1.2)]),
+      (fait: [Marcher(Milieu), Regarder(Gauche), Montrer(Goelands, 304, 40), Effet(Gag(RaptRate), 11.4), Pose(Croise, 2.6), Pose(Doute, 1.2), Regarder(Droite), Pose(Surprise, 0.8), Casser(Toit), Pose(Poing, 2.2), Pose(TeteEnLair, 0.82), Reparer(6), Effet(Secousse, 0.3), Pose(Surprise, 1), Pose(Doute, 1.4), Pose(Mouais, 1.6), Cacher(Goelands)]),
     ], [
-    Parler(Goeland, Phare, 1), Montrer(Goelands, 520, 20), Aller(Goelands, 304, 44, 220), Rejoindre(Goelands), Regarder(Droite), Attendre(0.3), Casser(Toit), Montrer(Toit, 304, 58), Accrocher(Toit, Goelands), Aller(Goelands, 250, 90, 130), Pose(Surprise, 0.5), Rejoindre(Goelands), Montrer(Truc(Poisson), 250, 108), Aller(Truc(Poisson), 268, 162, 90), Rejoindre(Truc(Poisson)), Cacher(Truc(Poisson)), Parler(Goeland, Coeur, 1), Aller(Goelands, -60, -20, 200), Pose(Louche, 0.6), Regarder(Gauche), Pose(Poing, 0.8), Raler,
+    Marcher(Milieu), Regarder(Gauche), Parler(Goeland, Phare, 1), Montrer(Goelands, 304, 40), Effet(Gag(Rapt), 12.4), Pose(Croise, 2.6), Pose(Doute, 1.2), Regarder(Droite), Pose(Surprise, 0.8), Casser(Toit), Pose(Poing, 1.4), Pose(TeteEnLair, 1.9), Montrer(Truc(Poisson), 229, 60), Aller(Truc(Poisson), 271, 160, 130), Rejoindre(Truc(Poisson)), Cacher(Truc(Poisson)), Parler(Goeland, Coeur, 1.2), Regarder(Gauche), Pose(Poing, 1.9), Cacher(Goelands), Raler,
     ]),
   ]),
   (nom: "l_ovni", titre: "L'ovni", rayon: Pannes, numero: 115, role: Panne, poids: 2, sorte: [Vol], etapes: [
@@ -861,9 +856,9 @@
   ]),
   (nom: "l_encre", titre: "L'encre", rayon: Pannes, numero: 119, role: Panne, poids: 2, sorte: [Noir], etapes: [
     Evenement([
-      (fait: [Montrer(Poulpe, 250, 240), Aller(Poulpe, 250, 182, 100), Rejoindre(Poulpe), Regarder(Droite), Attendre(0.4), Salir(Encre), Effet(Gag(MoustachePhare), 27), Pose(Surprise, 0.6), Parler(Poulpe, Exclamation, 0.7), Aller(Poulpe, 250, 246, 120), Pose(TeteEnLair, 1.2), Pose(Doute, 0.8), Pose(Peigne, 1.6), Parler(Goeland, Coeur, 1), Pose(Mouais, 1.6), Pose(Soupire, 0.8)]),
+      (fait: [Marcher(Pied), Regarder(Gauche), Montrer(Poulpe, 226, 246), Aller(Poulpe, 226, 175, 100), Rejoindre(Poulpe), Pose(Surprise, 0.5), Effet(Gag(CracheHaut), 2), Pose(Doute, 1), Habiller(Tache), Pose(Surprise, 1), Pose(Mouais, 1.2), Parler(Goeland, Note, 1), Pose(Poing, 0.6), Effet(Gag(CrachePhare), 2), Pose(Poing, 1), Salir(Encre), Pose(Surprise, 0.6), Pose(TeteEnLair, 0.8), Parler(Poulpe, Coeur, 0.8), Aller(Poulpe, 226, 250, 120), Pose(Blase, 1.2), Raler]),
     ], [
-    Montrer(Poulpe, 250, 240), Aller(Poulpe, 250, 182, 100), Trotter(Pied), Rejoindre(Poulpe), Regarder(Gauche), Attendre(0.4), Salir(Encre), Habiller(Encre), Pose(Surprise, 0.6), Parler(Poulpe, Exclamation, 0.7), Aller(Poulpe, 250, 246, 120), Pose(Blase, 1.4), Raler,
+    Marcher(Pied), Regarder(Gauche), Montrer(Poulpe, 226, 246), Aller(Poulpe, 226, 175, 100), Rejoindre(Poulpe), Pose(Surprise, 0.5), Effet(Gag(CrachePhare), 2), Pose(Doute, 1), Salir(Encre), Pose(Surprise, 0.4), Pose(Poing, 0.8), Effet(Gag(CracheTete), 2), Pose(Poing, 1), Habiller(Encre), Pose(Blase, 1), Parler(Poulpe, Exclamation, 0.7), Aller(Poulpe, 226, 250, 120), Pose(Blase, 1), Raler,
     ]),
   ]),
 

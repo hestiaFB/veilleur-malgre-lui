@@ -1,8 +1,14 @@
 # Nouveautés
 
-## 1.3.3 — Étape par étape
+## 1.3.3 — 1, 2, 3, soleil
 
 **La page du Veilleur** : sous l'animation, trois boutons mettent l'histoire en pause, reviennent à l'étape précédente ou passent à la suivante. En pause aussi.
+
+**4 scènes améliorées** : 1, 2, 3, soleil (avant : Cache-cache avec le crabe) ; Le sous-marin ; Les goélands voleurs ; L'encre.
+
+- **L'encre** : quand la pieuvre lui crache dessus, la tache reste sur son ciré jusqu'à la fin de l'histoire.
+
+**1 scène enlevée** : Compter les pannes.
 
 ## 1.3.2 — Le bon outil dans la bonne main
 

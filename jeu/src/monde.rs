@@ -1196,6 +1196,20 @@ mod tests {
         assert!(total > 150);
     }
 
+    /// L'encre sur son ciré reste aux scènes suivantes, jusqu'au rideau. Celle de la figure, il la garde aussi.
+    #[test]
+    fn la_tache_reste() {
+        let mut m = monde(12.0, Meteo::Clair, 5);
+        m.greffe = Some(0);
+        m.forcer("l_encre").unwrap();
+        for _ in 0..40 * 30 { if m.courante.is_none() { break; } m.avancer(1.0 / 30.0); }
+        assert!(m.porte(Habit::Tache).is_some());
+        m.ranger();
+        assert!(m.porte(Habit::Tache).is_some(), "la tache disparaît entre deux scènes");
+        m.lever_de_rideau(None);
+        assert!(m.porte(Habit::Tache).is_none(), "le ciré est propre au début d'une nouvelle histoire");
+    }
+
     /// La radio sort au hasard, parmi ses autres moments de vie : jamais deux fois dans la même scénette, et pas dans l'ordre.
     #[test]
     fn la_radio() {
