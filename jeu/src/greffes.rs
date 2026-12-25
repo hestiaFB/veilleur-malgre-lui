@@ -11,12 +11,13 @@ use macroquad::prelude::*;
 
 pub fn poil(m: &Monde) -> Option<Habit> { [Habit::Ressort, Habit::Couchee, Habit::Allumee, Habit::Gelee, Habit::Herissee].into_iter().find(|h| m.porte(*h).is_some()).or((m.heros.pose == Pose::Trempe).then_some(Habit::Algues)) }
 pub fn teint(m: &Monde) -> Option<u32> { if m.porte(Habit::Bleu).is_some() { Some(0x4c70c8) } else if m.porte(Habit::SeptCouleurs).is_some() { Some(0xf07848) } else { None } }
-pub fn sans_casquette(m: &Monde) -> bool { m.habits.iter().any(|h| matches!(h.0, Habit::Tete(k) if k != Truc::CasquetteRouge)) || rouge(m) || m.gag(Gag::Echange).is_some() }
+pub fn sans_casquette(m: &Monde) -> bool { m.habits.iter().any(|h| matches!(h.0, Habit::Tete(k) if k != Truc::CasquetteRouge) || h.0 == Habit::Main(Truc::CasquetteCaneton)) || rouge(m) || m.gag(Gag::Echange).is_some() || crate::tenue::sport(m) || crate::jeux::tete_nue(m) }
 /// La casquette rouge est sur l'une des deux îles, jamais sur les deux.
 fn rouge(m: &Monde) -> bool { m.gag(Gag::Echange).is_none() && m.porte(Habit::Tete(Truc::CasquetteRouge)).is_some() != crate::memorables::est_voisine() }
 /// La couleur de ses jambes et de ses pieds, s'ils ont changé.
 pub fn jambe(m: &Monde, l: &Lumiere, fond: bool) -> Option<(Color, Color)> {
     let c = |c: u32| if fond { l.o(c) } else { l.c(c) };
+    if crate::tenue::sport(m) { return Some((c(0xf6c6a2), c(0xe8503c))); }
     if m.porte(Habit::SeptCouleurs).is_some() { return Some((c(0x5078d8), c(0x8c5cc8))); }
     if m.porte(Habit::PiedNu).is_some() && !fond { return Some((c(0x4a6690), c(0xf6c6a2))); }
     None
@@ -39,10 +40,11 @@ pub fn moustache(l: &Lumiere, h: Habit, t: f32) {
 /// Dans le repère de la tête.
 pub fn sur_la_tete(m: &Monde, l: &Lumiere, _f: f32) {
     if rouge(m) { avec(en(0.0, -3.6), || dessin(m, l, Truc::CasquetteRouge, 9.0)); }
-    crate::memorables::grimace(m, l);
+    crate::memorables::grimace(m, l); crate::bricoles::crasse(m, l); crate::bain::marques(m, l); crate::parapluie::suie(m, l);
     for (h, q) in &m.habits { match h {
         Habit::Tete(Truc::CasquetteRouge) => {}
         Habit::Tete(k) => avec(en(0.0, -3.6), || dessin(m, l, *k, *q)),
+        Habit::Sport => crate::tenue::bandeau(l, m.t, 1.0),
         Habit::Algues => crate::vague::algues(l, m.t),
         Habit::AmpouleBouche => { lueur(6.6, 4.0, 60.0, 60.0, hex(0xffe890), 0.8); rond(6.6, 4.0, 3.0, hex(0xfffbe0)); rect(2.6, 3.0, 2.2, 2.0, l.o(0x8a94a4)); }
         Habit::SeptCouleurs => { for (i, c) in [0xf05048, 0xf79a3c, 0xffdc50].into_iter().enumerate() { rect(-4.6, -5.4 + i as f32 * 1.7, 9.0, 1.7, alpha(l.c(c), 0.55)); } }
@@ -63,7 +65,6 @@ pub fn sur_le_torse(m: &Monde, l: &Lumiere, f: f32) {
         Habit::SansManteau => pull(0xfff3de, 0x34507c),
         // La troisième manche pend devant. Elle bat un peu, toute seule.
         Habit::Pull => { pull(0xd8584c, 0xfff3de); let b = (t * 2.0).sin(); let v: Vec<(Vec2, f32)> = (0..=8).map(|i| { let k = i as f32 / 8.0; (vec2(1.6 + k * 3.0 + b * k * 1.2, -7.0 + k * 12.0), 3.4) }).collect(); ruban(&v, l.o(0xc84a40)); ruban(&v.iter().map(|p| (p.0, p.1 - 0.8)).collect::<Vec<_>>(), l.c(0xe8685a)); let (p, _) = v[8]; rect(p.x - 1.8, p.y - 0.8, 3.6, 1.6, l.c(0xfff3de)); }
-        Habit::Ficele => { let n = (q * 6.0).min(8.0) as i32; for i in 0..n { let y = 7.0 - i as f32 * 2.4; courbe(vec2(-5.4, y), vec2(0.0, y + 2.0), vec2(5.4, y - 0.8), 0.9, 0.9, l.c(if i % 2 == 0 { 0xe8604c } else { 0xc8483c })); } }
         Habit::Aimant => for (i, (x, y, a, k)) in [(-6.4, -6.0, -1.2, Truc::Marteau), (6.0, -2.0, 0.8, Truc::Clou), (-5.0, 3.0, 2.0, Truc::Clou), (5.4, 4.0, -0.6, Truc::Manivelle), (0.0, -3.0, 0.2, Truc::PieceRadio)].into_iter().enumerate() { let k0 = lisse(q * 2.2 - i as f32 * 0.35); if k0 > 0.0 { let u = vec2(x, y).normalize_or(vec2(1.0, 0.0)) * (1.0 - k0) * 70.0; avec(en(x + u.x * f, y + u.y) * rot(a + (1.0 - k0) * 9.0), || dessin(m, l, k, 9.0)); } },
         Habit::Tonneau => avec(en(0.0, 9.6), || dessin(m, l, Truc::Tonneau, 9.0)),
         _ => {}
@@ -80,12 +81,13 @@ pub fn flammes(x: f32, y: f32, k: f32, t: f32) {
 }
 /// Ce qu'il tient, dans son repère à lui.
 pub fn en_main(m: &Monde, l: &Lumiere, mains: [Vec2; 2], ep: Vec2, f: f32) {
+    crate::bricoles::pliage(m, l, mains);
     for (h, q) in &m.habits { match h {
         Habit::Tache => crate::crachat::manche(l, ep, *q),
         // Son parapluie fermé, c'est sa guitare.
         Habit::Main(Truc::Parapluie) if m.heros.pose == Pose::Guitare => { let u = (mains[1] - mains[0]).normalize_or_zero(); let (a, b) = (mains[0] - u * 7.0, mains[1] + u * 7.0); let n = vec2(-u.y, u.x); trait_(a, b, 1.0, l.o(0x59606e)); poly(&[a - u * 1.0, a + u * 1.0 + n * 3.4, a + u * 9.0 + n * 1.6, a + u * 17.0, a + u * 9.0 - n * 1.6, a + u * 1.0 - n * 3.4], l.c(0xe8604c)); poly(&[a - u * 1.0, a + u * 1.0 + n * 1.2, a + u * 17.0, a + u * 1.0 - n * 1.2], l.c(0xfff3de)); courbe(b, b + u * 4.0, b + u * 3.0 - n * 3.4, 1.2, 1.2, l.o(0x8a5c40)); for p in mains { rond(p.x, p.y, 1.5, l.c(0xf6c6a2)); } }
         // Le geste a déjà sa tasse, ou son éponge.
-        Habit::Main(Truc::Tasse) if m.heros.pose == Pose::Boit => {}
+        Habit::Main(Truc::Tasse | Truc::Porcelaine) if m.heros.pose == Pose::Boit => {}
         Habit::Main(Truc::Savon) if m.heros.pose == Pose::Frotte => {}
         Habit::Main(k) => avec(en(mains[1].x, mains[1].y) * rot(incline(*k)) * if ecrit(*k) { ech(f, 1.0) } else { ech(1.0, 1.0) }, || dessin(m, l, *k, *q)),
         // Le parapluie se tient au-dessus de la tête, quoi que fasse l'autre main.
@@ -108,6 +110,7 @@ pub fn bec(m: &Monde, l: &Lumiere) { for (h, q) in &m.habits { if let Habit::Bec
 fn pend(k: Truc) -> f32 { match k { Truc::Botte => 0.3, Truc::Chaussette => 0.2, Truc::Crayon => 1.2, _ => 0.0 } }
 pub fn mouette_posee(m: &Monde, l: &Lumiere, _rit: bool) {
     let t = m.t;
+    if m.gag(Gag::Plonge).is_some() && m.objets.get(&Objet::Goeland).is_some_and(|a| a.y > 236.0) { crate::rares::vedette(l, t); }
     for (h, q) in &m.habits { match h {
         Habit::Chapeau(Truc::Lunettes) => avec(en(5.2, -11.4), || dessin(m, l, Truc::Lunettes, *q)),
         Habit::Chapeau(k) => avec(en(3.6, -13.6), || dessin(m, l, *k, *q)),
@@ -135,11 +138,11 @@ pub fn mouette_en_vol(m: &Monde, l: &Lumiere) {
 
 /// Ce qui apparaît et s'en va en douceur, sur une durée de `d` secondes.
 use crate::gags::passage;
-pub fn derriere(m: &Monde, l: &Lumiere, v: &Vue) { crate::degats::derriere(m, l, v); crate::chutes::derriere(m, l, v); crate::gags::derriere(m, l, v); }
+pub fn derriere(m: &Monde, l: &Lumiere, v: &Vue) { crate::degats::derriere(m, l, v); crate::chutes::derriere(m, l, v); crate::gags::derriere(m, l, v); crate::visites::derriere(m, l); }
 
 /// Dans le repère du phare : la galerie à l'origine.
 pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
-    let t = m.t; crate::gags::sur_le_phare(m, l); crate::degats::sur_le_phare(m, l); crate::chutes::sur_le_phare(m, l); avec(en(-PHARE_X, -GALERIE_Y), || crate::meche::sur_le_phare(m, l));
+    let t = m.t; crate::gags::sur_le_phare(m, l); crate::degats::sur_le_phare(m, l); crate::chutes::sur_le_phare(m, l); avec(en(-PHARE_X, -GALERIE_Y), || crate::meche::sur_le_phare(m, l)); crate::bricoles::sur_le_phare(m, l); crate::parapluie::sur_le_toit(m, l);
     if let Some(q) = m.gag(Gag::Fraiche) {
         // Elle monte avec le pinceau, elle brille, elle coule un peu. Puis elle sèche.
         let k = lisse(q / 5.0); let a = 1.0 - lisse((q - 50.0) / 8.0); let c = alpha(l.c(0xf84834), a); let haut = 112.0 - 24.0 * k;
@@ -152,7 +155,7 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
 
 /// Sur l'île, devant tout le monde.
 pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
-    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l); crate::numeros::sur_l_ile(m, l); crate::degats::sur_l_ile(m, l); crate::chutes::sur_l_ile(m, l);
+    let t = m.t; let h = &m.heros; crate::gags::sur_l_ile(m, l); crate::numeros::sur_l_ile(m, l); crate::degats::sur_l_ile(m, l); crate::chutes::sur_l_ile(m, l); crate::belles::sur_l_ile(m, l); crate::bricoles::sur_l_ile(m, l); crate::visites::sur_l_ile(m, l); crate::jeux::sur_l_ile(m, l); crate::cuisine::sur_l_ile(m, l); crate::corde::sur_l_ile(m, l); crate::poids::sur_l_ile(m, l); crate::bain::sur_l_ile(m, l);
     if let Some(q) = m.gag(Gag::Pattes) { let a = 1.0 - lisse((q - 50.0) / 8.0); for i in 0..((q * 4.9) as i32).min(16) { let x = 288.0 - i as f32 * 7.4; let y = sol(x) + if i % 2 == 0 { 0.6 } else { 3.0 }; for d in [-0.7, 0.0, 0.7] { ligne(x + 1.2, y, x - 1.6, y + d * 1.6, 0.7, alpha(l.c(0xe8402c), a)); } } }
     if let Some(q) = m.gag(Gag::Jet) {
         // Tout ce que la bûche avait bu.
@@ -164,7 +167,7 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
 
 /// Devant toute l'île, et parfois tout près de nous.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
-    crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v); crate::chutes::devant(m, l, v); crate::vague::devant(m, l, v); crate::ballon::devant(m, l, v);
+    crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v); crate::chutes::devant(m, l, v); crate::vague::devant(m, l, v); crate::ballon::devant(m, l, v); crate::belles::devant(m, l); crate::cargo_brume::devant(m, l, v);
     if let Some(q) = m.gag(Gag::Reflet) { let k = passage(q, 4.4); let (x, y) = (PHARE_X, GALERIE_Y - 8.0); avec(crate::decor::pivot(m) * en(x + 1.0, y) * ech(-0.62 * k, 0.62 * k), || { rond(0.4, -0.4, 12.0, alpha(hex(0xd8f0fc), 0.85)); crate::heros::buste(m, l, m.heros.pose, m.depuis); }); eclat(x + 7.0, y - 7.0, 3.4 * k * (0.7 + 0.3 * (m.t * 5.0).sin()), WHITE); }
     for (g, patte) in [(Gag::Page, false), (Gag::Signature, true)] { if let Some(q) = m.gag(g) { page(m, v, q, patte); } }
 }

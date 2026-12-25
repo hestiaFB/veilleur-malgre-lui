@@ -20,8 +20,8 @@ type Playing={state:number;name:string;title:string;shelf:number;number:number;e
 type Card=HTMLElement&{hass?:Hass;scenes:Scene[];playing?:Playing;telling:boolean;held:boolean;step:(way:-1|1,scene?:boolean)=>void;setConfig:(c:Record<string,unknown>)=>void;play:(scene?:string,event?:number)=>void};
 
 /** The shelves of the scripts, by the number the game gives (Rayon in jeu/src/scenes.rs). */
-const shelves=():string[]=>[t('Son travail'),t('Sa vie de tous les jours'),t('L’établi et la radio'),t('Les grandes histoires'),t('La vraie météo'),t('Les fêtes et les saisons'),t('Les scènes rares'),
- t('Après l’huissier'),t('Les petites pannes'),t('Les réparations'),t('Les catastrophes de fin'),t('Les fins heureuses'),t('Quand on touche l’écran')];
+const shelves=():string[]=>[t('Son travail'),t('Sa vie quotidienne'),t('Ses loisirs'),t('La mouette et lui'),t('Les petits événements'),t('L’établi et la radio'),t('Les grandes histoires'),t('La vraie météo'),t('Les fêtes'),
+ t('Les saisons'),t('Les scènes rares'),t('Pannes : les animaux'),t('Pannes : la mer, le ciel et les visiteurs'),t('Les réparations'),t('Les catastrophes de fin'),t('Les fins heureuses'),t('Quand on touche l’écran')];
 /** The weather an event needs (Ciel in jeu/src/scenes.rs). */
 const needs=():Record<string,string>=>({Orage:t('orage'),Vent:t('vent'),Neige:t('neige'),NeigeAuSol:t('neige au sol'),Brume:t('brouillard'),PluieEtVent:t('pluie et vent'),Chaud:t('grosse chaleur'),Pluie:t('pluie'),Grele:t('grêle'),
  Beau:t('ciel dégagé'),Couvert:t('ciel couvert'),Eclaircie:t('éclaircies'),Gel:t('gel')});

@@ -47,6 +47,8 @@ pub enum Pose {
     Sonne, Plante, Vole, Suspendu,
     /// La vraie météo : il s'évente les pieds dans un seau, son parapluie se retourne, il pousse la neige, il la reçoit.
     Evente, Retourne, Pelle, Enneige,
+    /// Les bras le long du corps, bien serré : il ne peut plus rien faire.
+    Ligote,
     /// Accroché au poteau du linge, à l'horizontale dans le vent. Il creuse. Il compte sur ses doigts. Il regarde le ciel.
     Drapeau, Creuse, Compte, TeteEnLair,
     /// La glace : il dérape, il patine très bien, il tourne sur lui-même, il est pris dedans.
@@ -69,6 +71,16 @@ pub enum Pose {
     Puise, Verse, Tiraille,
     /// Il mange, assis : quatre bouchées et une main sur le ventre (5 s). Le poisson, il le gobe et il en retire l'arête (4,4 s).
     Mange(Plat),
+    /// Le sport : il s'étire, il saute bras et jambes écartés, il plie les genoux, il se relève sur le dos. Il n'en peut plus, puis il lève les bras.
+    Etire, Ecarts, Flexions, Abdos, Traine, Victoire,
+    /// Il s'éponge le front. Assis, les bras sur la tête : il attend que ça tombe.
+    Eponge, Protege,
+    /// Sur son vélo sans roues.
+    Pedale,
+    /// Il fait la circulation. Il tombe à plat, bras et jambes écartés.
+    Circule, Plat,
+    /// Au ping-pong, une poêle à la main.
+    Raquette,
 }
 
 /// Ce qu'il y a dans la poêle, ou dans sa main.
@@ -258,6 +270,12 @@ pub enum Truc {
     PartPizza, Chiffon,
     /// Le toit du phare, sur sa tête.
     ToitPhare,
+    /// Un petit gâteau, une seule bougie.
+    PetitGateau,
+    /// Son chapeau de paille, enfin celui d'un touriste. Le touriste, en caleçon. Un caneton dans sa casquette.
+    /// Son assiette ébréchée, et la belle.
+    Ebrechee, Porcelaine,
+    Poele, ChapeauPaille, Touriste, CasquetteCaneton,
     /// Il remonte sur le dos, tout cuit.
     PoissonCuit,
 }
@@ -276,16 +294,18 @@ pub enum Habit {
     Raye, Rouge, Tache, Bleu, SeptCouleurs, Silhouette,
     /// Sa moustache : en ressort, gelée, hérissée, allumée, à l'horizontale.
     Ressort, Gelee, Herissee, Allumee, Couchee,
-    /// Ficelé dans sa corde. Le pouce énorme. Un pied nu. Deux glaçons aux pieds. Le pied en feu. Sans son manteau. Son pull à trois manches. Dans un tonneau.
-    Ficele, Pouce, PiedNu, Glacons, PiedEnFeu, SansManteau, Pull, Tonneau,
+    /// Le pouce énorme. Un pied nu. Deux glaçons aux pieds. Le pied en feu. Sans son manteau. Son pull à trois manches. Dans un tonneau.
+    Pouce, PiedNu, Glacons, PiedEnFeu, SansManteau, Pull, Tonneau,
     /// Tout le métal de l'île est collé sur lui. L'ampoule s'allume dans sa bouche.
     Aimant, AmpouleBouche,
     /// La mouette, elle aussi, peut avoir une moustache, être un bonhomme de neige, être scotchée.
     MouetteMoustache, MouetteNeige, MouetteScotch, MouetteRouge, UnePatte,
+    /// Sa tenue de sport. La chemise à fleurs et les palmes d'un touriste.
+    Sport, Fleurs, Palmes,
 }
 impl Habit {
     /// Ce qu'on a en main ou au bec ne survit pas à la scène.
-    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::Fiente | Habit::Algues | Habit::PiedNu | Habit::Ficele) }
+    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::Fiente | Habit::Algues | Habit::PiedNu | Habit::Sport | Habit::Fleurs | Habit::Palmes) }
 }
 
 /// Les effets d'une seule scène, dessinés dans greffes.rs.
@@ -309,7 +329,7 @@ pub enum Gag {
     VitreFendue, PoissonsFuient, Trainee, CoupQueue,
     /// Il pleut sous le parapluie. La peinture coule. Le hamac plein d'eau, ou sous la neige. La lessive sur la corde.
     PluieDessous, Coule, HamacPlein, HamacNeige, LessiveSurPlace,
-    /// Le vrai phare penche, ou prend l'eau. La lampe en grand. Une ombre dans la brume. La longue-vue se vide. La corde fait le tour de l'île.
+    /// Le vrai phare penche, ou prend l'eau. La lampe en grand. Une ombre dans la brume. La longue-vue se vide. La corde attrape la mouette.
     Penche, PrendLEau, PleinFeu, Geant, VideLunette, Cordage,
     /// Le périscope sous la tente, dans son dos. Il fait non.
     Guet, Non,
@@ -335,8 +355,8 @@ pub enum Gag {
     VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, PhareCoule, MoustacheCiel,
     /// Les réparations : le phare tourne, il éternue des étincelles, sa moustache s'ouvre en parapluie, tout s'éteint sauf la lampe, il frotte avec sa moustache.
     Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
-    /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
-    ScotchEtire, BouleScotch, ManteauCloue, ParapluieFerme, Souleve, Frappe, PencheTrop,
+    /// Trop de scotch. Le manteau cloué au toit. Le parapluie brûle sur l'ampoule, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
+    ScotchEtire, BouleScotch, ManteauCloue, ParapluieBrule, Souleve, Frappe, PencheTrop,
     /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Le fil qui pend, puis la mèche qui fait le tour du phare. La fuite.
     Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, Fil, Meche, Fuite,
     /// Quand tout finit bien.
@@ -349,10 +369,26 @@ pub enum Gag {
     Robinet, Tortue, Demonte, Chat,
     /// Le crabe ne veut pas être balayé. Le pingouin redresse le phare avec son cric.
     Balai, Cric,
+    /// Le sport : la mouette et le crabe courent à sa place.
+    Relais,
+    /// La corde à sauter se déroule, et lui avec. Les pompes, avec du monde sur le dos. Le bain de pieds : on le chatouille, puis on lui fait un câlin. La sirène plonge.
+    Deroule, Poids, Chatouille, Calin, Plonge,
+    /// Les fins heureuses : le faisceau trouve le bateau, le jour sans accident sur l'ardoise, la pomme de pin, les invités et leurs brochettes.
+    Naufrage, JourSans, PommeDePin, Grillades,
+    /// L'essuie-glace : vissé, au travail, emballé, la crasse sur la figure, la mouette au bout. Le carton : plié, glissé, trop épais. Le vélo : posé, pédalé, pédalé par la mouette.
+    EssuiePose, Balaie, Emballe, Crasse, Balade, Pliage, Cale, CaleTrop, Velo, Pedale, VeloMouette,
+    /// La balance, les copines dessus, la crêpe partagée. Le galet qui part et qui revient, le ping-pong du poisson. Le cerf-volant, la rafale, le fil autour du phare.
+    Balance, Volee, Partage, Galet, GaletRetour, PingPong, CerfVolant, Tourbillon, Enroule,
+    /// La vaisselle à laver, la vague qui échange l'assiette, ce qu'il jette, ce que le poulpe rapporte, et son pourboire. La guimauve, collée à la moustache, puis partout.
+    Pile, VagueAssiette, Jette, Rapporte, Pourboire, Guimauve, Collee, Eclate,
+    /// La purée de pois, la chaise qu'il trouve à tâtons, le pont du cargo, la main tendue, et le brouillard qui s'en va.
+    Puree, Tatonne, Pont, Poignee, Eclaircie,
+    /// La file de canetons, le dernier rendu à sa mère, ou toute la couvée derrière lui. La valise ouverte, et celles qu'il y a dedans. Le concours des dauphins, et leur note.
+    Canards, CanetonRendu, Couvee, ValiseOuverte, Gigogne, Dauphins, Zeros,
 }
 impl Gag {
     /// Ces effets-là restent en place d'une scène à l'autre, jusqu'à la fin de leur durée.
-    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::VitreFendue | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele) }
+    pub fn reste(self) -> bool { matches!(self, Gag::Fraiche | Gag::Pattes | Gag::VitreFendue | Gag::BouleScotch | Gag::ManteauCloue | Gag::Fele | Gag::EssuiePose | Gag::Cale | Gag::CaleTrop) }
 }
 
 /// Ce que l'île garde quelques histoires, après coup.
@@ -417,7 +453,7 @@ pub enum Role {
 
 /// Les rayons du menu, dans l'ordre du document des scripts. La page les connaît par leur rang.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-pub enum Rayon { Travail, #[default] Quotidien, Etabli, Histoires, VraieMeteo, Fetes, Rares, Huissier, Pannes, Reparations, Catastrophes, Heureuses, Doigt }
+pub enum Rayon { Travail, #[default] Quotidien, Loisirs, Mouette, Evenements, Etabli, Histoires, VraieMeteo, Fetes, Saisons, Rares, Animaux, Pannes, Reparations, Catastrophes, Heureuses, Doigt }
 
 /// Ce qui fait rire dans une scène. Jamais deux fois le même effet dans une histoire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -646,7 +682,23 @@ pub struct Scene {
     pub etapes: Vec<Etape>,
 }
 
+/// À peu près combien de secondes dure une suite d'étapes, sans événement.
+fn secondes(v: &[Etape]) -> f32 {
+    v.iter().map(|e| match e {
+        Etape::Pose(_, s) | Etape::Attendre(s) => *s,
+        Etape::Penser(_, s) | Etape::Parler(_, _, s) => s.max(1.3),
+        Etape::Marcher(_) | Etape::Trotter(_) => 1.5,
+        Etape::Glisser(..) | Etape::Rejoindre(_) => 0.8,
+        Etape::Soir => 7.0,
+        Etape::Evenement(_, w) => secondes(w),
+        Etape::Hasard(w) => w.iter().map(|x| secondes(x)).sum::<f32>() / w.len().max(1) as f32,
+        Etape::Repeter(n, w) => *n as f32 * secondes(w),
+        _ => 0.0,
+    }).sum()
+}
 impl Scene {
+    /// Trop longue pour une histoire d'une minute à peine.
+    pub fn traine(&self) -> bool { matches!(self.role, Role::Vie | Role::Travail) && secondes(&self.etapes) > 18.0 }
     /// Les événements qui peuvent se greffer sur elle.
     pub fn greffes(&self) -> Vec<&Greffe> {
         fn chercher<'a>(l: &'a [Etape], v: &mut Vec<&'a Greffe>) {

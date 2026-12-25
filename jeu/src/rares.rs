@@ -14,11 +14,14 @@ fn sirene(m: &Monde, l: &Lumiere, a: &Acteur) {
     // Le rocher reste. Elle, elle monte dessus, ou elle plonge.
     const EAU: f32 = 255.0;
     let dehors = 1.0 - lisse((y + 5.0 - EAU) / 16.0);
+    let plonge = m.gag(Gag::Plonge); let saut = plonge.map_or(0.0, |r| ((r - 0.3) / 0.85).max(0.0)); if saut > 1.3 { if dehors > 0.02 { coupe(EAU, || trace_roche(l, x, y)); ecume(m, l, x, EAU, 50.0 * dehors); } return; }
     if dehors > 0.02 { coupe(EAU, || trace_roche(l, x, y)); ecume(m, l, x, EAU, 50.0 * dehors); }
     let Some(q) = m.effet(Effet::Sirene) else { return };
     let monte = lisse(q / 0.8); if monte <= 0.0 { return; }
     let b = (t * 1.7).sin() * 0.05;
-    coupe(y + 5.0, || avec(en(x - 2.0, y - 3.0 + 34.0 * (1.0 - monte)), || {
+    // Elle a vu la mouette arriver : un joli saut de carpe, la tête la première, et la queue en dernier.
+    let place = if saut > 0.0 { en(x - 2.0 - 34.0 * saut, y - 3.0 - 34.0 * 4.0 * saut * (0.86 - saut)) * rot(-2.3 * lisse(saut / 0.75)) } else { en(x - 2.0, y - 3.0 + 34.0 * (1.0 - monte)) };
+    coupe(if saut > 0.0 { EAU } else { y + 5.0 }, || avec(place, || {
         // La queue, qui bat doucement.
         let v = (t * 2.0).sin() * 2.0; let (c, o) = (l.c(0x4cb8a0), l.o(0x348c80));
         let p = [vec2(1.0, -4.0), vec2(8.0, -4.6), vec2(14.0, -1.0), vec2(18.0, 2.0 + v * 0.4), vec2(22.0, -2.0 - v)]; let e = [8.0, 7.4, 5.0, 3.0, 1.6];
@@ -36,6 +39,10 @@ fn sirene(m: &Monde, l: &Lumiere, a: &Acteur) {
         courbe(vec2(-1.4, -13.4), vec2(-7.6, -10.6), h, 1.9, 1.5, l.c(0xf4c8a8)); ligne(h.x - 1.0, h.y - 3.4, h.x - 1.0, h.y + 3.0, 0.6, l.c(0xffffff)); for i in 0..5 { let y = h.y - 2.8 + i as f32 * 1.3; ligne(h.x - 1.0, y, h.x + 1.6, y, 0.4, l.c(0xffffff)); }
         courbe(vec2(2.0, -13.0), vec2(5.6, -10.0), vec2(4.4, -6.0), 1.8, 1.4, l.c(0xf4c8a8));
     }));
+}
+/// Ce que la mouette ajoute pour lui ressembler : l'étoile dans les cheveux, et des cils qui battent. Dans le repère de la mouette posée.
+pub fn vedette(l: &Lumiere, t: f32) {
+    let b = (t * 0.9).fract() < 0.18; avec(en(3.0, -8.4), || { for i in 0..5 { let a = i as f32 * 1.2566 - 1.57; let u = Vec2::from_angle(a); trait_(vec2(-0.8, -5.0), vec2(-0.8, -5.0) + u * 2.6, 1.5, l.c(0xff9a50)); } rond(-0.8, -5.0, 1.2, l.c(0xffc078)); for i in 0..3 { let a = -1.1 + i as f32 * 0.45; let u = Vec2::from_angle(a) * if b { 1.0 } else { 2.0 }; trait_(vec2(1.9, -3.3), vec2(1.9, -3.3) + u, 0.4, l.o(0x2a2436)); } ovale(0.4, -1.4, 0.9, 0.6, alpha(l.c(0xf08a98), 0.8)); });
 }
 fn trace_roche(l: &Lumiere, x: f32, y: f32) { avec(en(x, y), || { trace("M-19 6C-18 0 -12 -4 -4 -4C4 -4.600 12 -1 17 6Z", l.o(0x9a8484)); trace("M-16 4C-14 -1 -10 -3 -4 -3C0 -3 4 -2 6 0C0 0 -6 2 -8 5Z", l.c(0xc8ac98)); }); }
 
