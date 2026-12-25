@@ -136,15 +136,6 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
         if m.enleves.contains(&Decor::Tente) { let (y, a) = vol(2.1, 150.0, -6.2832); avec(en(164.0, 202.0 + y) * rot(a), || crate::trucs::dessin(m, l, Truc::TenteVole, q)); }
         for i in 0..5 { let (y, a) = vol(1.5 + 0.12 * i as f32, 70.0 + 26.0 * i as f32, 9.4 + i as f32); avec(en(186.0 + i as f32 * 5.0, 201.0 + y) * rot(a), || { rect(-5.0, -1.4, 10.0, 2.8, l.c(0xa87850)); ovale(5.0, 0.0, 0.9, 1.4, l.c(0xf0d0a0)); }); }
     }
-    // Il aiguise son bec : enfin, elle.
-    if let Some(q) = m.gag(Gag::Aiguise) { if let Some(g) = m.objets.get(&Objet::Goeland) {
-        let k = passage(q, 2.6); let b = (t * 13.0).sin(); let p = vec2(g.x + 10.6, g.y - 5.0 + b * 1.6);
-        avec(en(g.x + 12.4, g.y - 1.0) * rot(0.25) * ech(k, k), || { arrondi(-2.0, -9.0, 4.0, 13.0, 0.6, l.o(0x8a94a4)); arrondi(-2.0, -9.0, 2.6, 13.0, 0.6, l.c(0xb8c0cc)); });
-        for i in 0..12 { let u = (t * 3.4 + hasard(i)).fract(); let a = -0.9 + hasard(i + 9) * 1.6 + if b > 0.0 { 1.2 } else { -0.8 }; let d = Vec2::from_angle(a); trait_(p + d * 9.0 * u, p + d * (9.0 * u + 2.4), 0.6 * (1.0 - u) * k, hex([0xfff0a0, 0xffb040][i as usize % 2])); }
-        eclat(p.x, p.y, 2.6 * k * (0.5 + 0.5 * b.abs()), hex(0xfff8d8));
-    } }
-    // Elle pique. Tout se fige.
-    if let Some(q) = m.gag(Gag::Pique) { let o = vec2(PHARE_X - tour(58.0) - 0.4, GALERIE_Y + 58.0); if q < 0.5 { let k = q / 0.5; for i in 0..7 { let d = Vec2::from_angle(2.2 + i as f32 * 0.32); trait_(o + d * (3.0 + 5.0 * k), o + d * (6.0 + 9.0 * k), 1.2 * (1.0 - k), hex(0xfff0b0)); } } rond(o.x + 1.2, o.y, 1.3, l.o(0x2c2030)); }
     // Il fait bouillir la mer.
     if let Some(q) = m.gag(Gag::Bouillon) {
         let k = passage(q, 9.0); let (x, y) = (92.0, 236.0); lueur(x, y, 46.0, 14.0, hex(0xff8a50), 0.35 * k);

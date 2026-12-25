@@ -213,9 +213,8 @@ pub fn dessiner(m: &Monde, l0: &Lumiere) {
             });
             ovale(0.0, 1.4, 14.0, 1.5, alpha(l.c(0xffffff), 0.7)); for i in 0..5 { rond(-9.0 - i as f32 * 2.6, 0.4 + (t * 6.0 + i as f32).sin() * 0.8, 1.0, alpha(l.c(0xffffff), 0.6)); }
         }
-        // Les mains sur le poteau gauche du linge, et le reste au vent.
-        // Au poteau du linge, ou au phare.
-        Pose::Drapeau => avec({ let (px, py) = if h.x > 260.0 { (318.0, 150.0) } else { (205.0, 177.0) }; en((h.x - px) / ECH, (py - h.y) / ECH) } * rot(-1.57 + (t * 6.3).sin() * 0.09) * en(0.0, 33.0), || debout(m, l, f, coiffe)),
+        // Au poteau gauche du linge, ou au phare, et le reste au vent.
+        Pose::Drapeau => avec({ let (px, py) = if h.x > 260.0 { (h.x, h.y - 26.0) } else { (205.0, 177.0) }; en((h.x - px) / ECH, (py - h.y) / ECH) } * rot(-1.57 + (t * 6.3).sin() * 0.09) * en(0.0, 33.0), || debout(m, l, f, coiffe)),
         Pose::Toupie => avec(ech({ let c = (t * 13.0).cos(); c.abs().max(0.22) * c.signum() }, 1.0), || debout(m, l, f, coiffe)),
         Pose::Gele => {
             let q = (t * 40.0).sin() * 0.25 * (1.0 - lisse(m.depuis - 1.0));
@@ -325,7 +324,7 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         Pose::Mouais => { c.mains = [v(-2.8, 6.6), v(3.0, 6.8)]; c.pente = 0.0; c.cou = 0.04 + 0.24 * ((k / 0.45).min(1.0) * 3.1416).sin(); }
         Pose::Surprise => { let q = ((k / 0.3).min(1.0) * 3.1416).sin(); c.hanche.y += 0.0 - q * 1.2; c.pente = 0.04 - q * 0.14; c.mains = [balance(-0.35 * q, 0.4 + q * 0.5), balance(0.3 * q, 0.4 + q * 0.7)]; c.cou = -0.12 * q; }
         Pose::Eternue => { let q = lisse(k / 0.55); let b = lisse((k - 0.62) / 0.1); c.pente = -0.16 * q + 0.62 * b; c.cou = -0.42 * q + 0.6 * b; c.mains = [balance(-0.2, 0.5), v(4.4, -2.6 + b * 1.6)]; c.epaules = -1.0 * q + b; }
-        Pose::Trempe => { c.mains = [v(-4.6, 8.0), v(5.0, 8.2)]; c.cou = 0.18; c.epaules = 0.5; }
+        Pose::Trempe => { let s = crate::vague::ebroue(k); let g = (t * 41.0).sin() * 0.22; c.mains = [v(-6.4 + g, 6.8), v(6.6 + g, 7.0)]; c.cou = 0.2 * (1.0 - s) + 0.34 * s * (t * 27.0).sin(); c.epaules = -0.9; c.hanche.x += g; c.pente = 0.05 + 0.07 * s * (t * 27.0 + 0.8).sin(); }
         Pose::Carbonise => { c.mains = [v(-3.4, 8.4), v(4.0, 8.4)]; c.pente = 0.0; c.cou = 0.0; }
         Pose::Creuse => { let q = (t * 5.0).sin(); c.pente = 0.36 + q * 0.12; c.mains = [v(3.6, 5.6 + q), v(8.4, 6.4 - q * 1.6)]; c.pieds = [(v(-4.0, 0.0), 0.0), (v(4.6, 0.0), 0.0)]; c.hanche.y += 0.8; c.cou = 0.12; }
         // Un doigt par seconde, bien en l'air.
@@ -526,7 +525,7 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Pousse | Pose::Tire | Pose::PeigneCoince | Pose::Tiraille => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.3 * lisse(k), ..BOUGON },
         Pose::Marteau | Pose::Hache | Pose::Frotte | Pose::Visse | Pose::Bricole => Mine { bouche: if (t * 0.6).fract() < 0.5 { marmonne } else { Bouche::Moue }, sourcil: 0.7, ..BOUGON },
         Pose::Sonne => Mine { yeux: if (t * 1.7).fract() < 0.5 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Moue, sourcil: 0.1, haut: 0.3, ..BOUGON },
-        Pose::Trempe => Mine { bouche: Bouche::Moue, sourcil: 0.7, ..BOUGON },
+        Pose::Trempe => Mine { bouche: if m.gag(Gag::Recrache).is_some_and(|q| (0.2..1.9).contains(&q)) { Bouche::Crie(0.5) } else { Bouche::Moue }, sourcil: 0.7, ..BOUGON },
         Pose::Evente => Mine { yeux: if (t * 0.35).fract() < 0.6 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Parle(0.55 + 0.3 * (t * 6.0).sin()), sourcil: 0.2, haut: 0.3, rouge: 0.5, ..BOUGON },
         Pose::Retourne | Pose::Pelle => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, sourcil: 0.9, rouge: 0.15, ..BOUGON },
         Pose::Enneige => Mine { yeux: if k < 1.1 { Yeux::Ronds } else { Yeux::Las }, bouche: Bouche::Moue, sourcil: 0.4, haut: 0.1, ..BOUGON },
@@ -749,7 +748,7 @@ fn humeur(l: &Lumiere, p: Pose, c: Vec2, t: f32, k: f32) {
         // Il dort debout.
         Pose::Somnambule => for i in 0..3 { let q = (t * 0.4 + i as f32 / 3.0).fract(); let (x, y, s) = (c.x + 4.0 + q * 8.0 + (q * 7.0).sin(), c.y - 9.0 - q * 13.0, 0.7 + q * 0.8); let b = alpha(mix(l.c(0xffffff), WHITE, 0.6), (1.0 - q) * lisse(q / 0.15)); avec(en(x, y) * ech(s, s), || { ligne(-1.6, -1.8, 1.6, -1.8, 0.8, b); ligne(1.6, -1.8, -1.6, 1.8, 0.8, b); ligne(-1.6, 1.8, 1.6, 1.8, 0.8, b); }); },
         Pose::Evente => for i in 0..4 { let q = (t * 0.8 + i as f32 / 4.0).fract(); let d = if i % 2 == 0 { -1.0 } else { 1.0 }; ovale(c.x + 1.0 + d * (5.0 + q * 3.0), c.y - 4.0 + q * q * 12.0, 0.7, 1.1, alpha(l.c(0xa8dcf4), 1.0 - q)); },
-        Pose::Trempe => for i in 0..7 { let q = (t * 1.3 + hasard(i)).fract(); ovale(c.x - 6.0 + hasard(i + 11) * 12.0, c.y - 2.0 + q * q * 24.0, 0.6, 1.1, alpha(l.c(0xa8dcf4), 1.0 - q)); },
+        Pose::Trempe => crate::vague::trempe(l, c, t, k, true),
         _ => {}
     }
 }

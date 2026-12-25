@@ -11,7 +11,7 @@ use macroquad::prelude::*;
 type Regard = (Vec2, f32, f32);
 pub fn regard(m: &Monde, n: Regard) -> Regard {
     if let Some(q) = m.effet(Effet::Bouchon) { let k = lisse((q - DECOUVRE) / 2.4) * (1.0 - lisse((rempli(m) - 2.6) / 2.6)); return (n.0.lerp(vec2(254.0, 168.0), k), 1.0 - 0.42 * k, 0.0); }
-    if let Some(q) = m.gag(Gag::Tortue) { let nez = lisse((q - TOURNE - 0.6) / 1.2) * (1.0 - lisse((q - PARTIE) / 1.4)); let large = lisse((q - PARTIE - 0.6) / 1.8) * 1.0; return (n.0.lerp(vec2(132.0, 156.0), nez).lerp(vec2(232.0, 148.0 + 26.0 * lisse((q - CROISE) / 2.0)), large), 1.0 + 0.75 * nez - 0.24 * large, 0.0); }
+    if let Some(q) = m.gag(Gag::Tortue) { let nez = lisse((q - TOURNE - 0.6) / 1.2) * (1.0 - lisse((q - PARTIE) / 1.4)); let large = lisse((q - PARTIE - 0.6) / 1.8) * 1.0; return (n.0.lerp(vec2(132.0, 156.0), nez).lerp(vec2(232.0, 156.0), large), 1.0 + 0.75 * nez - 0.24 * large, 0.0); }
     n
 }
 pub fn ile(m: &Monde) -> Affine2 {
@@ -94,7 +94,7 @@ fn canard_phare(m: &Monde, l: &Lumiere) {
 }
 
 // ------------------------------------------------------------------ La tortue
-const OUVRE: f32 = 2.2; const LEVE: f32 = 6.4; const TOURNE: f32 = 10.0; pub const AVALE: f32 = 15.0; pub const PARTIE: f32 = 17.6; const CROISE: f32 = 22.0;
+const OUVRE: f32 = 2.2; const LEVE: f32 = 6.4; const TOURNE: f32 = 10.0; pub const AVALE: f32 = 15.0; pub const PARTIE: f32 = 17.6;
 fn tremble(q: f32) -> f32 { let k = if q < OUVRE { (q * 1.4).sin().abs() } else if (LEVE..LEVE + 3.0).contains(&q) { 1.0 } else { 0.0 }; (q * 44.0).sin() * 1.3 * k }
 fn levee(q: f32) -> f32 { lisse((q - LEVE) / 2.8) }
 const PEAU: [u32; 3] = [0x86b088, 0x628e74, 0xa8cc98];
@@ -156,27 +156,34 @@ fn tortue_derriere(m: &Monde, l: &Lumiere, v: &Vue) {
     // Elle, dessous. L'eau la cache tant qu'elle ne s'est pas levée.
     let k = levee(q); if k > 0.0 { coupe(NIVEAU + 13.0, || avec(ile(m), || carapace(m, l, d))); }
 }
-/// Les cascades, la tête, l'écume, et les voisins.
+/// Les cascades, la tête et l'écume. Et le phare, qui finit à la mer.
 fn tortue_devant(m: &Monde, l: &Lumiere, _v: &Vue) {
     let Some(q) = m.gag(Gag::Tortue) else { return }; let k = levee(q); let nage = lisse((q - PARTIE) / 1.5);
-    let pluie = lisse((q - LEVE - 0.2) / 0.5) * (1.0 - lisse((q - LEVE - 3.0) / 2.2)); let w = ile(m);
-    if pluie > 0.0 { for i in 0..26 { let x = 112.0 + i as f32 * 10.0; let u = (x - 240.0) / 136.0; let y0 = w.transform_point2(vec2(x, 230.0 + 8.0 * (1.0 - u * u))).y; let large = (2.0 + 5.0 * hasard(i)) * pluie; let h = NIVEAU + 14.0 - y0; if h > 1.0 { rect(x - large / 2.0, y0, large, h, P::V(y0, alpha(l.c(0xf0fbff), 0.9), y0 + h, alpha(l.c(0xbfe6f0), 0.55))); } let g = (m.t * 2.4 + hasard(i + 3)).fract(); rond(x + (hasard(i + 5) - 0.5) * 16.0 * g, NIVEAU + 13.0 - (g * 3.1416).sin() * 11.0, 1.8, alpha(WHITE, 0.8 * pluie * (1.0 - g))); } }
+    // L'eau qu'elle soulève retombe du bord de sa carapace : des nappes d'abord, puis des filets, puis des gouttes.
+    let w = ile(m); let eau = q - LEVE - 0.2; let (blanc, bleu) = (l.c(0xf4fcff), l.c(0xa4d8e8));
+    if (0.0..7.0).contains(&eau) { for i in 0..19 {
+        let x = 104.0 + i as f32 * 14.6 + 7.0 * hasard(i); let u = (x - 240.0) / 158.0; let y0 = w.transform_point2(vec2(x, 236.0 + 20.0 * (1.0 - u * u).max(0.0).sqrt())).y - 9.0;
+        crate::vague::cascade(l, m.t, i, x, y0, NIVEAU + 15.0, eau - 0.5 * hasard(i + 3), 2.6 + 3.4 * hasard(i + 12), 4.0 + 15.0 * hasard(i + 5));
+    } }
+    // Elle goutte encore longtemps.
+    if (2.0..11.0).contains(&eau) { for i in 0..22 { let g = (m.t * 0.9 + hasard(i)).fract(); let x = 100.0 + hasard(i + 40) * 280.0; let u = (x - 240.0) / 158.0; let y0 = w.transform_point2(vec2(x, 238.0 + 30.0 * (1.0 - u * u).max(0.0).sqrt())).y - 8.0; let y = y0 + 60.0 * g * g; if y < NIVEAU + 13.0 { ovale(x, y, 0.8, 1.6, alpha(blanc, 0.9)); } } }
+    // Le phare touche l'eau : une gerbe, puis des bulles.
+    if m.phare.panne == Some(Panne::TombeD) { let g = m.phare.depuis - 2.12; let o = vec2(402.0, NIVEAU + 12.0);
+        if (0.0..1.5).contains(&g) { let k = g / 1.5; for i in 0..46 { let a = -2.75 + 2.4 * hasard(i); let v = 50.0 + 95.0 * hasard(i + 50); let p = o + vec2((hasard(i + 90) - 0.5) * 40.0 + a.cos() * v * 0.7 * g, a.sin() * v * g + 90.0 * g * g); if p.y < o.y + 3.0 { rond(p.x, p.y, (1.2 + 3.4 * hasard(i + 7)) * (1.0 - 0.6 * k), alpha(if i % 4 == 0 { bleu } else { blanc }, 1.0 - k * k)); } } for r in [0.5, 1.0] { ecume(m, l, o.x, o.y + 2.0 * r, (50.0 + 90.0 * k) * r * (1.0 - k * k)); } }
+        if (0.9..5.0).contains(&g) { for i in 0..7 { let u = (g * 0.9 + hasard(i)).fract(); rond(o.x + (hasard(i + 4) - 0.5) * 40.0, o.y - 1.0 - 2.0 * u, 2.6 * u * (1.0 - lisse((g - 3.6) / 1.4)), alpha(WHITE, 0.7 * (1.0 - u))); } }
+    }
     if k > 0.0 { for (x, e) in [(150.0, 110.0), (250.0, 130.0), (346.0, 96.0)] { ecume(m, l, x, NIVEAU + 13.0 + (m.t * 1.6 + x).sin(), e * k); } }
     if nage > 0.0 { for i in 0..5 { let u = (m.t * 0.6 + i as f32 / 5.0).fract(); ecume(m, l, 392.0 + u * 90.0, 240.0 + i as f32 * 4.0, 44.0 * (1.0 - u) * nage); } }
     let h = q - TOURNE; if h > 0.0 {
         let sort = lisse(h / 1.6); let recule = lisse((q - PARTIE + 0.3) / 1.0); let b = vec2(96.0, 262.0).lerp(vec2(94.0, 152.0), sort).lerp(vec2(64.0, 196.0), recule) + vec2(0.0, (m.t * 1.4).sin() * 1.6 + nage * (m.t * 2.6).sin() * 3.0) + vec2(if (AVALE - 0.35..AVALE + 0.1).contains(&q) { 9.0 } else { 0.0 }, 0.0);
-        let mange = lisse((q - AVALE + 0.8) / 0.3) * (1.0 - lisse((q - AVALE) / 0.12)); let mache = if (AVALE + 0.1..AVALE + 1.5).contains(&q) { ((q - AVALE) * 11.0).sin() * 1.2 } else { 0.0 }; let salue = if (CROISE + 1.0..CROISE + 5.0).contains(&q) { (q * 5.0).sin() * 0.1 } else { 0.0 }; let f = if recule > 0.5 { -1.0 } else { 1.0 };
-        coupe(NIVEAU + 13.0, || { cou(l, vec2(128.0, 254.0), b + vec2(0.0, 13.0), 1.25); avec(en(b.x, b.y) * ech(f * 1.9, 1.9) * rot(salue + if recule > 0.5 { 0.04 } else { -0.04 }), || tete(l, m.t, if (m.t * 0.31).fract() < 0.05 { 0.1 } else { 1.0 }, mange, mache)); });
+        let mange = lisse((q - AVALE + 0.8) / 0.3) * (1.0 - lisse((q - AVALE) / 0.12)); let mache = if (AVALE + 0.1..AVALE + 1.5).contains(&q) { ((q - AVALE) * 11.0).sin() * 1.2 } else { 0.0 }; let f = if recule > 0.5 { -1.0 } else { 1.0 };
+        coupe(NIVEAU + 13.0, || { cou(l, vec2(128.0, 254.0), b + vec2(0.0, 13.0), 1.25); avec(en(b.x, b.y) * ech(f * 1.9, 1.9) * rot(if recule > 0.5 { 0.04 } else { -0.04 }), || tete(l, m.t, if (m.t * 0.31).fract() < 0.05 { 0.1 } else { 1.0 }, mange, mache)); });
         if q > AVALE + 0.5 && q < AVALE + 1.5 { let u = q - AVALE - 0.5; for i in 0..3 { rond(b.x + 30.0 + i as f32 * 5.0, b.y - 18.0 - u * 26.0 - i as f32 * 6.0, 2.0 + u * 4.0, alpha(WHITE, 0.7 * (1.0 - u))); } }
         ecume(m, l, b.x + 6.0, NIVEAU + 13.0, 56.0 * sort);
     }
 }
-/// L'autre tortue, et l'autre gardien. Elle vient en sens inverse. Son x, son y, sa taille.
-pub fn voisins(m: &Monde) -> Option<(f32, f32, f32)> { let s = m.gag(Gag::Tortue)? - CROISE; if s < 0.0 { return None; } Some((-190.0 + s * 58.0, 302.0 + (m.t * 1.9).sin() * 1.6, 0.74)) }
 /// Vrai quand l'île n'est plus dans l'eau : plus d'écume à ses pieds.
 pub fn au_sec(m: &Monde) -> bool { m.gag(Gag::Tortue).is_some_and(|q| q > LEVE + 0.4) || m.gag(Gag::Demonte).is_some_and(|q| (TAPIS * 0.6..REPRISE + 2.2).contains(&q)) }
-/// Autour de l'île des voisins, dans son repère à elle.
-pub fn autour_des_voisins(m: &Monde, l: &Lumiere) { let t = m.t; carapace(m, l, 1.0); let b = vec2(64.0, 196.0 + (t * 2.6).sin() * 3.0); cou(l, vec2(128.0, 254.0), b + vec2(0.0, 13.0), 1.25); avec(en(b.x, b.y) * ech(-1.9, 1.9) * rot((t * 5.0).sin() * 0.1), || { tete(l, t, 1.0, 0.0, 0.0); courbe(vec2(-9.0, -11.0), vec2(4.0, -21.0), vec2(17.0, -9.0), 2.6, 2.0, l.c(0xe8604c)); for x in [-9.0, 17.0] { rond(x, -9.0, 2.2, l.c(0xf0b840)); } }); }
 
 // ------------------------------------------------------------------ Coupez !
 const TAPIS: f32 = 3.2; const CIEL: f32 = 3.4; const LAMPE: f32 = 5.6; pub const MUE: f32 = 6.6; const HISSE: f32 = 9.6; pub const REPRISE: f32 = 17.0;

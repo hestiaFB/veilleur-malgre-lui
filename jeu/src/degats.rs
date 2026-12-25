@@ -75,25 +75,12 @@ pub fn sur_le_phare(m: &Monde, l: &Lumiere) {
 // ------------------------------------------------------------------ Sur l'île
 
 /// Une fiente, bien visible.
-fn goutte(l: &Lumiere, p: Vec2) { ovale(p.x + 0.4, p.y + 0.5, 3.0, 4.0, l.o(0x9aa4b4)); ovale(p.x, p.y, 2.7, 3.7, l.c(0xffffff)); rond(p.x + 0.4, p.y + 1.0, 0.8, l.o(0x7a8494)); }
 /// Quand chaque caneton touche le phare.
 fn choc(i: i32) -> f32 { 1.9 + i as f32 * 1.5 }
 
 pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
     let t = m.t; let h = &m.heros; let f = if h.gauche { -1.0 } else { 1.0 }; let tete = vec2(h.x + f * 1.0, h.y - 39.0);
     let place = |o: Objet| m.objets.get(&o).map(|a| vec2(a.x, a.y));
-    // Elle tire : sur la lampe, sur lui, ou sur elle-même.
-    if let Some(q) = m.gag(Gag::Tir) { let k = (q / 0.4).min(1.0); if k < 1.0 { goutte(l, vec2(304.0, 48.0 + 34.0 * k * k)); } }
-    if let Some(q) = m.gag(Gag::TirRate) {
-        let k = (q / 0.75).min(1.0); if k < 1.0 { goutte(l, vec2(304.0, 48.0).lerp(tete, k) + vec2(0.0, -24.0 * (k * 3.1416).sin())); }
-        else { let c = (q - 0.75).min(3.0); for (dx, w, long) in [(-4.4, 2.2, 5.0), (-1.4, 2.6, 8.0), (2.2, 2.4, 4.0), (4.8, 1.8, 7.0)] { trait_(tete + vec2(dx, 1.0), tete + vec2(dx, 2.0 + (c * 4.0).min(long)), w, l.c(0xffffff)); } ovale(tete.x, tete.y, 6.4, 2.9, l.c(0xffffff)); ovale(tete.x + 0.8, tete.y - 0.8, 1.3, 0.8, l.o(0x7a8494)); if c < 0.3 { for i in 0..9 { let u = Vec2::from_angle(-3.0 + i as f32 * 0.35); rond(tete.x + u.x * c * 50.0, tete.y + u.y * c * 50.0, 1.3, l.c(0xffffff)); } } }
-    }
-    if let Some(q) = m.gag(Gag::TirRetour) { if let Some(g) = place(Objet::Goeland) {
-        let k = q / 1.1; let bas = vec2(306.0, 72.0); let p = if k < 0.35 { vec2(304.0, 50.0).lerp(bas, k / 0.35) } else { bas.lerp(g, lisse((k - 0.35) / 0.65)) + vec2(24.0 * ((k - 0.35) / 0.65 * 3.1416).sin(), 0.0) };
-        if k < 1.0 { goutte(l, p); } else if q < 3.6 { let s = g + vec2(0.0, 0.0); for (x, y, r) in [(5.0, -5.0, 3.4), (8.6, -3.0, 2.0), (2.0, -3.0, 2.4), (4.0, -8.4, 2.0)] { ovale(s.x + x, s.y + y, r + 0.7, r * 0.9 + 0.7, l.o(0x8a94a8)); } for (x, y, r) in [(5.0, -5.0, 3.4), (8.6, -3.0, 2.0), (2.0, -3.0, 2.4), (4.0, -8.4, 2.0)] { ovale(s.x + x, s.y + y, r, r * 0.9, l.c(0xf4f6f0)); } for (x, h) in [(3.0, 4.0), (6.4, 6.0)] { trait_(s + vec2(x, -3.0), s + vec2(x, -3.0 + h * lisse(q - 1.1)), 1.4, l.c(0xf4f6f0)); } }
-    } }
-    // Elle souffle sur sa patte, comme sur un canon.
-    if let Some(q) = m.gag(Gag::Fumette) { if let Some(g) = place(Objet::Goeland) { let k = passage(q, 2.0); for i in 0..5 { let u = (q * 0.9 + i as f32 / 5.0).fract(); let s = if m.heros.x < g.x { -1.0 } else { 1.0 }; rond(g.x + s * (9.0 + u * 7.0), g.y - 1.0 - u * 15.0 + (u * 7.0 + i as f32).sin(), 1.0 + u * 2.8, alpha(l.c(0xd8dce8), 0.85 * k * (1.0 - u))); } } }
     // La corne : on la voit.
     if m.gag(Gag::Corne).is_some() { let n = place(Objet::Navire).unwrap_or(vec2(20.0, 150.0)); {
         let k = corne(m); let o = n + vec2(8.0, -26.0); for i in 0..6 { let u = (t * 1.1 + i as f32 / 6.0).fract(); let r = 10.0 + u * 330.0; let v: Vec<(Vec2, f32)> = (0..=18).map(|j| { let a = -0.42 + 0.9 * j as f32 / 18.0; (o + Vec2::from_angle(a) * r, 2.6 * (1.0 - 0.6 * u)) }).collect(); ruban(&v, alpha(l.c(0xffffff), 0.75 * k * (1.0 - u))); }

@@ -1,5 +1,13 @@
 # Nouveautés
 
+## 1.3.4 — Le toit sur la tête
+
+**La page du Veilleur** : à côté des boutons d'étape, deux nouveaux boutons reviennent à la scène précédente ou passent à la suivante.
+
+**14 scènes améliorées** : Le discours ; Montrer les étoiles ; La mouette vise bien ; La mouette est vexée ; Le coup de vent ; La vague du paquebot ; L'encre ; La montgolfière ; Vitres : frotter ; Trou : un joli tableau ; Le phare décolle ; L'île était une tortue ; Le phare gonflable ; Noël : le cadeau.
+
+**2 scènes réunies avec une autre** : Le pivert, dans Le phare gonflable ; Vitres : frotter deux fois, dans Vitres : frotter.
+
 ## 1.3.3 — 1, 2, 3, soleil
 
 **La page du Veilleur** : sous l'animation, trois boutons mettent l'histoire en pause, reviennent à l'étape précédente ou passent à la suivante. En pause aussi.

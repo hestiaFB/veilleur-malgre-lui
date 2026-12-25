@@ -17,7 +17,7 @@ type View={air:Record<string,number>;source:{kind:'hestia'|'entity';name:string;
 type Settings={place:string|null;weather_entity:string|null;places:{entry_id:string;title:string}[];entities:{entity_id:string;name:string}[]};
 type Scene={name:string;title:string;shelf:number;number:number;events:(string|null)[]};
 type Playing={state:number;name:string;title:string;shelf:number;number:number;event:number;step:number;steps:number;doing:string;taps:number;tapped:string};
-type Card=HTMLElement&{hass?:Hass;scenes:Scene[];playing?:Playing;telling:boolean;held:boolean;step:(way:-1|1)=>void;setConfig:(c:Record<string,unknown>)=>void;play:(scene?:string,event?:number)=>void};
+type Card=HTMLElement&{hass?:Hass;scenes:Scene[];playing?:Playing;telling:boolean;held:boolean;step:(way:-1|1,scene?:boolean)=>void;setConfig:(c:Record<string,unknown>)=>void;play:(scene?:string,event?:number)=>void};
 
 /** The shelves of the scripts, by the number the game gives (Rayon in jeu/src/scenes.rs). */
 const shelves=():string[]=>[t('Son travail'),t('Sa vie de tous les jours'),t('L’établi et la radio'),t('Les grandes histoires'),t('La vraie météo'),t('Les fêtes et les saisons'),t('Les scènes rares'),
@@ -28,8 +28,8 @@ const needs=():Record<string,string>=>({Orage:t('orage'),Vent:t('vent'),Neige:t(
 /** What a tap on the picture landed on. */
 const targets=():Record<string,string>=>({moquerie:t('la mouette'),coucou:t('le gardien'),l_ampoule:t('le phare'),la_baleine:t('la mer'),feu:t('le feu'),pin:t('le pin'),tente:t('la tente'),maison:t('la maison'),astre:t('le soleil ou la lune'),
  ciel:t('le ciel'),rien:t('rien de spécial')});
-/** The three buttons of the player (Material icons: skip_previous, pause, play_arrow, skip_next). */
-const ICONS={back:'M6 6h2v12H6zm3.5 6 8.5 6V6z',hold:'M6 19h4V5H6v14zm8-14v14h4V5h-4z',go:'M8 5v14l11-7z',next:'m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z'};
+/** The buttons of the player (Material icons: skip_previous, chevron_left, pause, play_arrow, chevron_right, skip_next). */
+const ICONS={before:'M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z',after:'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',back:'M6 6h2v12H6zm3.5 6 8.5 6V6z',hold:'M6 19h4V5H6v14zm8-14v14h4V5h-4z',go:'M8 5v14l11-7z',next:'m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z'};
 /** « Œuf » is found with « oeuf », « météo » with « meteo ». */
 const plain=(text:string)=>text.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ');
 
@@ -139,7 +139,7 @@ export class KeeperSetup extends LitElement{
  private hold(){if(this.card){this.card.held=!this.card.held;this.requestUpdate();}}
  private player(){
   const held=!!this.card?.held,button=(icon:keyof typeof ICONS,label:string,go:()=>void,pressed?:boolean)=>html`<button type="button" title=${label} aria-label=${label} aria-pressed=${pressed===undefined?nothing:String(pressed)} @click=${go}><svg viewBox="0 0 24 24" aria-hidden="true"><path d=${ICONS[icon]}></path></svg></button>`;
-  return html`<div class="player" role="group" aria-label=${t('Étape par étape')}>${button('back',t('Étape précédente'),()=>this.card?.step(-1))}${button(held?'go':'hold',held?t('Reprendre'):t('Mettre en pause'),()=>this.hold(),held)}${button('next',t('Étape suivante'),()=>this.card?.step(1))}</div>`;
+  return html`<div class="player" role="group" aria-label=${t('Étape par étape')}>${button('back',t('Scène précédente'),()=>this.card?.step(-1,true))}${button('before',t('Étape précédente'),()=>this.card?.step(-1))}${button(held?'go':'hold',held?t('Reprendre'):t('Mettre en pause'),()=>this.hold(),held)}${button('after',t('Étape suivante'),()=>this.card?.step(1))}${button('next',t('Scène suivante'),()=>this.card?.step(1,true))}</div>`;
  }
 
  /** What is playing, under the picture: the scene, which of its events, the step it is at, and the last tap received. A click plays it again. */

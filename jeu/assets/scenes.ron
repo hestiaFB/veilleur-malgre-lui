@@ -92,7 +92,7 @@
     Evenement([
       (sorte: Envole, fait: [Marcher(Tente), Pose(Dort, 1.6), Effet(Gag(TenteGonfle), 9.2), Penser(Zzz, 1.4), Effet(Secousse, 0.4), Pose(Dort, 1.6), Parler(Goeland, Points, 1.2), Penser(Zzz, 1.4), Effet(Secousse, 0.5), Pose(Dort, 1.6), Parler(Goeland, Exclamation, 1), Effet(Secousse, 0.7), Enlever(Tente), Montrer(Truc(TenteVole), 164, 184), Aller(Truc(TenteVole), 330, -50, 190), Pose(Dort, 1.4), Pose(Surprise, 0.8), Pose(TeteEnLair, 1.4), Rejoindre(Truc(TenteVole)), Pose(Doute, 1.2), Pose(Facepalm, 1.2), Pose(Dort, 2.4)]),
     ], [
-    Marcher(Tente), Pose(Dort, 2), Repeter(2, [Penser(Zzz, 1), Effet(Secousse, 0.4), Pose(Dort, 1.1)]), Parler(Goeland, Points, 1), Penser(Zzz, 1), Effet(Secousse, 0.4), Aller(Goeland, 304, 44, 120), Pose(Dort, 1.4), Penser(Zzz, 1.2), Effet(Secousse, 0.6), Pose(Dort, 0.3), Pose(Surprise, 0.9), Penser(Question, 1.1), Regarder(Gauche), Pose(Debout, 0.7), Regarder(Droite), Pose(Mouais, 0.9), Pose(Dort, 3), Aller(Goeland, 271, 167, 80), Rejoindre(Goeland), Pose(Dort, 1.6),
+    Marcher(Tente), Pose(Dort, 2), Repeter(2, [Penser(Zzz, 1), Effet(Secousse, 0.4), Pose(Dort, 1.1)]), Parler(Goeland, Points, 1), Penser(Zzz, 1), Effet(Secousse, 0.4), Aller(Goeland, 304, 52, 120), Pose(Dort, 1.4), Penser(Zzz, 1.2), Effet(Secousse, 0.6), Pose(Dort, 0.3), Pose(Surprise, 0.9), Penser(Question, 1.1), Regarder(Gauche), Pose(Debout, 0.7), Regarder(Droite), Pose(Mouais, 0.9), Pose(Dort, 3), Aller(Goeland, 271, 167, 80), Rejoindre(Goeland), Pose(Dort, 1.6),
     ]),
   ]),
   // Son gros orteil dépasse. Ça amuse beaucoup le crabe, qui ne lâche pas facilement.
@@ -284,7 +284,7 @@
   ]),
   (nom: "la_mouette_se_moque", titre: "Se chamailler avec la mouette", rayon: Quotidien, numero: 35, role: Vie, etapes: [
     Evenement([
-      (sorte: Vol, fait: [Marcher(Milieu), Regarder(Droite), Pose(Morose, 2), Parler(Goeland, Note, 1.4), Pose(Croise, 1.4), Pose(Pince(false), 0.7), Habiller(PiedNu), Pose(Lance, 0.2), Montrer(Botte, 252, 180), Aller(Botte, 292, 138, 170), Pose(Lance, 0.2), Aller(Goeland, 290, 142, 110), Rejoindre(Botte), Cacher(Botte), Habiller(Bec(Botte)), Aller(Goeland, 304, 44, 90), Pose(Surprise, 0.6), Rejoindre(Goeland), Pose(Poing, 1.2), Parler(Goeland, Points, 1.2), Pose(Pince(false), 1), Glisser(286, 204, 34, Pince(false)), Pose(Trepigne, 1.2), Glisser(214, 204, 40, Pince(false)), Pose(Assis, 1.6), Penser(Juron, 1.2), Pose(Soupire, 1.2)]),
+      (sorte: Vol, fait: [Marcher(Milieu), Regarder(Droite), Pose(Morose, 2), Parler(Goeland, Note, 1.4), Pose(Croise, 1.4), Pose(Pince(false), 0.7), Habiller(PiedNu), Pose(Lance, 0.2), Montrer(Botte, 252, 180), Aller(Botte, 292, 138, 170), Pose(Lance, 0.2), Aller(Goeland, 290, 142, 110), Rejoindre(Botte), Cacher(Botte), Habiller(Bec(Botte)), Aller(Goeland, 304, 52, 90), Pose(Surprise, 0.6), Rejoindre(Goeland), Pose(Poing, 1.2), Parler(Goeland, Points, 1.2), Pose(Pince(false), 1), Glisser(286, 204, 34, Pince(false)), Pose(Trepigne, 1.2), Glisser(214, 204, 40, Pince(false)), Pose(Assis, 1.6), Penser(Juron, 1.2), Pose(Soupire, 1.2)]),
     ], [
     Marcher(Milieu), Regarder(Droite), Pose(Morose, 2.4), Parler(Goeland, Note, 1.4), Pose(Croise, 1.8), Pose(Lance, 0.2), Montrer(Botte, 252, 180), Aller(Botte, 330, 120, 210), Pose(Lance, 0.2), Aller(Goeland, 262, 140, 110), Rejoindre(Botte), Cacher(Botte), Aller(Goeland, 271, 167, 60), Rejoindre(Goeland), Parler(Goeland, Note, 1.4), Pose(Poing, 1.1), Regarder(Gauche), Pose(Croise, 2),
     ]),
@@ -448,7 +448,7 @@
   ]),
   // 180. Le cadeau du traîneau, ouvert le bon jour.
   (nom: "le_cadeau_de_noel", titre: "Noël : le cadeau", rayon: Fetes, numero: 180, role: Vie, poids: 9, fete: Some(Noel), jour: Some((12, 25)), etapes: [
-    Evenement([(fait: [Oublier(Cadeau), Montrer(Caisse, 241, 198), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1), Pose(Surprise, 0.6), Plan(246, 184, 1.8), Pose(Accroupi, 1.2), Pose(Doute, 1), Regarder(Droite), Parler(Goeland, Note, 1.4), Pose(Doute, 0.8), Regarder(Gauche), Pose(Accroupi, 1.6), Cacher(Caisse), Effet(Secousse, 0.1), Habiller(Pull), Pose(Debout, 0.8), Pose(Louche, 1.4), Penser(Question, 1.2), Pose(Sourit, 1.4), Aller(Goeland, 244, 188, 60), Rejoindre(Goeland), Habiller(Posee), Parler(Goeland, Coeur, 1.4), Pose(Doute, 0.9), Parler(Goeland, Zzz, 1.6), Pose(Sourit, 2.4), Pose(Debout, 1.4), Parler(Goeland, Zzz, 1.4), Pose(Mouais, 1.2), Oter(Posee), Aller(Goeland, 271, 167, 60), Pose(Croise, 0.8)])], [Oublier(Cadeau), Montrer(Caisse, 241, 198), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1), Pose(Surprise, 0.6), Plan(246, 184, 1.8), Pose(Accroupi, 1.2), Pose(Doute, 1), Regarder(Droite), Parler(Goeland, Note, 1.4), Pose(Doute, 0.8), Regarder(Gauche), Pose(Accroupi, 1.6), Cacher(Caisse), Effet(Secousse, 0.1), Habiller(Pull), Pose(Debout, 0.8), Pose(Louche, 1.4), Penser(Question, 1.2), Pose(Sourit, 1.6), Parler(Goeland, Coeur, 1.4), Pose(Louche, 1), Penser(Larme, 1.4), Pose(Salue, 1.4), Parler(Goeland, Note, 1.2), Pose(Croise, 1.8)]),
+    Evenement([(fait: [Oublier(Cadeau), Montrer(Caisse, 241, 198), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1), Pose(Surprise, 0.6), Pose(Accroupi, 1.2), Pose(Doute, 1), Regarder(Droite), Parler(Goeland, Note, 1.4), Pose(Doute, 0.8), Regarder(Gauche), Pose(Accroupi, 1.6), Cacher(Caisse), Effet(Secousse, 0.1), Habiller(Pull), Pose(Debout, 0.8), Pose(Louche, 1.4), Penser(Question, 1.2), Pose(Sourit, 1.4), Aller(Goeland, 244, 188, 60), Rejoindre(Goeland), Habiller(Posee), Parler(Goeland, Coeur, 1.4), Pose(Doute, 0.9), Parler(Goeland, Zzz, 1.6), Pose(Sourit, 2.4), Pose(Debout, 1.4), Parler(Goeland, Zzz, 1.4), Pose(Mouais, 1.2), Oter(Posee), Aller(Goeland, 271, 167, 60), Pose(Croise, 0.8)])], [Oublier(Cadeau), Montrer(Caisse, 241, 198), Marcher(Milieu), Regarder(Gauche), Pose(Morose, 1), Pose(Surprise, 0.6), Pose(Accroupi, 1.2), Pose(Doute, 1), Regarder(Droite), Parler(Goeland, Note, 1.4), Pose(Doute, 0.8), Regarder(Gauche), Pose(Accroupi, 1.6), Cacher(Caisse), Effet(Secousse, 0.1), Habiller(Pull), Pose(Debout, 0.8), Pose(Louche, 1.4), Penser(Question, 1.2), Pose(Sourit, 1.6), Parler(Goeland, Coeur, 1.4), Pose(Louche, 1), Penser(Larme, 1.4), Pose(Salue, 1.4), Parler(Goeland, Note, 1.2), Pose(Croise, 1.8)]),
   ]),
   // Il paraît qu'il faut tenir une pièce dans l'autre main.
   (nom: "la_chandeleur", titre: "Chandeleur : la crêpe", rayon: Fetes, numero: 82, role: Vie, poids: 6, fete: Some(Chandeleur), etapes: [
@@ -566,7 +566,8 @@
   // Celle-là n'est sur aucune carte.
   (nom: "la_constellation", titre: "Montrer les étoiles", rayon: Quotidien, numero: 44, role: Vie, poids: 3, seulement: Some(Beau), pluie: false, moments: [Nuit], etapes: [
     Evenement([
-      (fait: [Marcher(Milieu), Regarder(Gauche), Pose(TeteEnLair, 2), Effet(Constellation, 9.6), Pose(Pointe, 4), Parler(Goeland, Poisson, 1.4), Pose(Mouais, 1), Parler(Goeland, Coeur, 0.8), Aller(Goeland, 180, 60, 120), Pose(TeteEnLair, 1), Rejoindre(Goeland), Attendre(0.4), Habiller(Bec(Etoile)), Aller(Goeland, 271, 167, 90), Pose(Surprise, 0.6), Rejoindre(Goeland), Pose(Doute, 1), Parler(Goeland, Coeur, 1.4), Attendre(1), Pose(Mouais, 1.4)]),
+      // Elle a mordu. Lui aussi.
+      (sorte: Vol, fait: [Marcher(Milieu), Regarder(Gauche), Pose(TeteEnLair, 2), Effet(Constellation, 13.6), Pose(Pointe, 4), Parler(Goeland, Poisson, 1.4), Effet(Gag(Mord), 6.6), Pose(TeteEnLair, 1.3), Parler(Goeland, Exclamation, 0.7), Pose(Surprise, 0.7), Pose(Doute, 1.2), Pose(TeteEnLair, 1), Pose(Coucou, 1.4), Attendre(0.5), Montrer(Goeland, 540, 60), Aller(Goeland, 271, 167, 120), Regarder(Droite), Pose(Surprise, 0.6), Rejoindre(Goeland), Parler(Goeland, Points, 1.4), Pose(Mouais, 1.2)]),
     ], [
     Marcher(Milieu), Regarder(Gauche), Pose(TeteEnLair, 2), Effet(Constellation, 9.6), Pose(Pointe, 4), Parler(Goeland, Poisson, 1.4), Pose(Mouais, 1), Parler(Goeland, Coeur, 0.8), Pose(TeteEnLair, 1.2), Pose(Surprise, 0.7), Pose(Doute, 1.2), Parler(Goeland, Larme, 1.4), Pose(Soupire, 1.4),
     ]),
@@ -768,18 +769,18 @@
   ]),
   (nom: "la_mouette_vise", titre: "La mouette vise bien", rayon: Pannes, numero: 106, role: Panne, poids: 2, sorte: [Chute], etapes: [
     Evenement([
-      (fait: [Regarder(Droite), Aller(Goeland, 420, 26, 110), Pose(Doute, 0.8), Rejoindre(Goeland), Parler(Goeland, Points, 0.6), Aller(Goeland, 304, 44, 240), Rejoindre(Goeland), Effet(Gag(TirRate), 6), Attendre(0.7), Pose(Surprise, 0.7), Pose(Blase, 1.6), Aller(Goeland, 271, 167, 130), Rejoindre(Goeland), Parler(Goeland, Points, 1.2), Pose(Poing, 1.4), Pose(Soupire, 0.8)]),
-      (si: Vent, fait: [Regarder(Droite), Aller(Goeland, 420, 26, 110), Pose(Doute, 0.8), Rejoindre(Goeland), Parler(Goeland, Points, 0.6), Aller(Goeland, 304, 44, 240), Rejoindre(Goeland), Plan(296, 76, 2), Attendre(0.6), Effet(Gag(TirRetour), 4), Attendre(1.4), Parler(Goeland, Juron, 1.2), Plan(240, 135, 1), Pose(Mouais, 1.6), Pose(Applaudit, 1.2), Aller(Goeland, 271, 167, 60), Rejoindre(Goeland)]),
+      // Il était juste en dessous.
+      (sorte: Eau, fait: [Regarder(Droite), Aller(Goeland, 304, 52, 130), Marcher(Pied), Regarder(Gauche), Rejoindre(Goeland), Effet(Gag(BesoinLui), 3.6), Pose(Morose, 2.6), Habiller(Fiente), Pose(Surprise, 0.6), Penser(Juron, 0.9), Regarder(Droite), Pose(Poing, 0.9), Parler(Goeland, Note, 1), Aller(Goeland, 271, 167, 130), Trotter(Quai), Regarder(Gauche), Pose(Accroupi, 0.35), Glisser(104, 176, 190, Plante), Glisser(88, 234, 210, Plante), Plouf(88, 230), Oter(Fiente), Pose(Cache, 1.2), Plouf(98, 228), Placer(102, 224, Trempe), Pose(Trempe, 0.4), Glisser(124, 208, 60, Trempe), Placer(125, 206, Trempe), Pose(Trempe, 1.8), Pose(Mouais, 0.8)]),
     ], [
-    Regarder(Droite), Aller(Goeland, 420, 26, 110), Pose(Doute, 0.8), Rejoindre(Goeland), Parler(Goeland, Points, 0.6), Aller(Goeland, 304, 44, 240), Rejoindre(Goeland), Effet(Gag(Tir), 0.5), Attendre(0.38), Salir(Fiente), Attendre(0.4), Aller(Goeland, 271, 167, 130), Rejoindre(Goeland), Effet(Gag(Fumette), 2.2), Attendre(0.9), Parler(Goeland, Note, 1.1), Raler,
+    Regarder(Droite), Aller(Goeland, 304, 52, 130), Pose(Doute, 0.8), Rejoindre(Goeland), Effet(Gag(Besoin), 3.6), Attendre(2.34), Salir(Fiente), Attendre(0.4), Pose(Surprise, 0.8), Parler(Goeland, Note, 1.1), Aller(Goeland, 271, 167, 130), Pose(Facepalm, 0.8), Rejoindre(Goeland), Raler,
     ]),
   ]),
   // Il l'a bien cherché.
   (nom: "la_mouette_vexee", titre: "La mouette est vexée", rayon: Pannes, numero: 107, role: Panne, poids: 8, humeur: Some(-1), etapes: [
     Evenement([
-      (fait: [Parler(Goeland, Juron, 0.9), Aller(Goeland, 304, 40, 190), Rejoindre(Goeland), Regarder(Droite), Pose(Doute, 0.4), Trotter(Pied), Regarder(Droite), Habiller(Main(Poisson)), Pose(Tend, 1.2), Parler(Goeland, Points, 1.2), Aller(Goeland, 292, 182, 80), Rejoindre(Goeland), Oter(Main(Poisson)), Parler(Goeland, Coeur, 0.9), Pose(Mouais, 0.8), Aller(Goeland, 304, 44, 120), Rejoindre(Goeland), Effet(Gag(Tir), 0.5), Attendre(0.38), Salir(Fiente), Pose(Surprise, 0.8), Aller(Goeland, 271, 167, 150), Rejoindre(Goeland), Parler(Goeland, Note, 1), Humeur(4), Raler]),
+      (fait: [Parler(Goeland, Juron, 0.9), Aller(Goeland, 304, 52, 190), Rejoindre(Goeland), Regarder(Droite), Pose(Doute, 0.4), Trotter(Pied), Regarder(Droite), Habiller(Main(Poisson)), Pose(Tend, 1.2), Parler(Goeland, Points, 1.2), Aller(Goeland, 292, 182, 80), Rejoindre(Goeland), Oter(Main(Poisson)), Parler(Goeland, Coeur, 0.9), Pose(Mouais, 0.8), Aller(Goeland, 304, 52, 120), Rejoindre(Goeland), Effet(Gag(Besoin), 3), Attendre(2.34), Salir(Fiente), Pose(Surprise, 0.8), Aller(Goeland, 271, 167, 150), Rejoindre(Goeland), Parler(Goeland, Note, 1), Humeur(4), Raler]),
     ], [
-    Parler(Goeland, Juron, 0.9), Aller(Goeland, 304, 40, 190), Rejoindre(Goeland), Regarder(Droite), Pose(Doute, 0.4), Salir(Fiente), Attendre(0.3), Pose(Surprise, 0.5), Aller(Goeland, 271, 167, 150), Rejoindre(Goeland), Parler(Goeland, Note, 1), Humeur(4), Raler,
+    Parler(Goeland, Juron, 0.9), Aller(Goeland, 304, 52, 190), Rejoindre(Goeland), Regarder(Droite), Effet(Gag(Besoin), 3.2), Pose(Doute, 2.34), Salir(Fiente), Attendre(0.5), Pose(Surprise, 0.5), Aller(Goeland, 271, 167, 150), Rejoindre(Goeland), Parler(Goeland, Note, 1), Humeur(4), Raler,
     ]),
   ]),
   (nom: "la_pizza", titre: "La pizza volante", rayon: Pannes, numero: 108, role: Panne, poids: 2, etapes: [
@@ -836,14 +837,14 @@
     Evenement([
       (fait: [Effet(Tempete, 3.2), Attendre(0.8), Regarder(Droite), Casser(Toit), Montrer(Toit, 304, 64), Aller(Toit, -40, 40, 260), Attendre(0.5), Regarder(Gauche), Pose(Trempe, 1), Rejoindre(Toit), Cacher(Toit), Effet(Gag(ToitHorizon), 3.6), Pose(Longuevue, 3.4), Montrer(Toit, 520, 60), Aller(Toit, 304, 52, 190), Regarder(Droite), Pose(Surprise, 0.6), Rejoindre(Toit), Cacher(Toit), Reparer(7), Effet(Secousse, 0.2), Pose(Doute, 1.2), Pose(Mouais, 1)]),
     ], [
-    Effet(Tempete, 5.4), Trotter(Pied), Regarder(Droite), Casser(Toit), Montrer(Toit, 304, 64), Aller(Toit, -40, -10, 260), Regarder(Droite), Placer(318, 176, Drapeau), Pose(Drapeau, 3.6), Pose(Drapeau, 0.8), Pose(Suspendu, 0.4), Glisser(326, 204, 160, Suspendu), Effet(Secousse, 0.2), Pose(Sonne, 1.2), Regarder(Gauche), Raler,
+    Effet(Tempete, 5.4), Trotter(Pied), Regarder(Droite), Casser(Toit), Montrer(Toit, 304, 64), Aller(Toit, -40, -10, 260), Regarder(Gauche), Placer(294, 150, Drapeau), Pose(Drapeau, 4.4), Pose(Suspendu, 0.4), Glisser(284, 204, 160, Suspendu), Effet(Secousse, 0.2), Pose(Sonne, 1.2), Raler,
     ]),
   ]),
   (nom: "le_paquebot", titre: "La vague du paquebot", rayon: Pannes, numero: 117, role: Panne, poids: 2, prudente: true, sorte: [Eau], etapes: [
     Evenement([
-      (fait: [Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 330), Trotter(Feu), Regarder(Gauche), Pose(Surprise, 0.6), Regarder(Droite), Attendre(0.5), Effet(Vague, 4), Attendre(1.9), Casser(Courant), Montrer(Truc(Passager), 246, 205), Pose(Trempe, 1.4), Regarder(Droite), Pose(Surprise, 0.6), Parler(Truc(Passager), Soleil, 1.2), Pose(Doute, 1), Parler(Truc(Passager), Question, 1), Regarder(Gauche), Pose(Pointe, 1), Aller(Truc(Passager), 118, 206, 46), Rejoindre(Truc(Passager)), Plouf(108, 222), Montrer(Truc(Passager), 104, 226), Aller(Truc(Passager), -30, 228, 44), Pose(Coucou, 1.4), Pose(Croise, 0.8)]),
+      (fait: [Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 330), Trotter(Feu), Regarder(Gauche), Pose(Surprise, 0.6), Regarder(Droite), Attendre(0.5), Effet(Vague, 9), Attendre(1.9), Casser(Courant), Habiller(Algues), Montrer(Truc(Passager), 246, 205), Pose(Trempe, 1.4), Regarder(Droite), Pose(Surprise, 0.6), Parler(Truc(Passager), Soleil, 1.2), Pose(Doute, 1), Parler(Truc(Passager), Question, 1), Regarder(Gauche), Pose(Pointe, 1), Aller(Truc(Passager), 118, 206, 46), Rejoindre(Truc(Passager)), Plouf(108, 222), Montrer(Truc(Passager), 104, 226), Aller(Truc(Passager), -30, 228, 44), Pose(Coucou, 1.4), Pose(Croise, 0.8)]),
     ], [
-    Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 330), Regarder(Gauche), Pose(Surprise, 0.6), Regarder(Droite), Attendre(0.5), Effet(Vague, 4), Attendre(1.9), Casser(Courant), Pose(Trempe, 2), Raler,
+    Montrer(Croisiere, -130, 184), Aller(Croisiere, 640, 184, 330), Regarder(Gauche), Pose(Surprise, 0.6), Regarder(Droite), Attendre(0.5), Effet(Vague, 9), Attendre(1.9), Casser(Courant), Habiller(Algues), Pose(Trempe, 1.3), Effet(Gag(Recrache), 2.4), Pose(Trempe, 2), Plouf(246, 250), Pose(Trempe, 1), Raler,
     ]),
   ]),
   (nom: "la_baleine", titre: "La baleine enrhumée", rayon: Pannes, numero: 118, role: Panne, poids: 2, moments: [Matin, Jour, Soir], sorte: [Eau], etapes: [
@@ -858,7 +859,7 @@
     Evenement([
       (fait: [Marcher(Pied), Regarder(Gauche), Montrer(Poulpe, 226, 246), Aller(Poulpe, 226, 175, 100), Rejoindre(Poulpe), Pose(Surprise, 0.5), Effet(Gag(CracheHaut), 2), Pose(Doute, 1), Habiller(Tache), Pose(Surprise, 1), Pose(Mouais, 1.2), Parler(Goeland, Note, 1), Pose(Poing, 0.6), Effet(Gag(CrachePhare), 2), Pose(Poing, 1), Salir(Encre), Pose(Surprise, 0.6), Pose(TeteEnLair, 0.8), Parler(Poulpe, Coeur, 0.8), Aller(Poulpe, 226, 250, 120), Pose(Blase, 1.2), Raler]),
     ], [
-    Marcher(Pied), Regarder(Gauche), Montrer(Poulpe, 226, 246), Aller(Poulpe, 226, 175, 100), Rejoindre(Poulpe), Pose(Surprise, 0.5), Effet(Gag(CrachePhare), 2), Pose(Doute, 1), Salir(Encre), Pose(Surprise, 0.4), Pose(Poing, 0.8), Effet(Gag(CracheTete), 2), Pose(Poing, 1), Habiller(Encre), Pose(Blase, 1), Parler(Poulpe, Exclamation, 0.7), Aller(Poulpe, 226, 250, 120), Pose(Blase, 1), Raler,
+    Marcher(Pied), Regarder(Gauche), Montrer(Poulpe, 226, 246), Aller(Poulpe, 226, 175, 100), Rejoindre(Poulpe), Pose(Surprise, 0.5), Effet(Gag(CrachePhare), 2), Pose(Doute, 1), Salir(Encre), Pose(Surprise, 0.4), Regarder(Droite), Pose(TeteEnLair, 1.2), Regarder(Gauche), Pose(Poing, 1), Parler(Poulpe, Coeur, 0.9), Aller(Poulpe, 226, 250, 120), Pose(Blase, 1), Raler,
     ]),
   ]),
 
@@ -928,20 +929,14 @@
     Montrer(Drone, 520, 60), Aller(Drone, 268, 150, 190), Marcher(Milieu), Regarder(Droite), Rejoindre(Drone), Parler(Drone, Question, 0.9), Pose(Croise, 0.8), Parler(Drone, Exclamation, 0.7), Pose(Poing, 0.6), Aller(Drone, 304, 50, 200), Rejoindre(Drone), Attendre(0.7), Casser(Toit), Montrer(Toit, 304, 62), Accrocher(Toit, Drone), Aller(Drone, 540, 0, 180), Pose(Surprise, 0.6), Raler,
     ]),
   ]),
-  // Toc toc toc. Un trou parfait, du travail de professionnel.
-  (nom: "le_pivert", titre: "Le pivert", rayon: Pannes, numero: 130, role: Panne, poids: 2, moments: [Matin, Jour, Soir], etapes: [
-    Evenement([
-      (fait: [Montrer(Pivert, -20, 80), Aller(Pivert, 297, 142, 190), Rejoindre(Pivert), Regarder(Droite), Attendre(1), Pose(Doute, 1.8), Casser(Trou), Aller(Pivert, 303, 142, 200), Pose(Surprise, 1.6), Cacher(Pivert), Montrer(Truc(BoiteLettres), 317, 162), Pose(Doute, 1.2), Trotter(Pied), Regarder(Droite), Pose(Poing, 0.8), Montrer(Pivert, 303, 142), Parler(Pivert, Note, 1.1), Pose(Croise, 2), Pose(Montre, 1), Aller(Pivert, -30, 60, 200), Regarder(Gauche), Pose(Surprise, 0.5), Rejoindre(Pivert), Cacher(Truc(BoiteLettres)), Pose(Mouais, 0.8)]),
-    ], [
-    Montrer(Pivert, -20, 80), Aller(Pivert, 297, 142, 190), Rejoindre(Pivert), Regarder(Droite), Attendre(1), Pose(Doute, 1.8), Casser(Trou), Aller(Pivert, 303, 142, 200), Pose(Surprise, 1.6), Raler, Aller(Pivert, -30, 60, 260),
-    ]),
-  ]),
   // « Pardon, monsieur, c'est par où ? »
   (nom: "la_montgolfiere", titre: "La montgolfière", rayon: Pannes, numero: 131, role: Panne, poids: 2, moments: [Matin, Jour, Soir], sorte: [Vol], etapes: [
     Evenement([
-      (sorte: Retour, fait: [Montrer(Montgolfiere, 520, 40), Aller(Montgolfiere, 304, 52, 110), Regarder(Droite), Rejoindre(Montgolfiere), Pose(Surprise, 0.4), Parler(Montgolfiere, Question, 1.1), Pose(Pointe, 1), Casser(Toit), Montrer(Toit, 304, 60), Accrocher(Toit, Montgolfiere), Aller(Montgolfiere, -40, 10, 110), Pose(Louche, 1), Rejoindre(Montgolfiere), Pose(Mouais, 0.8), Aller(Montgolfiere, 200, 70, 110), Regarder(Gauche), Pose(Surprise, 0.6), Rejoindre(Montgolfiere), Parler(Montgolfiere, Question, 1.2), Pose(Facepalm, 1), Regarder(Droite), Pose(Pointe, 1), Aller(Montgolfiere, 540, 0, 130), Pose(Coucou, 1), Rejoindre(Montgolfiere), Raler]),
+      // Elle tape sans s'accrocher : le toit est tordu, il le redresse au marteau.
+      (sorte: Retour, fait: [Effet(Gag(Folle), 3.4), Montrer(Montgolfiere, 520, 40), Aller(Montgolfiere, 430, 78, 130), Marcher(Milieu), Regarder(Droite), Rejoindre(Montgolfiere), Aller(Montgolfiere, 372, 22, 130), Pose(Surprise, 0.5), Rejoindre(Montgolfiere), Aller(Montgolfiere, 318, 66, 150), Rejoindre(Montgolfiere), Effet(Secousse, 0.4), Casser(Toit), Effet(Gag(ToitTordu), 60), Aller(Montgolfiere, 250, 20, 90), Pose(Surprise, 0.6), Parler(Montgolfiere, Exclamation, 0.8), Aller(Montgolfiere, -40, -20, 110), Pose(Facepalm, 0.9), Marcher(Galerie), Regarder(Droite), Pose(Doute, 0.7), Pose(Marteau, 3.1), Reparer(7), Pose(Mouais, 0.8), Marcher(Porte)]),
     ], [
-    Montrer(Montgolfiere, 520, 40), Aller(Montgolfiere, 304, 52, 110), Regarder(Droite), Rejoindre(Montgolfiere), Pose(Surprise, 0.4), Parler(Montgolfiere, Question, 1.1), Pose(Pointe, 1), Casser(Toit), Montrer(Toit, 304, 60), Accrocher(Toit, Montgolfiere), Aller(Montgolfiere, -40, 10, 110), Pose(Surprise, 0.8), Regarder(Gauche), Raler,
+    Effet(Gag(Folle), 3.2), Montrer(Montgolfiere, 520, 40), Aller(Montgolfiere, 430, 78, 130), Marcher(Milieu), Regarder(Droite), Rejoindre(Montgolfiere), Aller(Montgolfiere, 372, 22, 130), Pose(Surprise, 0.5), Rejoindre(Montgolfiere), Aller(Montgolfiere, 306, 64, 150), Rejoindre(Montgolfiere), Effet(Gag(Coincee), 4.2), Effet(Secousse, 0.4), Parler(Montgolfiere, Exclamation, 1), Pose(Doute, 1), Effet(Gag(Rafale), 3), Attendre(1.7),
+    Casser(Toit), Montrer(Toit, 304, 74), Accrocher(Toit, Montgolfiere), Aller(Montgolfiere, 246, 26, 120), Pose(TeteEnLair, 0.3), Rejoindre(Montgolfiere), Decrocher(Toit), Aller(Toit, 245, 160, 230), Aller(Montgolfiere, -40, -30, 120), Rejoindre(Toit), Cacher(Toit), Habiller(Tete(ToitPhare)), Effet(Secousse, 0.3), Pose(Sonne, 1.3), Penser(Juron, 1), Regarder(Gauche), Pose(Lance, 0.35), Oter(Tete(ToitPhare)), Montrer(Toit, 238, 160), Aller(Toit, 96, 232, 230), Rejoindre(Toit), Cacher(Toit), Plouf(96, 232), Raler,
     ]),
   ]),
   // Trois papillons, puis mille, puis plus de lumière du tout.
@@ -989,15 +984,10 @@
     Evenement([
       (fait: [Marcher(Galerie), Regarder(Droite), Pose(Doute, 0.7), Pose(Mouais, 0.4), Effet(Gag(FrotteMoustache), 4), Pose(Pousse, 1.2), Pose(Pousse, 1.8), Reparer(0), Pose(Mouais, 0.6), Pose(Peigne, 1.2), Marcher(Porte)]),
       (fait: [Marcher(Galerie), Regarder(Droite), Pose(Doute, 0.7), Aller(Goeland, 314, 80, 110), Rejoindre(Goeland), Habiller(Posee), Pose(Louche, 0.9), Aller(Goeland, 298, 80, 90), Pose(Tend, 0.4), Repeter(4, [Aller(Goeland, 310, 74, 60), Rejoindre(Goeland), Aller(Goeland, 298, 84, 60), Rejoindre(Goeland)]), Parler(Goeland, Juron, 0.8), Reparer(0), Oter(Posee), Aller(Goeland, 271, 167, 130), Pose(Mouais, 0.8), Marcher(Porte)]),
-    ], [
-    Marcher(Galerie), Regarder(Droite), Pose(Frotte, 1.6), Reparer(0), Pose(Mouais, 0.7), Marcher(Porte),
-    ]),
-  ]),
-  (nom: "frotter_deux_fois", titre: "Vitres : frotter deux fois", rayon: Reparations, numero: 140, role: Reparation, repare: Vitres, etapes: [
-    Evenement([
+      // Il attend le prochain tir, chiffon en main. Il ne viendra pas.
       (fait: [Marcher(Galerie), Regarder(Droite), Pose(Frotte, 1.1), Reparer(0), Habiller(Main(Chiffon)), Pose(Mouais, 0.5), Aller(Goeland, 324, 44, 190), Rejoindre(Goeland), Pose(Doute, 1.6), Parler(Goeland, Points, 1.2), Pose(Louche, 1.2), Pose(Doute, 2), Aller(Goeland, 324, 40, 6), Attendre(1.2), Pose(Montre, 1), Pose(Doute, 1.6), Parler(Goeland, Points, 1), Aller(Goeland, 271, 167, 90), Oter(Main(Chiffon)), Pose(Mouais, 1), Marcher(Porte)]),
     ], [
-    Marcher(Galerie), Regarder(Droite), Pose(Frotte, 1.1), Reparer(0), Pose(Mouais, 0.5), Aller(Goeland, 318, 42, 190), Rejoindre(Goeland), Salir(Fiente), Aller(Goeland, 271, 167, 130), Pose(Poing, 0.9), Pose(Frotte, 0.9), Reparer(0), Marcher(Porte),
+    Marcher(Galerie), Regarder(Droite), Pose(Frotte, 1.6), Reparer(0), Pose(Mouais, 0.7), Marcher(Porte),
     ]),
   ]),
 
@@ -1064,7 +1054,7 @@
   ]),
   (nom: "un_joli_tableau", titre: "Trou : un joli tableau", rayon: Reparations, numero: 148, role: Reparation, repare: Trou, etapes: [
     Evenement([
-      (fait: [Marcher(Pied), Regarder(Droite), Pose(Doute, 1), Pose(Marteau, 0.8), Reparer(3), Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.8), Plan(296, 150, 2), Parler(Goeland, Points, 1), Aller(Goeland, 288, 142, 90), Rejoindre(Goeland), Parler(Goeland, Juron, 1), Effet(Secousse, 0.2), Casser(Trou), Reparer(4), Aller(Goeland, 271, 167, 90), Pose(Surprise, 0.8), Plan(240, 135, 1), Rejoindre(Goeland), Pose(Doute, 0.8), Pose(Soupire, 0.8)]),
+      (fait: [Marcher(Pied), Regarder(Droite), Pose(Doute, 1), Pose(Marteau, 0.8), Reparer(3), Marcher(Milieu), Regarder(Droite), Pose(Mouais, 0.8), Parler(Goeland, Points, 1), Aller(Goeland, 288, 142, 90), Rejoindre(Goeland), Parler(Goeland, Juron, 1), Effet(Secousse, 0.2), Casser(Trou), Reparer(4), Aller(Goeland, 271, 167, 90), Pose(Surprise, 0.8), Rejoindre(Goeland), Pose(Doute, 0.8), Pose(Soupire, 0.8)]),
     ], [
     Marcher(Pied), Regarder(Droite), Pose(Doute, 1), Pose(Marteau, 0.8), Reparer(2), Marcher(Milieu), Regarder(Droite), Pose(Mouais, 1),
     ]),
@@ -1124,7 +1114,7 @@
     Effet(Gag(Invite), 60), Pose(Colere, 0.4), Pose(Doute, 1.9), Pose(Tend, 0.5), Habiller(Main(Tasse)), Pose(Debout, 0.8), Pose(Louche, 1.8), Pose(Mouais, 0.6), Oter(Main(Tasse)), Glisser(371, 166, 90, Marche), Regarder(Droite), Suivre(Tortue, -33, -37), Pose(Boit, 1.4), Aller(Tortue, 620, 196, 46), Pose(Boit, 3.6),
   ]),
   (nom: "le_decollage", titre: "Le phare décolle", rayon: Catastrophes, numero: 157, role: Chute, sorte: [Envole], etapes: [
-    Effet(Gag(BoutonRouge), 90), Marcher(Pied), Regarder(Droite), Pose(Balaye, 1.6), Plan(290, 172, 2.4), Pose(Surprise, 0.8), Pose(Doute, 1.4), Pose(Louche, 1.6), Pose(Interrupteur, 0.9), Plan(240, 135, 1), Effet(Decollage, 4.4), Pose(Surprise, 0.5), Trotter(Milieu), Regarder(Droite), Pose(Surprise, 0.8), Pose(TeteEnLair, 0.9), Pose(Longuevue, 1.2), Casser(Saisi),
+    Effet(Gag(BoutonRouge), 90), Marcher(Pied), Regarder(Droite), Pose(Balaye, 1.6), Pose(Surprise, 0.8), Pose(Doute, 1.4), Pose(Louche, 1.6), Pose(Interrupteur, 0.9), Effet(Decollage, 4.4), Pose(Surprise, 0.5), Trotter(Milieu), Regarder(Droite), Pose(Surprise, 0.8), Pose(TeteEnLair, 0.9), Pose(Longuevue, 1.2), Casser(Saisi),
     Effet(Gag(AuLoin), 24), Pose(Mouais, 0.7), Regarder(Gauche), Pose(Longuevue, 1.6), Pose(Longuevue, 0.8), Pose(Debout, 1.6), Pose(Debout, 0.6),
     Effet(Gag(SouffleD), 1.9), Effet(Secousse, 1.6), Enlever(Tente), Montrer(Truc(TenteVole), 164, 202), Aller(Truc(TenteVole), 250, 203, 150), Montrer(Casquette, 244, 164), Aller(Casquette, 540, 60, 330), Aller(Goeland, 540, 96, 260), Pose(Eternue, 1.4), Pose(Derape, 0.7), Pose(Surprise, 0.8), Pose(Debout, 1.4), Pose(Louche, 1.2), Pose(Cachottier, 1.6),
   ]),
@@ -1211,8 +1201,8 @@
   ]),
   // Il campait dessus depuis des années.
   (nom: "l_ile_etait_une_tortue", titre: "L'île était une tortue", rayon: Rares, numero: 169, role: Chute, poids: 2, rare: true, etapes: [
-    Marcher(Feu), Regarder(Gauche), Habiller(Main(Tasse)), Pose(Boit, 1), Effet(Gag(Tortue), 120), Pose(Boit, 0.8), Pose(Doute, 1.4), Pose(Surprise, 1.8), Pose(Doute, 1), Pose(Surprise, 1.4), Pose(Derape, 1.6), Regarder(Droite), Casser(TombeD), Effet(Secousse, 0.8), Pose(Surprise, 1), Plouf(404, 240), Pose(Surprise, 1), Regarder(Gauche), Glisser(136, 204, 38, Marche), Pose(Surprise, 0.8), Pose(Doute, 0.6), Pose(Tend, 1.6), Oter(Main(Tasse)),
-    Pose(Surprise, 1.2), Pose(Mouais, 1.4), Pose(Derape, 0.8), Pose(Sourit, 1.4), Pose(Longuevue, 2.2), Pose(Surprise, 0.6), Pose(Coucou, 1.8), Pose(Salue, 2.2), Pose(Coucou, 1.6), Pose(Sourit, 1.4), Pose(Assis, 3.6),
+    Marcher(Feu), Regarder(Gauche), Habiller(Main(Tasse)), Pose(Boit, 1), Effet(Gag(Tortue), 120), Pose(Boit, 0.8), Pose(Doute, 1.4), Pose(Surprise, 1.8), Pose(Doute, 1), Pose(Surprise, 1.4), Pose(Derape, 1.6), Regarder(Droite), Casser(TombeD), Effet(Secousse, 0.8), Pose(Surprise, 3.2), Regarder(Gauche), Glisser(136, 204, 38, Marche), Pose(Surprise, 0.8), Pose(Doute, 0.6), Pose(Tend, 1.6), Oter(Main(Tasse)),
+    Pose(Surprise, 1.2), Pose(Mouais, 1.4), Pose(Derape, 0.8), Pose(Sourit, 1.4), Pose(Longuevue, 2.4), Pose(Sourit, 1.4), Pose(Assis, 4.4),
   ]),
   // Des heures de travail. Une mouette. Et tout un phare, pour un domino pas plus haut que ça.
   (nom: "les_dominos", titre: "Les dominos", rayon: Catastrophes, numero: 170, role: Chute, poids: 2, etapes: [
@@ -1220,9 +1210,9 @@
     Parler(Goeland, Points, 0.9), Pose(Mouais, 0.6), Effet(Vacille, 60), Pose(Surprise, 1.9), Laisser(Domino), Casser(TombeD), Pose(Surprise, 1), Plouf(404, 228), Effet(PinTombe, 60), Attendre(0.4), Regarder(Gauche), Attendre(0.35), Enlever(Tente), Pose(Surprise, 0.9), Montrer(Casquette, 206, 172), Aller(Casquette, 200, 202, 36), Rejoindre(Casquette), Regarder(Droite), Parler(Goeland, Note, 0.9), Pose(Poing, 0.2), Penser(Juron, 1.3),
   ]),
   // Tout s'explique.
-  (nom: "le_phare_gonflable", titre: "Le phare gonflable", rayon: Catastrophes, numero: 171, role: Chute, poids: 2, etapes: [
-    Marcher(Feu), Regarder(Droite), Pose(Morose, 0.8), Plan(278, 160, 2.6), Attendre(0.7), Effet(Gag(Aiguise), 2.6), Attendre(2.6), Plan(290, 150, 3), Aller(Goeland, 276, 152, 40), Rejoindre(Goeland), Attendre(0.5), Aller(Goeland, 268, 152, 40), Rejoindre(Goeland), Aller(Goeland, 283, 151, 140), Rejoindre(Goeland), Effet(Gag(Pique), 1.5), Effet(Secousse, 0.3), Attendre(1.4),
-    Effet(Gag(Fuite), 60), Attendre(0.5), Plan(240, 135, 1), Aller(Goeland, 262, 146, 40), Pose(Surprise, 0.9), Pose(Doute, 1.4), Pose(Surprise, 0.7), Effet(Gag(Fuite), 0.02), Effet(Secousse, 0.4), Casser(Degonfle), Aller(Goeland, 271, 167, 120), Pose(TeteEnLair, 1), Regarder(Gauche), Pose(TeteEnLair, 0.9), Regarder(Droite), Pose(TeteEnLair, 1), Regarder(Gauche), Pose(Surprise, 1.6),
+  (nom: "le_phare_gonflable", titre: "Le phare gonflable", rayon: Catastrophes, numero: 171, role: Chute, poids: 2, moments: [Matin, Jour, Soir], etapes: [
+    Marcher(Feu), Regarder(Droite), Montrer(Pivert, -20, 80), Aller(Pivert, 287, 155, 190), Pose(Morose, 0.8), Rejoindre(Pivert), Attendre(1.1), Pose(Doute, 2.2),
+    Effet(Gag(Fuite), 60), Effet(Secousse, 0.3), Aller(Pivert, 236, 128, 230), Pose(Surprise, 0.6), Aller(Pivert, -40, 50, 210), Pose(Surprise, 0.6), Pose(Doute, 1.4), Pose(Surprise, 0.7), Effet(Secousse, 0.4), Cacher(Pivert), Casser(Degonfle), Pose(TeteEnLair, 1), Regarder(Gauche), Pose(TeteEnLair, 0.9), Regarder(Droite), Pose(TeteEnLair, 1), Regarder(Gauche), Pose(Surprise, 1.6),
     Pose(Blase, 1.4), Regarder(Droite), Pose(Blase, 0.8), Parler(Goeland, Note, 1.1), Pose(Soupire, 1.2),
   ]),
   // Rien de personnel.

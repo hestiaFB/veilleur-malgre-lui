@@ -38,12 +38,10 @@ fn drone(m: &Monde, l: &Lumiere, a: &Acteur) {
     });
 }
 
-/// Un pivert, persuadé que c'est un arbre.
+/// Un pivert, persuadé que c'est un arbre. C'est un ballon.
 fn pivert(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
     let tete = |f: f32| avec(ech(f, 1.0), || { rond(0.0, 0.0, 2.7, l.c(0xfff8ec)); trace("M-2.600 0.400C-3.600 -4.600 -0.400 -4.600 2.200 -1.400Z", l.c(0xe8483c)); trace("M-2 -2.400L-5 -3.600L-2.200 -0.600Z", l.c(0xe8483c)); trace("M2.200 -1L8 0.200L2.200 1.200Z", l.o(0x59606e)); rond(1.0, -0.4, 0.55, l.o(0x20202c)); ligne(1.4, 1.4, -2.0, 1.8, 0.7, l.o(0x2c2838)); });
-    // Chez lui.
-    if m.phare.panne == Some(Panne::Trou) && a.arrive() && a.x > 300.0 && a.y > 120.0 { let k = lisse((m.phare.depuis - 0.7) / 0.25); if k > 0.0 { avec(en(a.x - 1.6, a.y + 5.0 - 4.0 * k) * rot((t * 1.8).sin() * 0.1), || { ovale(0.0, 2.6, 2.6, 2.4, l.c(0xfff8ec)); tete(if (t * 0.6).fract() < 0.6 { -1.0 } else { 1.0 }); }); } return; }
     if !a.arrive() { let b = (t * 17.0).sin(); avec(en(a.x, a.y) * ech(if a.gauche { -1.0 } else { 1.0 }, 1.0), || { trait_(vec2(-3.0, 0.6), vec2(-8.0, 1.6), 1.8, l.o(0x2c2838)); ovale(0.0, 0.0, 4.6, 2.6, l.o(0x2c2838)); ovale(0.6, 1.0, 3.6, 1.6, l.c(0xfff8ec)); courbe(vec2(0.0, -0.6), vec2(-2.0, -4.0 - b * 3.0), vec2(-6.0, -1.0 - b * 6.0), 3.0, 0.8, l.o(0x40384c)); avec(en(4.6, -2.0), || tete(1.0)); }); return; }
     // Accroché à la tour, il tape par rafales.
     let q = (a.age * 0.95).fract(); let tape = q > 0.25 && q < 0.8; let k = if tape { (t * 40.0).sin() * 0.5 + 0.5 } else { 0.0 };
@@ -106,7 +104,7 @@ pub fn grande_montgolfiere(l: &Lumiere, t: f32, passager: impl FnOnce()) {
 /// Trop basse. Le passager cherche son chemin.
 fn montgolfiere(m: &Monde, l: &Lumiere, a: &Acteur) {
     let t = m.t;
-    avec(en(a.x + (t * 0.9).sin(), a.y) * rot((t * 1.1).sin() * 0.03) * ech(0.92, 0.92), || grande_montgolfiere(l, t, || {
+    avec(en(a.x + if m.gag(Gag::Coincee).is_some() { 0.0 } else { (t * 0.9).sin() }, a.y) * rot(crate::ballon::tenue(m, a)) * ech(0.92, 0.92), || grande_montgolfiere(l, t, || {
         // Le passager et sa carte, tenue à l'envers.
         rond(-1.4, -10.8, 2.4, l.c(0xf4ccb0)); trace("M-4 -11.200C-4 -14.800 1.200 -14.800 1.200 -11.200Z", l.c(0x5c7ca8)); arrondi(-4.8, -11.8, 6.6, 1.0, 0.5, l.o(0x4a6490)); rond(-2.3, -10.6, 0.4, l.o(0x20202c)); courbe(vec2(-3.4, -9.4), vec2(-2.3, -9.0), vec2(-1.2, -9.6), 0.7, 0.5, l.c(0xc8743c));
         avec(en(2.6, -9.4) * rot(0.2 + (t * 2.0).sin() * 0.06), || { arrondi(-2.6, -2.0, 5.8, 4.0, 0.3, l.c(0xfff6e4)); courbe(vec2(-1.7, 0.8), vec2(0.4, -1.8), vec2(2.4, 0.4), 0.4, 0.4, l.c(0xe8604c)); });

@@ -133,6 +133,7 @@ pub fn choix(qui: Option<Objet>, i: Icone, n: usize) -> (Ton, &'static [Signe]) 
 fn lettre(c: char) -> (f32, &'static [&'static [(f32, f32)]]) {
     match c {
         'A' => (4.5, &[&[(-1.8, 3.0), (0.0, -3.0), (1.8, 3.0)], &[(-1.1, 1.1), (1.1, 1.1)]]),
+        'B' => (4.5, &[&[(-1.5, 3.0), (-1.5, -3.0), (0.6, -3.0), (1.4, -1.7), (0.6, -0.2), (-1.5, -0.1)], &[(0.6, -0.2), (1.8, 1.3), (0.8, 3.0), (-1.5, 3.0)]]),
         'E' => (4.0, &[&[(1.6, -3.0), (-1.4, -3.0), (-1.4, 3.0), (1.6, 3.0)], &[(-1.4, 0.0), (1.0, 0.0)]]),
         'Ï' => (3.4, &[&[(0.0, -1.6), (0.0, 3.0)], &[(-1.1, -3.4), (-1.1, -3.3)], &[(1.1, -3.4), (1.1, -3.3)]]),
         'L' => (3.8, &[&[(-1.3, -3.0), (-1.3, 3.0), (1.5, 3.0)]]),
@@ -297,7 +298,25 @@ fn dessiner(v: &Vue, ton: Ton, s: &[Signe], b: Vec2, cote: f32, t: f32, k: f32, 
     });
 }
 
+/// Il parle, il parle, il parle. La bulle se remplit, puis elle défile.
+fn blabla(m: &Monde, v: &Vue) {
+    let k = m.depuis; let n = ((k - 0.1) / 0.24).max(0.0) as i32; if n == 0 { return; }
+    const PAR: i32 = 3; const LIGNES: i32 = 3; const PAS: f32 = 7.6; const LARGE: f32 = 13.2;
+    let lignes = (n + PAR - 1) / PAR; let vues = lignes.min(LIGNES); let premiere = lignes - vues;
+    // Elle grandit avec ce qu'il dit.
+    let douce = |a: f32| lisse((k - 0.1 - a * 0.24) / 0.2);
+    let w = 9.0 + LARGE * 0.5 * (1..PAR).map(|i| douce(i as f32 + 1.0)).sum::<f32>(); let h = 6.4 + PAS * 0.5 * (1..LIGNES).map(|i| douce((i * PAR) as f32 + 1.0)).sum::<f32>();
+    let b = vec2(m.heros.x + if m.heros.gauche { -7.0 } else { 7.0 }, m.heros.y - 41.0); let tremble = (m.t * 21.0).sin() * 0.25;
+    let (x, y) = ((m.heros.x - 4.0).clamp(v.x0 + w + 4.0, v.x1 - w - 4.0), b.y - 11.0 - h + tremble);
+    let contour = |g: f32, c: Color| { arrondi(x - w - g, y - h - g, (w + g) * 2.0, (h + g) * 2.0, 6.4 + g, c); let p = vec2(x + 3.0, y + h - 1.0); poly(&[p + vec2(-3.0 - g, 0.0), p + vec2(3.0 + g, 0.0), b + vec2(0.0, g * 1.6)], c); };
+    avec(en(0.6, 1.5), || contour(0.7, Color::new(0.08, 0.08, 0.2, 0.18))); contour(0.75, hex(0x34405c)); contour(0.0, hex(0xfffdf6));
+    for i in premiere * PAR..n {
+        let (c, r) = (i % PAR, i / PAR - premiere); let ici = if lignes == 1 { n.min(PAR) } else { PAR }; let age = k - 0.1 - (i + 1) as f32 * 0.24; let e = 0.8 * (1.0 + 0.45 * (-age * 9.0).exp());
+        avec(en(x + (c as f32 - (ici - 1) as f32 / 2.0) * LARGE, y + (r as f32 - (vues - 1) as f32 / 2.0) * PAS) * ech(e, e), || mot("BLA", m.t + i as f32, hex(if i == n - 1 { 0xd8543c } else { 0x34405c }), None, 0.5));
+    }
+}
 pub fn bulle(m: &Monde, v: &Vue) {
+    if m.heros.pose == Pose::Discours && !matches!(m.bulle, Some((None, _))) { blabla(m, v); }
     let Some((qui, i)) = m.bulle else { return };
     let (bx, by) = match qui.and_then(|o| m.objets.get(&o).map(|a| (o, a))) {
         // Le réalisateur est au premier plan, en bas de l'image.

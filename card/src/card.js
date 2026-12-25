@@ -321,9 +321,9 @@ class KeeperCard extends HTMLElement {
   /** Stops the picture, for a page that shows what is playing. The story goes on from the same moment. */
   get held() { return this.#held; }
   set held(on) { this.#held = Boolean(on); this.#send(); }
-  /** One step back (-1) or forward (1) in the story, held or not. */
-  step(way) {
-    if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: { pas: way < 0 ? -1 : 1 } }, location.origin);
+  /** One step back (-1) or forward (1) in the story, or a whole scene with `scene`, held or not. */
+  step(way, scene = false) {
+    if (this.#ready) this.#frame.contentWindow?.postMessage({ veilleur: { pas: (way < 0 ? -1 : 1) * (scene ? 2 : 1) } }, location.origin);
   }
   /** Plays one scene of the story now, or the next sketch without a name. `event`: 0 for the scene alone, 1 for its first event; without it, chance decides. */
   play(scene, event) {

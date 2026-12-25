@@ -71,12 +71,6 @@ pub fn ile_voisine(m: &Monde, l: &Lumiere, dessiner: impl FnOnce(&Lumiere)) {
     // La nuit, sa lampe brille aussi.
     if l.nuit > 0.05 { let (x, y) = (x0 - k * (PHARE_X - 240.0), y0 + k * (GALERIE_Y - 12.0 - 228.0)); lueur(x, y, 26.0, 20.0, hex(0xffe9a8), 0.85 * l.nuit); }
 }
-/// Celle que porte l'autre tortue. Elle passe devant.
-pub fn voisins(m: &Monde, l: &Lumiere, dessiner: impl FnOnce(&Lumiere)) {
-    let Some((x, y, k)) = crate::immenses::voisins(m) else { return };
-    coupe(y + 24.0 * k, || avec(en(x, y) * ech(-k, k) * en(-240.0, -228.0), || crate::memorables::en_voisine(|| { crate::immenses::autour_des_voisins(m, l); dessiner(l); })));
-    crate::visiteurs::ecume(m, l, x, y + 24.0 * k, 250.0 * k);
-}
 
 // ---------------------------------------------------------------- Il nous remarque.
 /// Il vient, il souffle, il dessine un bonhomme dans la buée, il l'essuie, il toque pour vérifier. Il n'aurait pas dû. Il colle un pansement, et repart sur la pointe des pieds.

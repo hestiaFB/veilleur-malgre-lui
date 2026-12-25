@@ -248,7 +248,7 @@ pub enum Effet {
 pub enum Truc {
     Crayon, Manivelle, HacheCoincee, Beret, Etoile, Haltere, Marguerite, Parapluie, Savon, Tonneau, Chaussette, PantalonGele,
     Chaise, Serviette, Pancarte(u8), Billet, Notice, Enveloppe, Facture, Constat, Mouchoir, Tasse, Cocktail, Soupe,
-    BoiteLettres, ToitMoulin, PetitColis, PansementGeant, Pain, Carotte, Tartine, Assiette, GlaconPoisson, LigneGelee,
+    ToitMoulin, PetitColis, PansementGeant, Pain, Carotte, Tartine, Assiette, GlaconPoisson, LigneGelee,
     TenteVole, TenteRoulee, CordeLinge, PieceRadio, Pieces, Talkie, Botte, Poisson, Casquette, CasquetteRouge, Couronne,
     Allumette, Bouton, Clou, Marteau, Morceau(u8), Lunettes, Tampon, Bouteille, Lettre, Ampoule, Ventouse, Chapeau, Colis, Peigne,
     Journal, Page, Crabe, Bouee, Barquette, PeignePlante, ArcEnCiel, Plume, Vitre, Oeuf, Sac, Projecteur, Notes, Guimauve, Chrono, Cornet, Confiture, Crepe, Periscope, PetiteTortue,
@@ -256,6 +256,8 @@ pub enum Truc {
     Passager,
     /// Une part de pizza. Un chiffon.
     PartPizza, Chiffon,
+    /// Le toit du phare, sur sa tête.
+    ToitPhare,
     /// Il remonte sur le dos, tout cuit.
     PoissonCuit,
 }
@@ -269,8 +271,9 @@ pub enum Habit {
     Bec(Truc), Chapeau(Truc), Patte(Truc),
     /// La mouette tient en l'air sur quelque chose, sans voler.
     Posee,
-    /// Lui : une rayure de peinture dans le dos, puis tout le reste. De l'encre, une figure bleue, sept couleurs, la marque blanche d'une mouette.
-    Raye, Rouge, Encre, Tache, Bleu, SeptCouleurs, Silhouette,
+    /// Lui : une rayure de peinture dans le dos, puis tout le reste. De l'encre sur le ciré, une figure bleue, sept couleurs, la marque blanche d'une mouette. Son cadeau sur la figure. Des algues sur la casquette.
+    Fiente, Algues,
+    Raye, Rouge, Tache, Bleu, SeptCouleurs, Silhouette,
     /// Sa moustache : en ressort, gelée, hérissée, allumée, à l'horizontale.
     Ressort, Gelee, Herissee, Allumee, Couchee,
     /// Ficelé dans sa corde. Le pouce énorme. Un pied nu. Deux glaçons aux pieds. Le pied en feu. Sans son manteau. Son pull à trois manches. Dans un tonneau.
@@ -282,7 +285,7 @@ pub enum Habit {
 }
 impl Habit {
     /// Ce qu'on a en main ou au bec ne survit pas à la scène.
-    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::PiedNu | Habit::Ficele) }
+    pub fn passe(self) -> bool { matches!(self, Habit::Main(_) | Habit::Autre(_) | Habit::Bec(_) | Habit::Patte(_) | Habit::Posee | Habit::Ressort | Habit::Couchee | Habit::Tonneau | Habit::PiedEnFeu | Habit::AmpouleBouche | Habit::Aimant | Habit::Glacons | Habit::UnePatte | Habit::Fiente | Habit::Algues | Habit::PiedNu | Habit::Ficele) }
 }
 
 /// Les effets d'une seule scène, dessinés dans greffes.rs.
@@ -320,20 +323,22 @@ pub enum Gag {
     BonhommeCroise, GrosNez, SeauGrele, Nappage, SeauBout, EtoileRit, NuageMouette, Trouee,
     /// Le renne tire la tente. Le bateau s'échoue dans son dos. L'étiquette sort du feu.
     Attelage, Echoue, EtiquetteFeu,
-    /// Les pannes : la mouette tire (sur la lampe, sur lui, sur elle), puis elle souffle sur sa patte. La corne de brume, et le mur de tôle.
-    Tir, TirRate, TirRetour, Fumette, Corne, Tole,
+    /// Les pannes : le cadeau de la mouette, du haut du toit, sur la lampe ou sur lui. La corne de brume, et le mur de tôle.
+    Besoin, BesoinLui, Corne, Tole,
+    /// La montgolfière ne contrôle plus rien, puis elle est coincée. Le vent la reprend. Le toit est tordu. Il recrache la mer. La mouette a mordu les étoiles.
+    Folle, Coincee, Rafale, ToitTordu, Recrache, Mord,
     /// Le crabe clignote, puis il rend le bout de câble. La pluie du petit nuage. Le toit fait le tour de l'horizon. La baleine a le nez rouge, et son éternuement gèle.
     CrabePhare, BoutCable, PluiePerso, ToitHorizon, Enrhume, EternueGele,
-    /// La pieuvre crache sur son ciré, sur sa tête, ou sur la lampe. Les goélands arrachent le toit, et l'emportent, ou le laissent retomber.
-    CracheHaut, CracheTete, CrachePhare, Rapt, RaptRate,
+    /// La pieuvre crache sur son ciré, ou sur la lampe. Les goélands arrachent le toit, et l'emportent, ou le laissent retomber.
+    CracheHaut, CrachePhare, Rapt, RaptRate,
     /// Le parachute sur toute l'île. Les canetons. Le bras de fer. La photo de la mouette. Le papillon sur son nez. Les deux phares se répondent. Sa moustache dans le ciel.
     VoileGeante, Canetons, BrasDeFer, MouettePhoto, PapillonNez, PhareCoule, MoustacheCiel,
     /// Les réparations : le phare tourne, il éternue des étincelles, sa moustache s'ouvre en parapluie, tout s'éteint sauf la lampe, il frotte avec sa moustache.
     Tourne, Etincelles, BrosseParapluie, NoirPartout, FrotteMoustache,
     /// Trop de scotch. Le manteau cloué au toit. Le parapluie se referme sur la mouette, ou soulève le phare. On frappe derrière les planches. Il a poussé trop fort.
     ScotchEtire, BouleScotch, ManteauCloue, ParapluieFerme, Souleve, Frappe, PencheTrop,
-    /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Le fil qui pend, puis la mèche qui fait le tour du phare. Le bec aiguisé, le trou, la fuite.
-    Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, Fil, Meche, Aiguise, Pique, Fuite,
+    /// Les catastrophes : la lueur, le choc, la mer qui bout. Les feux de recul, le bras à la fenêtre. Le bouton défendu, l'explosion au loin. Le souffle, vers la droite ou vers la gauche. Le fil qui pend, puis la mèche qui fait le tour du phare. La fuite.
+    Lueur, Impact, Bouillon, FeuxDeRecul, Invite, BoutonRouge, AuLoin, SouffleD, SouffleG, Fil, Meche, Fuite,
     /// Quand tout finit bien.
     FeuFinal,
     /// Les scènes rares : la fêlure de notre écran. L'île jumelle arrive, puis repart ; la grimace, les casquettes échangées. La girafe dans sa caisse. La montagne de bouteilles, la lettre retournée, puis tout s'écroule.
