@@ -76,7 +76,7 @@ jobs:
           path: Veilleur-linux.tar.gz
       - if: github.event_name != 'release'
         name: La vraie météo, et le programme dessine
-        timeout-minutes: 6
+        timeout-minutes: 12
         run: |
           set -eu
           (cd jeu && cargo test --release --locked en_ligne -- --ignored --nocapture)

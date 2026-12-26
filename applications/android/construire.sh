@@ -27,7 +27,7 @@ if [ -n "${ANDROID_CLE:-}" ]; then
 else
   echo "Pas de clé ANDROID_CLE : signée avec une clé d'essai jetable."
   mot=essai-jetable
-  keytool -genkeypair -keystore "$cle/cle.p12" -storetype PKCS12 -storepass "$mot" -alias veilleur -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Veilleur, essai"
+  keytool -genkeypair -keystore "$cle/cle.p12" -storetype PKCS12 -storepass "$mot" -alias veilleur -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Essai"
 fi
 MOT="$mot" "$outils/apksigner" sign --ks "$cle/cle.p12" --ks-type PKCS12 --ks-pass env:MOT --out sortie/Veilleur-android.apk sortie/aligne.apk
 "$outils/apksigner" verify --print-certs sortie/Veilleur-android.apk

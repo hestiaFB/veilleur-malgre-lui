@@ -10,6 +10,14 @@ mkdir -p "$config"; echo '(lieu: Some((nom: "Brest", lat: 48.39, lon: -4.49)), d
 part() { convert "$1" -fill black +opaque "$2" -fill white -opaque "$2" -colorspace gray -format '%[fx:int(1000*mean)]' info:; }
 "$programme" --reglages & p=$!
 i=0; until [ -s "$releve" ] || [ $i -ge 40 ]; do i=$((i + 1)); sleep 1; done
+if [ ! -s "$releve" ]; then
+  echo "Pas de relevé. Ce que fait le programme :"
+  import -window root "$images/linux-panne.png"; echo "papier : $(part "$images/linux-panne.png" '#FFFCF6')"
+  for t in /proc/$p/task/*; do echo "$(cat "$t/comm") $(cut -d' ' -f3 "$t/stat")"; done | sort | uniq -c
+  ls -la "$config" "$(dirname "$releve")" || true
+  if command -v gdb > /dev/null; then sudo gdb -p $p -batch -ex "thread apply all bt 12" 2>/dev/null | grep -E "^(Thread|#)" | head -80; fi
+  exit 1
+fi
 sleep 3; import -window root "$images/linux-reglages.png"; kill $p; wait $p 2>/dev/null || true
 echo "Relevé au bout de $i s : $(cat "$releve")"
 grep -q "degres" "$releve"
