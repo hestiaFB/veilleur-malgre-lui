@@ -1,4 +1,6 @@
 //! Veilleur malgré lui : une île, un phare, un gardien, et rien qui se passe comme prévu.
+// Pas de fenêtre noire derrière le jeu sous Windows.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 mod air;
 mod annee;
 mod balai;
@@ -8,6 +10,7 @@ mod canne;
 mod chutes;
 mod crabe;
 mod decor;
+mod dehors;
 mod dessin;
 mod dominos;
 mod effets;
@@ -49,6 +52,10 @@ mod lumiere;
 mod memoire;
 mod memorables;
 mod monde;
+#[cfg(not(target_arch = "wasm32"))]
+mod meteo;
+#[cfg(not(target_arch = "wasm32"))]
+mod panneau;
 mod pinceau;
 mod pingouin;
 mod plateforme;
@@ -75,6 +82,7 @@ const AIDE: &str = "Veilleur malgré lui
   veilleur [options]
 
   --veille            plein écran, se ferme au premier mouvement
+  --reglages          ouvre les réglages : la ville, pour la vraie météo, et la durée d'une histoire
   --plein-ecran       plein écran, sans fermeture automatique
   --taille 1280x720   taille de la fenêtre
   --scene NOM         commence par cette carte (sans sauvegarder)
@@ -90,11 +98,11 @@ const AIDE: &str = "Veilleur malgré lui
   --capture F.png --pas S     enregistre une image toutes les S secondes, jusqu'à la fin de la carte
 
 En fenêtre : clic pour interagir, Espace scénette suivante, E panne au hasard,
-F1 à F12 une grosse catastrophe précise (dans l'ordre de assets/scenes.ron), F plein écran, Échap quitter.";
+F1 à F12 une grosse catastrophe précise (dans l'ordre de assets/scenes.ron), F plein écran, R réglages, Échap quitter.";
 
 #[derive(Default)]
 struct Options {
-    veille: bool, plein: bool, recommencer: bool,
+    veille: bool, plein: bool, panneau: bool, recommencer: bool,
     scene: Option<String>, reglages: Reglages,
     ambiance: Option<air::Ambiance>,
     traces: Vec<scenes::Trace>, humeur: i8, nid: u8, doigt: Option<(f32, f32)>,
@@ -108,6 +116,7 @@ fn options(mut a: impl Iterator<Item = String>) -> Result<Options, String> {
         let faux = |v: &str| format!("valeur incorrecte pour {x} : {v}");
         match x.as_str() {
             "--veille" => o.veille = true,
+            "--reglages" => o.panneau = true,
             "--plein-ecran" => o.plein = true,
             "--recommencer" => o.recommencer = true,
             "--scene" => o.scene = Some(v()?),
@@ -160,7 +169,9 @@ fn main() {
         fullscreen: o.veille || o.plein,
         high_dpi: true,
         sample_count: 4,
-        platform: Platform { linux_backend: LinuxBackend::X11WithWaylandFallback, ..Default::default() },
+        #[cfg(not(target_arch = "wasm32"))]
+        icon: Some(macroquad::miniquad::conf::Icon { small: *include_bytes!("../assets/icone-16.rgba"), medium: *include_bytes!("../assets/icone-32.rgba"), big: *include_bytes!("../assets/icone-64.rgba") }),
+        platform: Platform { linux_backend: LinuxBackend::X11WithWaylandFallback, linux_wm_class: "veilleur", ..Default::default() },
         ..Default::default()
     };
     let conf = macroquad::conf::Conf { miniquad_conf: conf, draw_call_vertex_capacity: 12000, draw_call_index_capacity: 36000, ..Default::default() };
@@ -193,6 +204,15 @@ async fn jeu(o: Options) {
         v
     };
 
+    // Hors du navigateur, c'est le jeu qui demande la météo et qui montre ses réglages. Un temps ou une scène imposés passent avant.
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut panneau = {
+        let (libre, connu) = (o.ambiance.is_none() && o.reglages.meteo.is_none() && !essai, meteo::Choix::charger());
+        let choix = connu.clone().unwrap_or_default();
+        if libre { meteo::suivre(&choix); }
+        panneau::Panneau::new(o.panneau || (libre && connu.is_none() && !o.veille), choix)
+    };
+
     if let Some(f) = &o.capture {
         let base = f.trim_end_matches(".png").to_string();
         let nom = m.scene().map(|s| s.nom.clone());
@@ -200,6 +220,8 @@ async fn jeu(o: Options) {
         if o.pas.is_none() { for i in 0..(o.apres * 30.0) as u32 { if i == 30 { if let Some((x, y)) = o.doigt { m.touche = rares::sous_le_doigt(&m, x, y).map(|q| (q, 0.0, x, y)); } } m.avancer(1.0 / 30.0); } }
         for n in 0.. {
             peindre(&m);
+            #[cfg(not(target_arch = "wasm32"))]
+            if panneau.ouvert { panneau.jouer(false); }
             // Force l'envoi du dessin avant de relire l'écran.
             unsafe { get_internal_gl().flush(); }
             // Même orientation que la fenêtre ; la transparence relue n'a pas de sens.
@@ -241,10 +263,26 @@ async fn jeu(o: Options) {
             if bouton & 128 != 0 { bande.scene_d_avant(&mut m); actualiser(&mut m, &o.reglages); }
             if bouton & 256 != 0 { bande.scene_d_apres(&mut m); actualiser(&mut m, &o.reglages); }
         }
+        if bouton & 4 != 0 { if let Some(t) = plateforme::ambiance() { m.recevoir(air::Ambiance::lire(&t)); actualiser(&mut m, &o.reglages); } }
         let v = peindre(&m);
 
         let p = mouse_position();
         let clic = is_mouse_button_pressed(MouseButton::Left);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (clic, saisie) = if o.veille { (clic, false) } else {
+            let ecrivait = panneau.ouvert;
+            let (geste, pris) = panneau.jouer(plein);
+            match geste {
+                Some(panneau::Geste::Suivant) => m.passer(),
+                Some(panneau::Geste::PleinEcran) => { plein = !plein; set_fullscreen(plein); }
+                Some(panneau::Geste::Quitter) => break,
+                None => {}
+            }
+            if !ecrivait && is_key_pressed(KeyCode::R) { panneau.ouvrir(true); }
+            (clic && !pris, ecrivait)
+        };
+        #[cfg(target_arch = "wasm32")]
+        let saisie = false;
         if o.veille {
             // Une seconde de grâce, le temps que la fenêtre s'installe.
             if get_time() - debut > 1.0 {
@@ -252,11 +290,10 @@ async fn jeu(o: Options) {
                 if (p.0 - r.0).hypot(p.1 - r.1) > 8.0 || clic || get_last_key_pressed().is_some() { break; }
             }
         } else {
-            if is_key_pressed(KeyCode::Escape) && !cfg!(target_arch = "wasm32") { break; }
-            if is_key_pressed(KeyCode::Space) || bouton & 1 != 0 { m.passer(); }
-            if is_key_pressed(KeyCode::E) || bouton & 2 != 0 { m.evenement(); }
-            if is_key_pressed(KeyCode::F) && !cfg!(target_arch = "wasm32") { plein = !plein; set_fullscreen(plein); }
-            if bouton & 4 != 0 { if let Some(t) = plateforme::ambiance() { m.recevoir(air::Ambiance::lire(&t)); actualiser(&mut m, &o.reglages); } }
+            if !saisie && is_key_pressed(KeyCode::Escape) && !cfg!(target_arch = "wasm32") { break; }
+            if (!saisie && is_key_pressed(KeyCode::Space)) || bouton & 1 != 0 { m.passer(); }
+            if (!saisie && is_key_pressed(KeyCode::E)) || bouton & 2 != 0 { m.evenement(); }
+            if !saisie && is_key_pressed(KeyCode::F) && !cfg!(target_arch = "wasm32") { plein = !plein; set_fullscreen(plein); }
             if let Some(n) = plateforme::demande() { m.montrer(&n); actualiser(&mut m, &o.reglages); }
             if !cfg!(target_arch = "wasm32") { for (t, n) in TOUCHES.iter().zip(&evenements) { if is_key_pressed(*t) { m.montrer(n); actualiser(&mut m, &o.reglages); } } }
             if clic && !fige {

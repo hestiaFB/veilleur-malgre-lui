@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Veilleur malgré lui
+GenericName=Écran de veille
+Comment=Un gardien de phare ronchon, sous la vraie météo de chez vous
+Exec=@@DOSSIER@@/veilleur
+Icon=veilleur
+Terminal=false
+Categories=Game;Amusement;
+StartupWMClass=veilleur
+Actions=veille;
+
+[Desktop Action veille]
+Name=Lancer l'écran de veille
+Exec=@@DOSSIER@@/veilleur --veille

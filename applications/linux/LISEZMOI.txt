@@ -1,0 +1,12 @@
+Veilleur malgré lui, pour Linux
+
+Essayer sans installer :   ./veilleur
+Installer pour vous seul : sh installer.sh
+En écran de veille, après 10 minutes sans activité : sh installer.sh --veille 10
+Enlever :                  sh installer.sh --enlever
+
+Au premier lancement, il demande votre ville pour faire le même temps sur l'île.
+R rouvre les réglages, Espace passe à la suite, F met en plein écran, Échap quitte.
+
+Météo : Open-Meteo.com (CC BY 4.0). Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre.
+https://github.com/hestiaFB/veilleur-malgre-lui

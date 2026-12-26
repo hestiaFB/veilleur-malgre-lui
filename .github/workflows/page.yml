@@ -1,0 +1,53 @@
+name: Page web
+
+# Puts the web page of the latest stable release online: https://hestiafb.github.io/veilleur-malgre-lui/
+# After each run of Publier, or by hand. GitHub Pages must be on: Settings > Pages > Source: GitHub Actions.
+# It runs from main and builds the tag: GitHub Pages refuses a page sent from a tag.
+
+on:
+  workflow_run:
+    workflows: [Publier]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: page
+  cancel-in-progress: false
+
+jobs:
+  page:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.envoi.outputs.page_url }}
+    steps:
+      - id: quoi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if ! gh api "repos/${{ github.repository }}/pages" > /dev/null 2>&1; then
+            echo "GitHub Pages n'est pas activé (Settings > Pages > Source : GitHub Actions) : rien n'est mis en ligne." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "tag=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)" >> "$GITHUB_OUTPUT"
+      - if: steps.quoi.outputs.tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.quoi.outputs.tag }}
+      - if: steps.quoi.outputs.tag
+        run: rustup target add wasm32-unknown-unknown && sh jeu/web/construire.sh && test -f jeu/web/site/index.html
+      - if: steps.quoi.outputs.tag
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: jeu/web/site
+      - if: steps.quoi.outputs.tag
+        id: envoi
+        uses: actions/deploy-pages@v4

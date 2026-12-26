@@ -96,10 +96,12 @@ impl Ambiance {
     pub fn lire(t: &str) -> Ambiance {
         let mut a = Ambiance::default();
         let (mut lat, mut lon) = (None, None);
+        let mut releve = crate::dehors::Releve::default();
         for l in t.split([',', '\n']) {
             let Some((cle, v)) = l.split_once(' ') else { continue };
             let Some(v) = v.trim().parse::<f32>().ok().filter(|v| v.is_finite()) else { continue };
             let u = v.clamp(0.0, 1.0);
+            if releve.noter(cle, v) { continue; }
             match cle {
                 "nuages" => a.air.nuages = u,
                 "pluie" => a.air.pluie = v.clamp(0.0, 2.0),
@@ -123,6 +125,8 @@ impl Ambiance {
             }
         }
         a.lieu = lat.zip(lon);
+        // Hors de Home Assistant, c'est le relevé brut qui arrive.
+        if let Some(air) = releve.air() { a.air = air; a.prudence |= releve.danger(); }
         a
     }
 }

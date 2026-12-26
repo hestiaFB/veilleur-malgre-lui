@@ -1,0 +1,197 @@
+name: Applications
+
+# The Veilleur outside Home Assistant: the web page, Linux, Windows and Android.
+# - On a pull request that touches them: everything is built and tried, and the files can be downloaded from the run.
+# - When a release is published: the files are attached to it, under hestiaFB's name.
+# - By hand (Run workflow): the same as a pull request.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["jeu/**", "applications/**", ".github/workflows/applications.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: applications-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(python3 -c "import json;print(json.load(open('custom_components/hestia_keeper/manifest.json'))['version'])")" >> "$GITHUB_OUTPUT"
+      - run: rustup target add wasm32-unknown-unknown
+      - run: sh jeu/web/construire.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: page-web
+          path: jeu/web/site/
+      # The real town search and the real weather, then without the network.
+      - if: github.event_name != 'release'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: card/package-lock.json
+      - if: github.event_name != 'release'
+        run: npm ci && npx playwright install --with-deps chromium
+        working-directory: card
+      - if: github.event_name != 'release'
+        run: node applications/essais/page.mjs essais
+      - if: always() && github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: images-page
+          path: essais/
+          if-no-files-found: ignore
+
+  linux:
+    # The oldest Ubuntu of GitHub: the program then runs on the distributions of the last years.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+        working-directory: jeu
+      - name: Ranger dans une archive
+        run: |
+          set -eu
+          mkdir -p paquet/veilleur
+          cp jeu/target/release/veilleur jeu/LICENCES-TIERS.md applications/linux/* paquet/veilleur/
+          cp jeu/web/modeles/icone-512.png paquet/veilleur/veilleur.png
+          chmod +x paquet/veilleur/veilleur paquet/veilleur/*.sh
+          tar -C paquet -czf Veilleur-linux.tar.gz veilleur
+          ls -l Veilleur-linux.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: Veilleur-linux.tar.gz
+      - if: github.event_name != 'release'
+        name: La vraie météo, et le programme dessine
+        timeout-minutes: 12
+        run: |
+          set -eu
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libgl1 libxi6 libxkbcommon0 libxkbcommon-x11-0 libx11-6 imagemagick desktop-file-utils > /dev/null
+          sh paquet/veilleur/installer.sh
+          desktop-file-validate "$HOME/.local/share/applications/veilleur.desktop"
+          env | grep XDG || true
+          xvfb-run -a -s "-screen 0 1280x720x24" sh applications/essais/linux.sh essais
+          (cd jeu && cargo test --release --locked en_ligne -- --ignored --nocapture)
+      - if: always() && github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: images-linux
+          path: essais/
+          if-no-files-found: ignore
+
+  windows:
+    needs: page
+    runs-on: windows-latest
+    env:
+      # Nothing to install next to the program.
+      RUSTFLAGS: -C target-feature=+crt-static
+      AWS_LC_SYS_PREBUILT_NASM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+        working-directory: jeu
+      - name: L'installateur
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory applications/windows/contenu | Out-Null
+          Copy-Item jeu/target/release/veilleur.exe, jeu/LICENCES-TIERS.md applications/windows/contenu/
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version 6.7.1 -y --no-progress; if ($LASTEXITCODE) { choco install innosetup -y --no-progress } }
+          & $iscc /Qp "/DVersion=${{ needs.page.outputs.version }}" applications/windows/veilleur.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem applications/windows/sortie
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: applications/windows/sortie/Veilleur-windows-installateur.exe
+      - if: github.event_name != 'release'
+        name: L'installer, l'ouvrir, en écran de veille, l'enlever
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+          ./applications/essais/windows.ps1 -Installateur "$PWD\applications\windows\sortie\Veilleur-windows-installateur.exe" -Images "$PWD\essais"
+      - if: always() && github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: images-windows
+          path: essais/
+          if-no-files-found: ignore
+
+  android:
+    needs: page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: page-web
+          path: jeu/web/site
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: L'application
+        env:
+          ANDROID_CLE: ${{ secrets.ANDROID_CLE }}
+          ANDROID_CLE_MOT: ${{ secrets.ANDROID_CLE_MOT }}
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null; fi
+          sh applications/android/construire.sh "${{ needs.page.outputs.version }}"
+          if [ -z "$ANDROID_CLE" ]; then echo "Application Android signée avec une clé d'essai : voir applications/android/LISEZMOI.md." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: applications/android/sortie/Veilleur-android.apk
+      - if: github.event_name != 'release'
+        name: L'ouvrir dans un Android, puis en écran de veille
+        timeout-minutes: 12
+        run: |
+          set -eu
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          command -v convert > /dev/null || { sudo apt-get update -q > /dev/null && sudo apt-get install -yq imagemagick > /dev/null; }
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # avdmanager and the emulator do not look in the same folder when XDG_CONFIG_HOME is set.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          image="system-images;android-34;google_apis;x86_64"
+          yes | sdkmanager emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n essai -k "$image" -d pixel_6 > /dev/null
+          emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulateur.log 2>&1 &
+          sh applications/essais/android.sh applications/android/sortie/Veilleur-android.apk essais || { tail -20 emulateur.log; adb logcat -d | grep -iE "chromium|veilleur|dream" | tail -60; exit 1; }
+          adb logcat -d | grep -E "chromium.*CONSOLE" | tail -20 || true
+      - if: always() && github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: images-android
+          path: essais/
+          if-no-files-found: ignore
+
+  joindre:
+    if: github.event_name == 'release'
+    needs: [page, linux, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: fichiers
+      - env:
+          GH_TOKEN: ${{ secrets.PUBLIER_TOKEN }}
+        run: |
+          set -eu
+          (cd fichiers/page-web && zip -qr ../../Veilleur-page-web.zip .)
+          gh release upload "${{ github.event.release.tag_name }}" --repo "${{ github.repository }}" --clobber \
+            Veilleur-page-web.zip fichiers/linux/Veilleur-linux.tar.gz fichiers/windows/Veilleur-windows-installateur.exe fichiers/android/Veilleur-android.apk
+          echo "Fichiers joints à ${{ github.event.release.tag_name }}" >> "$GITHUB_STEP_SUMMARY"
