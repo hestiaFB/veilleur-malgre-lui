@@ -7,6 +7,7 @@ Un **complément visuel de Hestia Weather** (domaine `hestia_keeper`, page `/hes
 - `custom_components/hestia_keeper/` : le Python. `sky.py` lit la météo, `websocket.py` la donne à la carte. Son dossier `frontend/` est **compilé**.
 - `card/` : la carte (JavaScript, sans Lit). Elle affiche `veilleur.html` dans un cadre et lui envoie la météo.
 - `frontend/` : sa page dans le panneau Hestia-FB (TypeScript), rangée sous Météo par `complement_of` (socle 1.29), qui réutilise la carte. `words.ts` : ses mots en anglais et en allemand.
+- **Hors de Home Assistant** (1.5.0) : `jeu/web/dehors.html` et `dehors.js` (page web, dans `jeu/web/site/`, embarquée aussi par Android), `jeu/src/meteo.rs` et `panneau.rs` (Linux et Windows), `jeu/src/dehors.rs` (le relevé d'Open-Meteo devient un ciel, mêmes valeurs que `sky.py`). `applications/` : installateurs, Android (sans Gradle), essais. `applications.yml` fabrique et essaie tout, et joint les fichiers à chaque release ; `page.yml` met la page en ligne.
 
 ## Règles à ne pas enfreindre
 1. **Le socle commun ne se modifie jamais ici** : il est copié de `hestia-ecosysteme/socle/` (`copier.sh`, puis `verifier.sh`).
@@ -18,7 +19,8 @@ Un **complément visuel de Hestia Weather** (domaine `hestia_keeper`, page `/hes
 7. **Performance** : rien ne tourne quand personne ne regarde. Le jeu se met en pause hors de l'écran, et le Python n'écoute que pour une carte affichée.
 8. **Licences** : aucun dessin, son, texte ni code pris ailleurs. Après un changement de `Cargo.lock` : `python3 jeu/licences.py`.
 9. Le domaine et le type de carte (`custom:hestia-keeper-card`) ne changent jamais.
-10. Aucune donnée réelle de la maison dans le dépôt.
+10. **Open-Meteo** ne sert que hors de Home Assistant (gratuit : sans pub, sans abonnement, moins de 10 000 demandes par jour, crédit CC BY 4.0 affiché). La carte Home Assistant n'appelle jamais Internet.
+11. Aucune donnée réelle de la maison dans le dépôt.
 
 ## Tester (comme la CI)
 ```
@@ -26,6 +28,7 @@ pip install -r requirements-test.txt && python -m unittest discover -s tests -p 
 cd frontend && npm ci && npm run validate
 cd card && npm ci && npm run validate && npm run test:loading
 cd jeu && cargo test --release
+sh jeu/web/construire.sh && node applications/essais/page.mjs   # --simule sans accès à Open-Meteo
 ```
 Python 3.14, Node 22, Rust stable avec la cible `wasm32-unknown-unknown`.
 

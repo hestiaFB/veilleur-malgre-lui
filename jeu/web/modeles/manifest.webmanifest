@@ -1,0 +1,20 @@
+{
+  "name": "Veilleur malgré lui",
+  "short_name": "Veilleur",
+  "description": "Un gardien de phare ronchon, sous la vraie météo de chez vous.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#383b62",
+  "theme_color": "#383b62",
+  "categories": ["entertainment", "weather"],
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-pleine-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

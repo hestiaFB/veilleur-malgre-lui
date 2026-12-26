@@ -25,6 +25,8 @@ C'est un complément visuel de [Hestia Weather](https://github.com/hestiaFB/hest
 
 Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, ni capteur. Il lit la météo et ne commande rien. Rien ne sort de chez vous.
 
+Pas de Home Assistant ? Il existe aussi [en page web et en application](#sans-home-assistant).
+
 ## Ce qu'il faut
 
 - Home Assistant **2026.7** ou plus récent.
@@ -72,6 +74,21 @@ L'histoire se met en pause quand la carte n'est pas à l'écran.
 
 Le petit cœur, en bas à gauche, ouvre la page de soutien au projet.
 
+## Sans Home Assistant
+
+| Sur | Comment |
+|---|---|
+| **Tout navigateur** | Ouvrez [hestiafb.github.io/veilleur-malgre-lui](https://hestiafb.github.io/veilleur-malgre-lui/). Le navigateur propose de l'installer ; il marche ensuite sans connexion. |
+| **iPhone, iPad** | La même page dans Safari : bouton **Partager → Sur l'écran d'accueil**. |
+| **Mac** | La même page dans Safari : **Fichier → Ajouter au Dock**. |
+| **Windows 10 et 11** | [Veilleur-windows-installateur.exe](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-windows-installateur.exe). Il peut devenir votre écran de veille. Windows prévient que l'éditeur est inconnu : **Informations complémentaires → Exécuter quand même**. |
+| **Linux** | [Veilleur-linux.tar.gz](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-linux.tar.gz), puis `sh installer.sh`. En écran de veille après 10 minutes : `sh installer.sh --veille 10`. |
+| **Android 7 ou plus récent** | [Veilleur-android.apk](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-android.apk). Android demande d'autoriser l'installation. Écran de veille : **Paramètres → Affichage → Économiseur d'écran**. |
+
+Au premier lancement, choisissez votre ville. La météo vient d'[Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr)), demandée toutes les quinze minutes. Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre. Sans ville, rien n'est envoyé et le Veilleur invente son temps.
+
+Il n'y a ni vigilance officielle ni station chez vous ici : pour ça, il faut Home Assistant et Hestia Weather.
+
 ## Comment se compose une scénette
 
 1. **Son quotidien**, les trois quarts du temps : le registre, la pêche, les crêpes, une partie de dames avec la mouette…
@@ -91,6 +108,7 @@ En vigilance orange ou rouge, aucune ne plaisante avec le danger du moment.
 | `jeu/` | le jeu, en Rust. `sh jeu/web/construire.sh` le compile pour l'intégration |
 | `custom_components/hestia_keeper/` | l'intégration |
 | `card/`, `frontend/` | la carte et la page du panneau |
+| `applications/` | Linux, Windows et Android, et leurs essais |
 
 ## Licence
 
