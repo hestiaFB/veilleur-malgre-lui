@@ -3,7 +3,14 @@
 set -eu
 apk="$1"; images="$2"; nom=io.github.hestiafb.veilleur
 mkdir -p "$images"
-photo() { adb exec-out screencap -p > "$images/android-$1.png"; }
+# Counts the colours of the picture, and the share of the paper colour of the settings, in thousandths.
+photo() {
+  adb exec-out screencap -p > "$images/android-$1.png"
+  convert "$images/android-$1.png" -alpha off "$images/a.miff"
+  couleurs=$(convert "$images/a.miff" -format %k info:)
+  papier=$(convert "$images/a.miff" -fill black +opaque '#FFFDF6' -fill white -opaque '#FFFDF6' -colorspace gray -format '%[fx:int(1000*mean)]' info:)
+  rm "$images/a.miff"; echo "$1 : $couleurs couleurs, papier $papier millièmes"
+}
 fautes() { if adb logcat -d -s AndroidRuntime:E | grep -A8 "FATAL EXCEPTION" | grep -B2 -A8 "$nom"; then echo "L'application est tombée." >&2; exit 1; fi; }
 adb wait-for-device
 i=0; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do i=$((i + 1)); [ $i -lt 150 ] || { echo "L'émulateur ne démarre pas." >&2; exit 1; }; sleep 2; done
@@ -12,11 +19,14 @@ adb logcat -c
 adb install "$apk"
 adb shell am start -W -n "$nom/.Ile"
 sleep 40; photo application; fautes
+# The first time, the settings are open over the island.
+[ "$papier" -gt 50 ] && [ "$couleurs" -gt 1000 ]
 adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity.*$nom"
 adb shell input keyevent KEYCODE_HOME
 adb shell settings put secure screensaver_components "$nom/.Veille"
 adb shell settings put secure screensaver_enabled 1
 adb shell cmd dreams start-dreaming || adb shell am start -n com.android.systemui/.Somnambulator
 sleep 35; photo veille; fautes
+[ "$papier" -lt 5 ] && [ "$couleurs" -gt 1000 ]
 adb shell dumpsys dreams | grep -m3 -i "$nom"
 echo "Tout est bon."

@@ -1,4 +1,4 @@
-# The Windows application and its screen saver, on a real Windows without a graphics card (Mesa draws, MSYS2 brings it).
+﻿# The Windows application and its screen saver, on a real Windows without a graphics card (Mesa draws, MSYS2 brings it).
 param([string]$Installateur, [string]$Images)
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force $Images | Out-Null
@@ -9,7 +9,15 @@ function Photo($nom) {
   $e = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $b = New-Object System.Drawing.Bitmap $e.Width, $e.Height
   [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-  $b.Save("$Images\windows-$nom.png"); Write-Host "$nom : $($e.Width)x$($e.Height)"
+  $b.Save("$Images\windows-$nom.png")
+  # One point in eight each way: how many colours, and how much of the paper colour of the settings.
+  $couleurs = @{}; $papier = 0; $n = 0
+  for ($x = 0; $x -lt $e.Width; $x += 8) { for ($y = 0; $y -lt $e.Height; $y += 8) {
+    $c = $b.GetPixel($x, $y); $couleurs[$c.ToArgb()] = 1; $n++
+    if ($c.R -ge 254 -and [Math]::Abs($c.G - 252) -le 1 -and [Math]::Abs($c.B - 246) -le 1) { $papier++ }
+  } }
+  $script:Papier = [int](1000 * $papier / $n); $script:Couleurs = $couleurs.Count
+  Write-Host "$nom : $($e.Width)x$($e.Height), $script:Couleurs couleurs, papier $script:Papier millièmes"
 }
 function Attendre($p, $secondes, $quoi) { if (-not $p.WaitForExit($secondes * 1000)) { $p.Kill(); throw $quoi } }
 
@@ -28,9 +36,11 @@ $p = Start-Process $choisi -ArgumentList "/p", "0" -PassThru; Attendre $p 20 "L'
 # The settings.
 $p = Start-Process $choisi -ArgumentList "/c:0" -PassThru; Start-Sleep 12; Photo "reglages"
 if ($p.HasExited) { throw "Les réglages se sont fermés seuls." }; $p.Kill()
+if ($script:Papier -lt 30) { throw "Le cadre des réglages ne se voit pas." }
 # The screen saver, on the whole screen, closes at the first movement.
 $p = Start-Process $choisi -ArgumentList "/s" -PassThru; Start-Sleep 12; Photo "veille"
 if ($p.HasExited) { throw "L'écran de veille s'est fermé seul." }
+if ($script:Couleurs -lt 300 -or $script:Papier -gt 5) { throw "L'île ne remplit pas l'écran." }
 foreach ($i in 1..5) { [Souris]::mouse_event(1, 40, 25, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
 Attendre $p 10 "L'écran de veille ne se ferme pas au mouvement."
 # Leaving: Windows gets no screen saver that no longer exists.

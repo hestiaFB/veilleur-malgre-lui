@@ -79,7 +79,9 @@
     if (q.length < 2) { dire("Écrivez au moins deux lettres."); return; }
     dire("Je cherche…");
     try {
-      const { results = [] } = await demander("geocoding-api.open-meteo.com", "search", { name: q, count: 6, language: "fr" });
+      // Les villes du pays de l'appareil d'abord : il y a un Brest plus grand en Biélorussie.
+      const pays = /-([A-Z]{2})\b/.exec(navigator.language)?.[1] ?? "FR", loin = (v) => Number(v.country_code !== pays);
+      const results = ((await demander("geocoding-api.open-meteo.com", "search", { name: q, count: 20, language: "fr" })).results ?? []).sort((a, b) => loin(a) - loin(b)).slice(0, 6);
       $("lieux").replaceChildren(...results.map((v) => {
         const li = document.createElement("li"), b = document.createElement("button"), s = document.createElement("small");
         b.type = "button"; s.textContent = [v.admin2 !== v.name ? v.admin2 : "", v.admin1, v.country].filter(Boolean).join(", ");

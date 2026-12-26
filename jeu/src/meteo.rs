@@ -56,14 +56,20 @@ fn mots(j: &Value) -> Option<String> {
     Some(l.iter().filter_map(|(k, v)| v.map(|v| format!("{k} {}", (v * 100.0).round() / 100.0))).collect::<Vec<_>>().join(","))
 }
 
-fn villes(j: &Value) -> Vec<Lieu> {
-    j.get("results").and_then(Value::as_array).into_iter().flatten().filter_map(|v| {
+/// Le pays de l'ordinateur (LANG=fr_BE.UTF-8), sinon la France.
+fn pays() -> String { std::env::var("LANG").ok().and_then(|l| l.split(['_', '.']).nth(1).filter(|p| p.len() == 2).map(String::from)).unwrap_or("FR".into()) }
+
+/// Les villes trouvées, cinq au plus, celles de `pays` d'abord : il y a un Brest plus grand en Biélorussie.
+fn villes(j: &Value, pays: &str) -> Vec<Lieu> {
+    let mut l: Vec<&Value> = j.get("results").and_then(Value::as_array).into_iter().flatten().collect();
+    l.sort_by_key(|v| v.get("country_code").and_then(Value::as_str) != Some(pays));
+    l.into_iter().filter_map(|v| {
         let t = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
         let nom = t("name").to_string();
         let detail = [t("admin2"), t("admin1"), t("country")].into_iter().filter(|x| !x.is_empty() && *x != nom).collect::<Vec<_>>().join(", ");
         let rond = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| (x * 100.0).round() / 100.0);
         Some(Lieu { nom, detail, lat: rond("latitude")?, lon: rond("longitude")? })
-    }).collect()
+    }).take(5).collect()
 }
 
 fn demander(hote: &str, chemin: &str, parametres: &[(&str, &str)]) -> Result<Value, String> {
@@ -78,7 +84,7 @@ fn demander(hote: &str, chemin: &str, parametres: &[(&str, &str)]) -> Result<Val
 }
 
 pub fn chercher(ville: &str) -> Result<Vec<Lieu>, String> {
-    demander("geocoding-api.open-meteo.com", "search", &[("name", ville), ("count", "5"), ("language", "fr")]).map(|j| villes(&j))
+    demander("geocoding-api.open-meteo.com", "search", &[("name", ville), ("count", "20"), ("language", "fr")]).map(|j| villes(&j, &pays()))
 }
 fn relever(l: &Lieu) -> Result<String, String> {
     let j = demander("api.open-meteo.com", "forecast", &[("latitude", &format!("{:.2}", l.lat)), ("longitude", &format!("{:.2}", l.lon)),
@@ -153,9 +159,10 @@ mod tests {
     }
     #[test]
     fn les_villes_trouvees() {
-        let j = json!({"results": [{"name": "Brest", "latitude": 48.39029, "longitude": -4.48628, "admin1": "Bretagne", "admin2": "Finistère", "country": "France"}, {"name": "Sans lieu"}]});
-        assert_eq!(villes(&j), [Lieu { nom: "Brest".into(), detail: "Finistère, Bretagne, France".into(), lat: 48.39, lon: -4.49 }]);
-        assert!(villes(&json!({"generationtime_ms": 0.5})).is_empty());
+        let j = json!({"results": [{"name": "Brest", "latitude": 48.39029, "longitude": -4.48628, "admin1": "Bretagne", "admin2": "Finistère", "country": "France", "country_code": "FR"}, {"name": "Sans lieu"}, {"name": "Brest", "latitude": 52.09, "longitude": 23.68, "country": "Biélorussie", "country_code": "BY"}]});
+        assert_eq!(villes(&j, "BY")[0].lat, 52.09);
+        assert_eq!(villes(&j, "FR")[..1], [Lieu { nom: "Brest".into(), detail: "Finistère, Bretagne, France".into(), lat: 48.39, lon: -4.49 }]);
+        assert!(villes(&json!({"generationtime_ms": 0.5}), "FR").is_empty());
     }
     /// La vraie réponse d'Open-Meteo, à la demande : cargo test en_ligne -- --ignored
     #[test]

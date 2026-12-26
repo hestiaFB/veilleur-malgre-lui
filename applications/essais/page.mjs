@@ -20,11 +20,11 @@ const adresse = `http://127.0.0.1:${serveur.address().port}/`;
 const navigateur = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 
 async function essai(nom, options) {
-  const contexte = await navigateur.newContext(options), page = await contexte.newPage(), fautes = [];
+  const contexte = await navigateur.newContext({ locale: "fr-FR", ...options }), page = await contexte.newPage(), fautes = [];
   page.on("pageerror", (e) => fautes.push(e.message));
   if (simule) {
     const json = (corps) => (r) => r.fulfill({ json: corps, headers: { "access-control-allow-origin": "*" } });
-    await contexte.route("https://geocoding-api.open-meteo.com/**", json({ results: [{ name: "Brest", latitude: 48.39029, longitude: -4.48628, admin1: "Bretagne", admin2: "Finistère", country: "France" }] }));
+    await contexte.route("https://geocoding-api.open-meteo.com/**", json({ results: [{ name: "Brest", latitude: 52.09, longitude: 23.68, country: "Biélorussie", country_code: "BY" }, { name: "Brest", latitude: 48.39029, longitude: -4.48628, admin1: "Bretagne", admin2: "Finistère", country: "France", country_code: "FR" }] }));
     await contexte.route("https://api.open-meteo.com/**", json({ current: { interval: 900, weather_code: 63, cloud_cover: 100, precipitation: 1.2, wind_speed_10m: 35, wind_gusts_10m: 60, temperature_2m: 7.4 } }));
   }
   const photo = (n) => page.screenshot({ path: `${dossier}/page-${nom}-${n}.png` });
@@ -32,7 +32,7 @@ async function essai(nom, options) {
   await page.waitForSelector("html.pret", { timeout: 60000 });
   assert(await page.isVisible("#reglages"), "the settings open the first time");
   await page.fill("#ville", "Brest"); await page.press("#ville", "Enter");
-  await page.click("#lieux button >> nth=0", { timeout: 20000 });
+  await page.click("#lieux li:first-child button:has-text('Bretagne')", { timeout: 20000 });
   await page.waitForFunction(() => document.getElementById("etat").textContent.includes("°C"), null, { timeout: 20000 });
   await page.click("#duree label:nth-child(5)");
   await photo("reglages");
