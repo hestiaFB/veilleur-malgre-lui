@@ -25,8 +25,11 @@ adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity.*$nom"
 adb shell input keyevent KEYCODE_HOME
 adb shell settings put secure screensaver_components "$nom/.Veille"
 adb shell settings put secure screensaver_enabled 1
-adb shell cmd dreams start-dreaming || adb shell am start -n com.android.systemui/.Somnambulator
+# Only the root of the emulator may start it at once; at home, Android waits for the screen to rest.
+adb root > /dev/null; sleep 3; timeout 60 adb wait-for-device
+adb shell cmd dreams start-dreaming
 sleep 35; photo veille; fautes
 [ "$papier" -lt 5 ] && [ "$couleurs" -gt 1000 ]
-adb shell dumpsys dreams | grep -m3 -i "$nom"
+adb shell dumpsys activity services "$nom" > "$images/services.txt" || true
+grep -m1 -E "ServiceRecord.*$nom/.Veille" "$images/services.txt" || { cat "$images/services.txt"; adb shell dumpsys dreams; echo "L'écran de veille n'est pas là." >&2; exit 1; }
 echo "Tout est bon."
