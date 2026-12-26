@@ -72,8 +72,16 @@ fn villes(j: &Value, pays: &str) -> Vec<Lieu> {
     }).take(5).collect()
 }
 
+/// Un des serveurs reste parfois muet une fois la connexion ouverte : on n'attend pas longtemps, on recommence.
 fn demander(hote: &str, chemin: &str, parametres: &[(&str, &str)]) -> Result<Value, String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).user_agent("veilleur").build().into();
+    for _ in 0..3 {
+        match une_fois(hote, chemin, parametres) { Ok(j) => return Ok(j), Err(e) => eprintln!("{hote} : {e}, nouvel essai") }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    une_fois(hote, chemin, parametres)
+}
+fn une_fois(hote: &str, chemin: &str, parametres: &[(&str, &str)]) -> Result<Value, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(6))).user_agent("veilleur").build().into();
     // Pour les essais seulement : un faux service, sur cette machine.
     #[cfg(debug_assertions)]
     let base = std::env::var("VEILLEUR_ESSAI").unwrap_or(format!("https://{hote}"));
@@ -124,7 +132,7 @@ fn veiller(rx: Receiver<Choix>) {
             let frais = releve.as_ref().filter(|r| r.ici == ici(&l) && maintenant().saturating_sub(r.quand) < AGE);
             if let Some(r) = frais { noter(&l, Ok(r)); }
             // Hors ligne, on ne redemande pas à chaque minute.
-            else if maintenant().saturating_sub(essai) >= 5 * 60 {
+            else if maintenant().saturating_sub(essai) >= 2 * 60 {
                 essai = maintenant();
                 match relever(&l) {
                     Ok(mots) => {

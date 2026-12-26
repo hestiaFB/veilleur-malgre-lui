@@ -57,8 +57,6 @@ jobs:
   linux:
     # The oldest Ubuntu of GitHub: the program then runs on the distributions of the last years.
     runs-on: ubuntu-22.04
-    env:
-      CARGO_PROFILE_RELEASE_STRIP: none
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release --locked
@@ -81,12 +79,12 @@ jobs:
         timeout-minutes: 12
         run: |
           set -eu
-          (cd jeu && cargo test --release --locked en_ligne -- --ignored --nocapture)
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libgl1 libxi6 libxkbcommon0 libxkbcommon-x11-0 libx11-6 imagemagick desktop-file-utils > /dev/null
           sh paquet/veilleur/installer.sh
           desktop-file-validate "$HOME/.local/share/applications/veilleur.desktop"
           env | grep XDG || true
-          xvfb-run -a -s "-screen 0 1280x720x24" sh -x applications/essais/linux.sh essais
+          xvfb-run -a -s "-screen 0 1280x720x24" sh applications/essais/linux.sh essais
+          (cd jeu && cargo test --release --locked en_ligne -- --ignored --nocapture)
       - if: always() && github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:

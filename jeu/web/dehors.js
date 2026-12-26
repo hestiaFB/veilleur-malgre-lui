@@ -37,8 +37,11 @@
     carte.ambiance = `${m}${l ? `,latitude ${l.lat},longitude ${l.lon}` : ""},duree ${reglages.duree * 60}`;
     carte.nouveau = true;
   };
-  async function demander(hote, chemin, parametres) {
-    const r = await fetch(`https://${hote}/v1/${chemin}?${new URLSearchParams(parametres)}`, { signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer" });
+  // Un des serveurs reste parfois muet : on n'attend pas longtemps, on recommence.
+  async function demander(hote, chemin, parametres, essais = 3) {
+    let r;
+    try { r = await fetch(`https://${hote}/v1/${chemin}?${new URLSearchParams(parametres)}`, { signal: AbortSignal.timeout(7000), referrerPolicy: "no-referrer" }); }
+    catch (e) { if (essais > 1 && navigator.onLine) return demander(hote, chemin, parametres, essais - 1); throw e; }
     if (!r.ok) throw new Error(`${hote} : ${r.status}`);
     return r.json();
   }
@@ -49,7 +52,7 @@
     const dernier = lire(CLES.releve), ici = `${l.lat},${l.lon}`;
     if (!force && dernier?.lieu === ici && Date.now() - dernier.quand < AGE) { envoyer(dernier); return; }
     // Hors ligne, on ne redemande pas à chaque minute.
-    if (!force && Date.now() - essai < 5 * 60e3) return;
+    if (!force && Date.now() - essai < 2 * 60e3) return;
     essai = Date.now();
     try {
       const c = (await demander("api.open-meteo.com", "forecast", { latitude: l.lat, longitude: l.lon, current: "weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m" })).current;
