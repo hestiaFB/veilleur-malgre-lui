@@ -76,6 +76,7 @@ jobs:
           path: Veilleur-linux.tar.gz
       - if: github.event_name != 'release'
         name: La vraie météo, et le programme dessine
+        timeout-minutes: 6
         run: |
           set -eu
           (cd jeu && cargo test --release --locked en_ligne -- --ignored --nocapture)
@@ -83,7 +84,7 @@ jobs:
           sh paquet/veilleur/installer.sh
           desktop-file-validate "$HOME/.local/share/applications/veilleur.desktop"
           env | grep XDG || true
-          xvfb-run -a -s "-screen 0 1280x720x24" sh applications/essais/linux.sh essais
+          xvfb-run -a -s "-screen 0 1280x720x24" sh -x applications/essais/linux.sh essais
       - if: always() && github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:

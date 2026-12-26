@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 version="$1"
 code=$(echo "$version" | awk -F '[.a-z]' '{ print $1 * 10000 + $2 * 100 + $3 }')
 sdk="${ANDROID_HOME:?ANDROID_HOME : le dossier du SDK Android}"
-outils=$(ls -d "$sdk"/build-tools/[0-9]* | grep -v -- - | sort -V | tail -1)
+outils=$(ls -d "$sdk"/build-tools/[0-9]* | grep -v rc | sort -V | tail -1)
 socle="$sdk/platforms/android-36/android.jar"
 [ -f ../../jeu/web/site/index.html ] || { echo "La page web manque : sh jeu/web/construire.sh" >&2; exit 1; }
 rm -rf sortie && mkdir -p sortie/page sortie/classes sortie/dex

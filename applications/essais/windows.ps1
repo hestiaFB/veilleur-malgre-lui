@@ -19,6 +19,11 @@ function Photo($nom) {
   $script:Papier = [int](1000 * $papier / $n); $script:Couleurs = $couleurs.Count
   Write-Host "$nom : $($e.Width)x$($e.Height), $script:Couleurs couleurs, papier $script:Papier millièmes"
 }
+# Opened by the shell, a .scr always gets « /S » and loses its own order: it is started as a plain program, like Windows itself does.
+function Lancer($programme, $ordre) {
+  $i = New-Object System.Diagnostics.ProcessStartInfo $programme, $ordre; $i.UseShellExecute = $false
+  [System.Diagnostics.Process]::Start($i)
+}
 function Attendre($p, $secondes, $quoi) { if (-not $p.WaitForExit($secondes * 1000)) { $p.Kill(); throw $quoi } }
 
 $p = Start-Process $Installateur -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru; Attendre $p 120 "L'installateur ne finit pas."
@@ -32,13 +37,13 @@ $mesa = "C:\msys64\ucrt64\bin"; Copy-Item "$mesa\opengl32.dll" $d; $env:PATH = "
 $p = Start-Process "$d\Veilleur.exe" -ArgumentList "--scene", "le_bois", "--capture", "$Images\windows-dessin.png" -PassThru; Attendre $p 90 "Le dessin ne finit pas."
 if (-not (Test-Path "$Images\windows-dessin.png")) { throw "Rien n'est dessiné." }
 # The preview asked by Windows ends at once.
-$p = Start-Process $choisi -ArgumentList "/p", "0" -PassThru; Attendre $p 20 "L'aperçu ne se ferme pas."
+$p = Lancer $choisi "/p 0"; Attendre $p 20 "L'aperçu ne se ferme pas."
 # The settings.
-$p = Start-Process $choisi -ArgumentList "/c:0" -PassThru; Start-Sleep 12; Photo "reglages"
+$p = Lancer $choisi "/c:0"; Start-Sleep 12; Photo "reglages"
 if ($p.HasExited) { throw "Les réglages se sont fermés seuls." }; $p.Kill()
 if ($script:Papier -lt 30) { throw "Le cadre des réglages ne se voit pas." }
 # The screen saver, on the whole screen, closes at the first movement.
-$p = Start-Process $choisi -ArgumentList "/s" -PassThru; Start-Sleep 12; Photo "veille"
+$p = Lancer $choisi "/s"; Start-Sleep 12; Photo "veille"
 if ($p.HasExited) { throw "L'écran de veille s'est fermé seul." }
 if ($script:Couleurs -lt 300 -or $script:Papier -gt 5) { throw "L'île ne remplit pas l'écran." }
 foreach ($i in 1..5) { [Souris]::mouse_event(1, 40, 25, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
