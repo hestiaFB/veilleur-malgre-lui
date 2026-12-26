@@ -12,7 +12,7 @@ photo() {
   rm "$images/a.miff"; echo "$1 : $couleurs couleurs, papier $papier millièmes"
 }
 fautes() { if adb logcat -d -s AndroidRuntime:E | grep -A8 "FATAL EXCEPTION" | grep -B2 -A8 "$nom"; then echo "L'application est tombée." >&2; exit 1; fi; }
-adb wait-for-device
+timeout 90 adb wait-for-device || { echo "L'émulateur ne répond pas." >&2; exit 1; }
 i=0; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do i=$((i + 1)); [ $i -lt 150 ] || { echo "L'émulateur ne démarre pas." >&2; exit 1; }; sleep 2; done
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c

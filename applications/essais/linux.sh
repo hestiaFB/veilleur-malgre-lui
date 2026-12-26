@@ -15,7 +15,10 @@ if [ ! -s "$releve" ]; then
   import -window root "$images/linux-panne.png"; echo "papier : $(part "$images/linux-panne.png" '#FFFCF6')"
   for t in /proc/$p/task/*; do echo "$(cat "$t/comm") $(cut -d' ' -f3 "$t/stat")"; done | sort | uniq -c
   ls -la "$config" "$(dirname "$releve")" || true
-  if command -v gdb > /dev/null; then sudo gdb -p $p -batch -ex "thread apply all bt 12" 2>/dev/null | grep -E "^(Thread|#)" | head -80; fi
+  ss -tnp || true; env | cut -d= -f1 | tr '\n' ' '
+  sudo apt-get install -yq gdb tesseract-ocr > /dev/null 2>&1 || true
+  tesseract "$images/linux-panne.png" - 2>/dev/null || true
+  if command -v gdb > /dev/null; then sudo gdb -p $p -batch -ex "thread apply all bt 12" 2>/dev/null | grep -E "^(Thread|#)" | grep -v gallium | cut -c1-180 | head -120; fi
   exit 1
 fi
 sleep 3; import -window root "$images/linux-reglages.png"; kill $p; wait $p 2>/dev/null || true
