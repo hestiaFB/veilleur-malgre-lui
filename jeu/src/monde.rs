@@ -731,8 +731,9 @@ impl Monde {
         if let Some(n) = self.scenes[i].radio { self.radio = n; }
         let (f, s) = (self.scenes[i].fete, self.scenes[i].saison);
         self.date_forcee = f.filter(|f| !self.temps.est(*f)).map(|f| self.temps.date(f)).or(s.filter(|s| *s != self.temps.saison()).map(|s| self.temps.jour_de(s)));
-        let m = &self.scenes[i].moments;
-        if !m.is_empty() && !m.contains(&self.temps.moment()) {
+        // Choisie au menu, elle garde l'heure qu'il est, sauf s'il lui faut la nuit, ou un ciel précis (des étoiles, un arc-en-ciel).
+        let (m, tenue) = (&self.scenes[i].moments, self.scenes[i].seulement.is_some());
+        if !m.is_empty() && !m.contains(&self.temps.moment()) && (tenue || !m.contains(&Moment::Jour)) {
             self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
         }
     }
@@ -1428,6 +1429,24 @@ mod tests {
         m.passer();
         for _ in 0..90 { m.avancer(1.0 / 30.0); }
         assert!(m.heure_forcee.is_none());
+    }
+
+    /// Une scène choisie au menu garde l'heure et le temps de la maison. Seules celles qui n'ont de sens qu'à un moment le changent.
+    #[test]
+    fn l_heure_de_la_maison() {
+        let mut m = monde(22.0, Meteo::Clair, 6);
+        m.recevoir(Ambiance::lire("nuages 0.12\nvoile 1\ngel 1"));
+        for s in m.scenes.iter().cloned().collect::<Vec<_>>() {
+            if s.titre.is_empty() || s.seulement.is_some() { continue; }
+            assert!(m.montrer(&s.nom));
+            assert!(m.heure_forcee.is_none() || !s.moments.contains(&Moment::Jour), "{} change l'heure", s.nom);
+            assert!(m.temps_force.is_none() && m.air_voulu().gel == 1.0, "{} change le temps", s.nom);
+        }
+        // Il faut le soleil pour le coup de soleil, et la nuit pour les étoiles.
+        assert!(m.montrer("le_coup_de_soleil") && m.heure_forcee == Some(13.0));
+        m.temps.heure = 13.0;
+        assert!(m.montrer("la_constellation") && m.heure_forcee == Some(23.0));
+        assert!(m.montrer("l_autre_phare") && m.heure_forcee.is_some());
     }
 
     /// Chaque scène du menu se rejoue sans événement, ou avec celui qu'on veut, et la page sait lequel. Il ne vaut que pour elle.

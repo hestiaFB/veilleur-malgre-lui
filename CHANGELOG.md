@@ -6,6 +6,8 @@
 - **Les réglages** disent le temps du moment en une phrase, ce qui change dans les douze heures et le temps de demain. La recherche de la ville se range derrière « Changer de ville ».
 - **Météo au-dessus de la scène** : une nouvelle option, comme sur la carte Home Assistant. L'heure, le bulletin du jour et le temps du moment s'affichent en haut de l'image, et aussi sur l'écran de veille.
 
+**Une scène choisie dans la liste garde l'heure qu'il est** : La baleine enrhumée et 21 autres scènes faisaient lever le soleil quand on les lançait la nuit. Seules changent encore l'heure celles qui ne vont pas sans la nuit ou sans le soleil, comme l'aurore ou l'arc-en-ciel.
+
 ## 1.5.0 — Hors de Home Assistant
 
 **Le Veilleur se regarde maintenant sans Home Assistant**, gratuitement et sans compte. Au premier lancement, il demande votre ville : il fait alors sur l'île le temps qu'il fait chez vous.
