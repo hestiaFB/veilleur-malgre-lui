@@ -202,6 +202,8 @@ pub struct Monde {
     pub heure_forcee: Option<f32>,
     /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
     temps_force: Option<(Air, f32)>,
+    /// Le vrai jour et la vraie heure, quand une saynète choisie au menu en change.
+    vrai: Option<Temps>,
     /// Ce qu'il a dégagé à la pelle, d'un x à l'autre, et à quel point (1 = le sol est nu).
     /// Le gardien aussi a été tamponné.
     pub refuse: bool,
@@ -265,7 +267,7 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), vrai: None, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
             sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
@@ -418,6 +420,7 @@ impl Monde {
             && s.jour.map_or(true, |j| self.temps.md() == j)
             && s.pluie.map_or(true, |p| p == self.pluie() || !p && self.sous_la_pluie(s))
             && s.seulement.map_or(true, |c| self.fait(c))
+            && !(s.doux && (self.fait(Ciel::Gel) || self.fait(Ciel::Neige) || self.neige_au_sol() > 0.2))
             && s.radio.map_or(true, |n| n == self.radio && (!self.bricole || s.role == Role::Chute))
             && ![Objet::Bonhomme, Objet::Renne, Objet::Chateau].iter().any(|o| self.objets.contains_key(o) && s.etapes.iter().any(|e| matches!(e, Etape::Montrer(p, ..) if p == o)))
             && s.humeur.map_or(true, |h| if h > 0 { self.sauvegarde.humeur >= 3 } else { self.sauvegarde.humeur <= -3 })
@@ -508,6 +511,7 @@ impl Monde {
         self.casses.clear(); self.sortes.clear(); self.habits.clear(); self.effets.clear();
         (self.batons, self.bois) = ((0, 9.0), 3 + self.rng.n(3) as u8);
         (self.heure_forcee, self.date_forcee) = (None, None);
+        if let Some(v) = self.vrai.take() { self.temps = v; }
         (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
         if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
         (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
@@ -712,15 +716,24 @@ impl Monde {
         self.autour(i);
         self.impose = n.map(|n| (i, n));
         // Un événement qui demande un temps particulier vient avec lui.
-        if let Some(c) = n.and_then(|n| self.scenes[i].greffes().get(n.wrapping_sub(1)).and_then(|g| g.si)) { self.imposer(c); }
+        if let Some(c) = n.and_then(|n| self.scenes[i].greffes().get(n.wrapping_sub(1)).and_then(|g| g.si)) { self.imposer(c); self.accorder(i); }
         true
     }
     /// Le temps d'une carte choisie au menu, jusqu'au prochain rideau.
     fn imposer(&mut self, c: Ciel) {
         let a = Air::pour(c);
+        self.tel_temps(a);
+        if a.neige > 0.0 { self.blanc = 1.0; }
+    }
+    fn tel_temps(&mut self, a: Air) {
         self.temps_force = Some((a, self.temps_force.map_or(self.blanc, |f| f.1)));
         (self.meteo, self.air) = (a.meteo(), a);
-        if a.neige > 0.0 { self.blanc = 1.0; }
+    }
+    /// Ni gel ni neige, et le sol est nu. Le reste du temps ne bouge pas.
+    fn degeler(&mut self) {
+        let a = self.air_voulu();
+        let b = Air { gel: 0.0, neige: 0.0, verglas: 0.0, ..a };
+        if a != b || self.blanc > 0.0 { self.tel_temps(b); self.blanc = 0.0; }
     }
     fn autour(&mut self, i: usize) {
         self.lever_de_rideau(Some(i));
@@ -728,14 +741,30 @@ impl Monde {
         if let Some(n) = self.scenes[i].etiquettes { self.etiquettes = n; }
         if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
         if let Some(c) = self.scenes[i].seulement { self.imposer(c); }
+        if self.scenes[i].doux { self.degeler(); }
         if let Some(n) = self.scenes[i].radio { self.radio = n; }
+        self.accorder(i);
+    }
+    /// Le jour et l'heure d'une saynète choisie au menu. Elle garde ceux de la maison, sauf si elle ne va pas sans les siens :
+    /// une fête, une saison, un gel en plein été. Le temps suit alors ce jour-là : pas de givre au 14 juillet.
+    fn accorder(&mut self, i: usize) {
+        let v = *self.vrai.get_or_insert(self.temps);
         let (f, s) = (self.scenes[i].fete, self.scenes[i].saison);
-        self.date_forcee = f.filter(|f| !self.temps.est(*f)).map(|f| self.temps.date(f)).or(s.filter(|s| *s != self.temps.saison()).map(|s| self.temps.jour_de(s)));
+        self.date_forcee = f.filter(|f| !v.est(*f)).map(|f| v.date(f)).or(s.filter(|s| *s != v.saison()).map(|s| v.jour_de(s)));
+        if let (None, None, Some((a, _))) = (f, s, self.temps_force) {
+            let voulue = if a.gel + a.neige > 0.0 { Some((Saison::Ete, Saison::Hiver)) } else if a.chaleur > 0.0 { Some((Saison::Hiver, Saison::Ete)) } else { None };
+            self.date_forcee = voulue.filter(|x| x.0 == v.saison()).map(|x| v.jour_de(x.1));
+        }
+        if let Some(d) = self.date_forcee {
+            let a = self.air_voulu();
+            if v.au(d).saison() != Saison::Hiver { self.degeler(); } else if a.chaleur > 0.0 { self.tel_temps(Air { chaleur: 0.0, ..a }); }
+        }
+        let t = self.date_forcee.map_or(v, |d| v.au(d));
         // Presque toutes vont à toute heure : `moments` est réservé à celles qui ne vont pas sans la nuit ou sans le soleil.
         let m = &self.scenes[i].moments;
-        if !m.is_empty() && !m.contains(&self.temps.moment()) {
-            self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
-        }
+        self.heure_forcee = (!m.is_empty() && !m.contains(&t.moment())).then(|| match m[0] {
+            Moment::Nuit => (t.coucher + 1.0).clamp(23.0, 23.9), Moment::Soir => t.coucher + 0.85, Moment::Matin => t.lever + 0.6, Moment::Jour => 13.0 });
+        self.temps = Temps { heure: self.heure_forcee.unwrap_or(t.heure), ..t };
     }
 
     /// Pour --scene : joue la saynète tout de suite.
@@ -1445,9 +1474,42 @@ mod tests {
                 if s.titre.is_empty() { continue; }
                 assert!(m.montrer(&s.nom));
                 assert_eq!(m.heure_forcee.is_some(), exclues.contains(&s.nom.as_str()), "{} à {h} h", s.nom);
-                assert_eq!(m.temps_force.is_some(), s.seulement.is_some(), "{} change le temps", s.nom);
+                let degel = s.doux || m.date_forcee.is_some() && m.temps.saison() != Saison::Hiver;
+                assert_eq!(m.temps_force.is_some(), s.seulement.is_some() || degel, "{} change le temps", s.nom);
             }
         }
+    }
+
+    /// Une fête ou une saison choisie au menu apporte son soleil et son temps, et on peut la rejouer. Ensuite, la maison reprend sa place.
+    #[test]
+    fn un_autre_jour() {
+        // Le 27 décembre à 19 h il fait nuit, le 14 juillet il fait jour.
+        let mut m = monde(19.0, Meteo::Clair, 6);
+        m.temps = temps(19.0, (12, 27), Meteo::Clair);
+        m.recevoir(Ambiance::lire("nuages 0.12\ngel 1")); m.blanc = 0.5;
+        for _ in 0..2 {
+            assert!(m.montrer("le_quatorze_juillet"));
+            assert_eq!((m.date_forcee, m.heure_forcee, m.temps.moment()), (Some((7, 14)), Some(23.0), Moment::Nuit));
+            assert!(m.air.gel == 0.0 && m.blanc == 0.0);
+        }
+        assert!(m.montrer("la_glace") && m.temps.saison() == Saison::Ete && m.heure_forcee.is_none() && m.air.gel == 0.0);
+        // Trente degrés n'arrivent pas en décembre, ni la neige en août.
+        assert!(m.montrer("l_oeuf_sur_la_pierre") && m.temps.saison() == Saison::Ete && m.blanc == 0.0);
+        assert!(m.montrer("astiquer") && (m.temps.md(), m.temps.heure) == ((12, 27), 19.0) && m.air.gel == 1.0 && m.blanc == 0.5);
+        // Pas de lavande à arroser sous la neige, ni d'aurore derrière les nuages.
+        m.temps = temps(19.0, (12, 27), Meteo::Clair); m.vrai = None;
+        m.recevoir(Ambiance::lire("nuages 0.9\nneige 1\ngel 1")); m.blanc = 0.8;
+        for n in ["arroser", "les_papillons_de_nuit", "le_chateau_de_sable", "les_canetons", "le_coup_de_soleil", "l_aurore"] {
+            let i = m.scenes.iter().position(|s| s.nom == n).unwrap();
+            let s = m.scenes[i].clone();
+            assert!(!m.possible(&s), "{n} sous la neige");
+            assert!(m.montrer(n) && m.air.gel == 0.0 && m.air.neige == 0.0 && (m.blanc == 0.0) == s.doux && m.date_forcee.is_none(), "{n}");
+        }
+        assert!(m.montrer("astiquer") && m.air.neige == 1.0 && m.blanc == 0.8);
+        m.temps = temps(12.0, (8, 5), Meteo::Clair); m.vrai = None;
+        assert!(m.montrer("la_luge") && m.temps.saison() == Saison::Hiver);
+        assert!(m.montrer("la_baleine 2") && m.temps.saison() == Saison::Hiver && m.air.gel == 1.0);
+        assert!(m.montrer("la_baleine 1") && m.temps.saison() == Saison::Ete);
     }
 
     /// Chaque scène du menu se rejoue sans événement, ou avec celui qu'on veut, et la page sait lequel. Il ne vaut que pour elle.

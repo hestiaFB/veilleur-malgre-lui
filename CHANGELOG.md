@@ -10,6 +10,11 @@
 - Douze restent la nuit, ou le soir : les étoiles, l'aurore, les feux d'artifice, le traîneau, la veillée, le somnambule, la boum des crabes, les papillons de nuit et l'autre phare.
 - Deux gardent le soleil : l'arc-en-ciel et le coup de soleil.
 
+**Toutes les scènes ont été revues**, de jour, de nuit et sous la neige.
+- Une fête ou une saison choisie dans la liste apporte son vrai temps : la nuit tombe bien pour le feu d'artifice du 14 juillet, et l'été n'a plus ni neige ni gel. Elle se rejoue autant de fois qu'on veut.
+- Arroser la lavande, Le phare de sable, Les canetons, Le coup de soleil et Les papillons de nuit ne sortent plus quand il gèle ou qu'il neige. L'aurore demande un ciel dégagé.
+- Le mauvais bateau est enfin sombre la nuit, avec ses hublots allumés.
+
 ## 1.5.0 — Hors de Home Assistant
 
 **Le Veilleur se regarde maintenant sans Home Assistant**, gratuitement et sans compte. Au premier lancement, il demande votre ville : il fait alors sur l'île le temps qu'il fait chez vous.

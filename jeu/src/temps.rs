@@ -22,6 +22,8 @@ pub struct Temps {
     pub sud: bool,
     /// Vrai si --meteo l'impose.
     pub meteo_fixe: bool,
+    /// De quoi refaire le lever et le coucher un autre jour : le lieu, et le décalage avec l'heure universelle.
+    pub lieu: (f32, f32), pub utc: f32,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -70,7 +72,8 @@ impl Temps {
             if let Some(d) = n.with_day(1).and_then(|d| d.with_month(m)).and_then(|d| d.with_day(j)) { n = d; }
         }
         let heure = r.heure.unwrap_or(n.hour() as f32 + n.minute() as f32 / 60.0 + n.second() as f32 / 3600.0);
-        let (lever, coucher) = soleil(n.ordinal() as f32, utc, r.lieu.unwrap_or(LIEU));
+        let lieu = r.lieu.unwrap_or(LIEU);
+        let (lever, coucher) = soleil(n.ordinal() as f32, utc, lieu);
         let num = n.num_days_from_ce();
         // La météo change toutes les heures.
         let meteo = r.meteo.unwrap_or(match melange(num as u32 * 24 + heure as u32) % 100 {
@@ -78,7 +81,13 @@ impl Temps {
             15..=48 => Meteo::Nuages,
             _ => Meteo::Clair,
         });
-        Temps { heure, mois: n.month(), jour: n.day(), num, lever, coucher, meteo, sud: r.lieu.is_some_and(|l| l.0 < 0.0), meteo_fixe: r.meteo.is_some() }
+        Temps { heure, mois: n.month(), jour: n.day(), num, lever, coucher, meteo, sud: r.lieu.is_some_and(|l| l.0 < 0.0), meteo_fixe: r.meteo.is_some(), lieu, utc }
+    }
+    /// La même heure, un autre jour de l'année.
+    pub fn au(&self, (mois, jour): (u32, u32)) -> Temps {
+        let Some(d) = NaiveDate::from_ymd_opt(self.an(), mois, jour) else { return *self };
+        let (lever, coucher) = soleil(d.ordinal() as f32, self.utc, self.lieu);
+        Temps { mois, jour, num: d.num_days_from_ce(), lever, coucher, ..*self }
     }
     pub fn moment(&self) -> Moment {
         let h = self.heure;
