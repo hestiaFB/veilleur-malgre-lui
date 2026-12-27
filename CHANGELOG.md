@@ -13,6 +13,7 @@
 **La pancarte**, avant chaque réparation, n'est plus la même à chaque fois.
 - Il efface le dessin d'avant d'un coup de manche, prend la craie sur la tablette, dessine ce qui vient de casser, puis ajoute un bâton au compte. Sa main suit vraiment le trait, et la poudre tombe.
 - Quatorze dessins, un par panne, tracés à main levée : jamais deux fois pareils. Parfois il ajoute un point d'exclamation, le barre, le souligne ou l'entoure.
+- Tant que rien n'a cassé, c'est la mouette qui y est dessinée, à la place de la lampe barrée.
 - Six façons de faire, jamais la même deux fois de suite : normale, bâclée, appliquée, la craie qui casse, le bâton raté qu'il recommence, ou la poussière qu'il souffle.
 
 **Toutes les scènes ont été revues**, de jour, de nuit et sous la neige.

@@ -34,7 +34,16 @@ fn phare(x: f32, y: f32, a: f32) -> Vec<Vec<Vec2>> {
 }
 
 /// Le croquis, trait par trait, dans l'ordre où il le fait. Il tient dans dix unités sur huit.
-fn croquis(p: Panne) -> Vec<Vec<Vec2>> {
+fn croquis(p: Option<Panne>) -> Vec<Vec<Vec2>> {
+    // Rien n'a encore cassé dans cette histoire : il s'était ennuyé, il a dessiné la mouette. Le bec, la tête et le dos, le ventre, l'aile, l'œil, les pattes.
+    let Some(p) = p else { return vec![
+        suite(&[(-2.7, -2.9), (-5.4, -2.0), (-5.5, -1.4), (-2.6, -1.7)]),
+        suite(&[(-2.6, -1.7), (-2.7, -2.9), (-2.0, -3.8), (-0.9, -3.8), (-0.2, -3.0), (-0.2, -1.7), (1.0, -1.0), (3.0, -0.4), (5.6, 0.3)]),
+        suite(&[(-2.3, -1.4), (-2.6, 0.2), (-1.8, 1.6), (-0.2, 2.2), (1.8, 1.8), (3.6, 1.0), (5.6, 0.3)]),
+        suite(&[(-0.6, -0.1), (0.4, 0.9), (2.0, 0.9), (4.0, 0.2)]),
+        suite(&[(-2.2, -3.0), (-1.1, -3.1)]), suite(&[(-1.6, -2.6), (-1.5, -2.4)]),
+        suite(&[(-0.5, 2.4), (-0.6, 3.9), (-1.5, 4.0)]), suite(&[(1.0, 2.2), (0.9, 3.9), (0.0, 4.0)]),
+    ] };
     let sol = |a: f32, b: f32| suite(&[(a, 4.0), (b, 4.0)]);
     match p {
         // L'ampoule fendue, son culot.
@@ -93,7 +102,8 @@ fn jusque(t: &[Vec<Vec2>], q: f32) -> (Vec<Vec<Vec2>>, Vec2, bool) {
 }
 
 impl Note {
-    pub fn vierge() -> Self { Note { panne: None, graine: 0, avant: (None, 0), n: 0, serie: 0, age: 99.0 } }
+    /// Au début d'une histoire. La mouette, elle aussi, change un peu à chaque fois.
+    pub fn vierge(graine: u32) -> Self { Note { panne: None, graine, avant: (None, graine), n: 0, serie: 0, age: 99.0 } }
     /// La note suivante. Jamais deux fois de suite la même manière.
     pub fn suivante(&self, panne: Option<Panne>, n: u8, graine: u32) -> Self {
         let mut g = graine; while self.n > 0 && Self::sorte(g) == Self::sorte(self.graine) { g = g.wrapping_add(7919); }
@@ -104,8 +114,8 @@ impl Note {
     pub fn duree(&self) -> f32 { self.gestes().iter().map(|g| g.0).sum() }
     /// Il avance avec le geste. S'il est dérangé, la note est finie quand on y revient.
     pub fn vieillir(&mut self, dt: f32, ecrit: bool) { if ecrit { self.age += dt; } else if self.age > 0.0 { self.age = 99.0; } }
-    fn traits(&self) -> Vec<Vec<Vec2>> { a_main_levee(self.panne.map_or(vec![], croquis), self.graine) }
-    fn plus(&self) -> Vec<Vec<Vec2>> { a_main_levee(fioriture(self.graine), self.graine) }
+    fn traits(&self) -> Vec<Vec<Vec2>> { a_main_levee(croquis(self.panne), self.graine) }
+    fn plus(&self) -> Vec<Vec<Vec2>> { if self.panne.is_none() { vec![] } else { a_main_levee(fioriture(self.graine), self.graine) } }
     /// Le haut et le bas d'un bâton. Le cinquième barre les quatre autres.
     fn baton(&self, k: u8) -> (Vec2, Vec2) {
         let h = |i: i32| de(self.serie, 200 + k as i32 * 5 + i) - 0.5; let x = if k < 5 { -5.4 } else { 2.6 };
@@ -206,13 +216,7 @@ fn tracer(t: &[Vec2], g: u32, c: Color) {
 }
 fn un_croquis(l: &Lumiere, panne: Option<Panne>, g: u32, a: f32) {
     if a <= 0.0 { return; }
-    let Some(p) = panne else {
-        // Rien encore dans cette histoire : l'ampoule barrée d'hier.
-        avec(en(0.0, -22.6) * ech(0.34, 0.34), || crate::bulles::dessin(Icone::Idee, 0.0));
-        if a < 1.0 { arrondi(-4.6, -27.0, 9.2, 8.6, 1.0, alpha(l.o(0x3f5a52), 1.0 - a)); arrondi(-4.6, -27.0, 9.2, 8.6, 1.0, alpha(l.c(0x55776a), 0.8 * (1.0 - a))); }
-        ligne(-3.2, -25.6, 3.2, -19.8, 0.7, alpha(mix(l.c(0xf0705c), hex(0xf0705c), 0.4), a)); return;
-    };
-    let n = Note { panne: Some(p), graine: g, ..Note::vierge() }; let c = alpha(craie(l), a);
+    let n = Note { panne, graine: g, ..Note::vierge(0) }; let c = alpha(craie(l), a);
     for t in n.traits() { tracer(&t, g, c); }
     if n.maniere() != Maniere::Vite { for t in n.plus() { tracer(&t, g, c); } }
 }
@@ -277,7 +281,7 @@ mod tests {
 
     #[test]
     fn les_notes() {
-        let mut n = Note::vierge(); let (mut vues, mut durees) = (vec![], vec![]);
+        let mut n = Note::vierge(0); let (mut vues, mut durees) = (vec![], vec![]);
         for i in 0..400u32 {
             let avant = n; n = n.suivante(Some(TOUTES[i as usize % 14]), (i % 12) as u8 + 1, i * 977 + 5);
             assert!(i == 0 || n.maniere() != avant.maniere(), "deux fois {:?}", n.maniere());
@@ -293,6 +297,6 @@ mod tests {
         println!("{:.1} s en moyenne, {:.1} au plus", durees.iter().sum::<f32>() / 400.0, durees.iter().fold(0.0f32, |a, b| a.max(*b)));
         assert_eq!(vues.len(), 6);
         // Dérangé au milieu, tout est écrit quand on revient.
-        let mut n = Note::vierge().suivante(Some(Panne::Toit), 1, 3); n.vieillir(0.5, true); n.vieillir(0.1, false); let o = n.ou(); assert_eq!(n.fait(&o, |g| g == Geste::Repose), 1.0);
+        let mut n = Note::vierge(0).suivante(Some(Panne::Toit), 1, 3); n.vieillir(0.5, true); n.vieillir(0.1, false); let o = n.ou(); assert_eq!(n.fait(&o, |g| g == Geste::Repose), 1.0);
     }
 }
