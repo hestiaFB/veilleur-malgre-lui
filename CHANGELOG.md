@@ -6,7 +6,9 @@
 - **Les réglages** disent le temps du moment en une phrase, ce qui change dans les douze heures et le temps de demain. La recherche de la ville se range derrière « Changer de ville ».
 - **Météo au-dessus de la scène** : une nouvelle option, comme sur la carte Home Assistant. L'heure, le bulletin du jour et le temps du moment s'affichent en haut de l'image, et aussi sur l'écran de veille.
 
-**Une scène choisie dans la liste garde l'heure qu'il est** : La baleine enrhumée et 21 autres scènes faisaient lever le soleil quand on les lançait la nuit. Seules changent encore l'heure celles qui ne vont pas sans la nuit ou sans le soleil, comme l'aurore ou l'arc-en-ciel.
+**Les scènes se jouent à toute heure.** Vingt-neuf scènes étaient réservées au jour, ou au soir. Choisies dans la liste à un autre moment, comme La baleine enrhumée la nuit, elles changeaient l'heure de l'île. Elles gardent maintenant l'heure qu'il est, et sortent aussi au hasard de jour comme de nuit.
+- Douze restent la nuit, ou le soir : les étoiles, l'aurore, les feux d'artifice, le traîneau, la veillée, le somnambule, la boum des crabes, les papillons de nuit et l'autre phare.
+- Deux gardent le soleil : l'arc-en-ciel et le coup de soleil.
 
 ## 1.5.0 — Hors de Home Assistant
 
