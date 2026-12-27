@@ -85,7 +85,7 @@ Le petit cœur, en bas à gauche, ouvre la page de soutien au projet.
 | **Linux** | [Veilleur-linux.tar.gz](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-linux.tar.gz), puis `sh installer.sh`. En écran de veille après 10 minutes : `sh installer.sh --veille 10`. |
 | **Android 7 ou plus récent** | [Veilleur-android.apk](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-android.apk). Android demande d'autoriser l'installation. Écran de veille : **Paramètres → Affichage → Économiseur d'écran**. |
 
-Au premier lancement, choisissez votre ville. La météo vient d'[Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr)), demandée toutes les quinze minutes. Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre. Sans ville, rien n'est envoyé et le Veilleur invente son temps.
+Au premier lancement, choisissez votre ville. L'option **Météo au-dessus de la scène**, dans les réglages, affiche l'heure, le bulletin du jour et le temps du moment, comme la carte. La météo vient d'[Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr)), demandée toutes les quinze minutes. Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre. Sans ville, rien n'est envoyé et le Veilleur invente son temps.
 
 Il n'y a ni vigilance officielle ni station chez vous ici : pour ça, il faut Home Assistant et Hestia Weather.
 

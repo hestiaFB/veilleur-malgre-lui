@@ -1,0 +1,38 @@
+{
+"codes": [
+{"codes": [0], "icone": "soleil", "mots": "Ensoleillé", "dit": "Le soleil brille", "icone_nuit": "lune", "mots_nuit": "Nuit claire", "dit_nuit": "Le ciel est clair"},
+{"codes": [1], "icone": "soleil", "mots": "Peu nuageux", "dit": "Le soleil brille entre quelques nuages", "icone_nuit": "lune", "mots_nuit": "Peu nuageux", "dit_nuit": "Le ciel est presque clair"},
+{"codes": [2], "icone": "soleil_nuage", "mots": "Éclaircies", "dit": "Des nuages passent", "icone_nuit": "lune_nuage", "mots_nuit": "Éclaircies", "dit_nuit": "Des nuages passent"},
+{"codes": [3], "icone": "nuage", "mots": "Couvert", "dit": "Le ciel est couvert"},
+{"codes": [45], "icone": "brouillard", "mots": "Brouillard", "dit": "Il y a du brouillard"},
+{"codes": [48], "icone": "brouillard", "mots": "Brouillard givrant", "dit": "Il y a du brouillard givrant"},
+{"codes": [51, 53, 55], "icone": "pluie", "mots": "Bruine", "dit": "Il bruine"},
+{"codes": [56, 57], "icone": "pluie", "mots": "Bruine verglaçante", "dit": "Il tombe une bruine verglaçante"},
+{"codes": [61], "icone": "pluie", "mots": "Pluie faible", "dit": "Il pleut un peu"},
+{"codes": [63], "icone": "pluie", "mots": "Pluie", "dit": "Il pleut"},
+{"codes": [65], "icone": "pluie", "mots": "Forte pluie", "dit": "Il pleut fort"},
+{"codes": [66, 67], "icone": "pluie", "mots": "Pluie verglaçante", "dit": "Il tombe une pluie verglaçante"},
+{"codes": [71], "icone": "neige", "mots": "Neige faible", "dit": "Il neige un peu"},
+{"codes": [73], "icone": "neige", "mots": "Neige", "dit": "Il neige"},
+{"codes": [75], "icone": "neige", "mots": "Forte neige", "dit": "Il neige fort"},
+{"codes": [77], "icone": "neige", "mots": "Quelques flocons", "dit": "Quelques flocons tombent"},
+{"codes": [80], "icone": "pluie", "mots": "Averses faibles", "dit": "Il tombe de petites averses"},
+{"codes": [81], "icone": "pluie", "mots": "Averses", "dit": "Il tombe des averses"},
+{"codes": [82], "icone": "pluie", "mots": "Fortes averses", "dit": "Il tombe de fortes averses"},
+{"codes": [85], "icone": "neige", "mots": "Averses de neige", "dit": "Il tombe des averses de neige"},
+{"codes": [86], "icone": "neige", "mots": "Fortes averses de neige", "dit": "Il tombe de fortes averses de neige"},
+{"codes": [95, 97], "icone": "orage", "mots": "Orage", "dit": "L'orage gronde"},
+{"codes": [96, 99], "icone": "orage", "mots": "Orage et grêle", "dit": "L'orage gronde, la grêle tombe"}
+],
+"icones": {
+"soleil": [["rond", "soleil", 12, 12, 4.7], ["trait", "soleil", 1.7, 19.3, 12.0, 21.1, 12.0], ["trait", "soleil", 1.7, 17.16, 17.16, 18.43, 18.43], ["trait", "soleil", 1.7, 12.0, 19.3, 12.0, 21.1], ["trait", "soleil", 1.7, 6.84, 17.16, 5.57, 18.43], ["trait", "soleil", 1.7, 4.7, 12.0, 2.9, 12.0], ["trait", "soleil", 1.7, 6.84, 6.84, 5.57, 5.57], ["trait", "soleil", 1.7, 12.0, 4.7, 12.0, 2.9], ["trait", "soleil", 1.7, 17.16, 6.84, 18.43, 5.57]],
+"lune": [["rond", "lune", 14.9, 4.03, 0.12], ["rond", "lune", 13.18, 4.26, 0.77], ["rond", "lune", 11.65, 4.65, 1.24], ["rond", "lune", 10.31, 5.26, 1.65], ["rond", "lune", 9.17, 6.05, 2.01], ["rond", "lune", 8.24, 6.98, 2.33], ["rond", "lune", 7.52, 8.0, 2.59], ["rond", "lune", 7.01, 9.07, 2.82], ["rond", "lune", 6.7, 10.17, 2.99], ["rond", "lune", 6.57, 11.26, 3.12], ["rond", "lune", 6.6, 12.34, 3.19], ["rond", "lune", 6.8, 13.39, 3.22], ["rond", "lune", 7.15, 14.4, 3.19], ["rond", "lune", 7.66, 15.36, 3.12], ["rond", "lune", 8.33, 16.24, 2.99], ["rond", "lune", 9.15, 17.03, 2.82], ["rond", "lune", 10.13, 17.71, 2.59], ["rond", "lune", 11.26, 18.23, 2.33], ["rond", "lune", 12.52, 18.57, 2.01], ["rond", "lune", 13.9, 18.68, 1.65], ["rond", "lune", 15.37, 18.54, 1.24], ["rond", "lune", 16.89, 18.12, 0.77], ["rond", "lune", 18.5, 17.45, 0.12]],
+"soleil_nuage": [["rond", "soleil", 15.6, 8.2, 3.6], ["trait", "soleil", 1.7, 15.6, 2.0, 15.6, 0.2], ["trait", "soleil", 1.7, 19.98, 3.82, 21.26, 2.54], ["trait", "soleil", 1.7, 21.8, 8.2, 23.6, 8.2], ["trait", "soleil", 1.7, 9.4, 8.2, 7.6, 8.2], ["trait", "soleil", 1.7, 11.22, 3.82, 9.94, 2.54], ["rond", "nuage", 5.63, 16.54, 3.23], ["rond", "nuage", 10, 13.88, 4.75], ["rond", "nuage", 14.75, 16.25, 3.52], ["trait", "nuage", 3.23, 5.63, 18.16, 14.75, 18.16]],
+"lune_nuage": [["rond", "lune", 18.27, 3.01, 0.12], ["rond", "lune", 17.28, 3.15, 0.5], ["rond", "lune", 16.4, 3.38, 0.77], ["rond", "lune", 15.63, 3.73, 1.01], ["rond", "lune", 14.98, 4.19, 1.22], ["rond", "lune", 14.44, 4.72, 1.4], ["rond", "lune", 14.04, 5.31, 1.56], ["rond", "lune", 13.74, 5.92, 1.69], ["rond", "lune", 13.57, 6.55, 1.79], ["rond", "lune", 13.49, 7.18, 1.86], ["rond", "lune", 13.51, 7.8, 1.91], ["rond", "lune", 13.62, 8.4, 1.92], ["rond", "lune", 13.83, 8.97, 1.91], ["rond", "lune", 14.12, 9.52, 1.86], ["rond", "lune", 14.5, 10.03, 1.79], ["rond", "lune", 14.97, 10.48, 1.69], ["rond", "lune", 15.53, 10.87, 1.56], ["rond", "lune", 16.17, 11.17, 1.4], ["rond", "lune", 16.9, 11.37, 1.22], ["rond", "lune", 17.69, 11.44, 1.01], ["rond", "lune", 18.54, 11.36, 0.77], ["rond", "lune", 19.41, 11.12, 0.5], ["rond", "lune", 20.34, 10.74, 0.12], ["rond", "nuage", 5.63, 16.54, 3.23], ["rond", "nuage", 10, 13.88, 4.75], ["rond", "nuage", 14.75, 16.25, 3.52], ["trait", "nuage", 3.23, 5.63, 18.16, 14.75, 18.16]],
+"nuage": [["rond", "gris", 11.32, 10.56, 2.72], ["rond", "gris", 15, 8.32, 4.0], ["rond", "gris", 19.0, 10.32, 2.96], ["trait", "gris", 2.72, 11.32, 11.92, 19.0, 11.92], ["rond", "nuage", 6.4, 14.8, 3.4], ["rond", "nuage", 11, 12.0, 5], ["rond", "nuage", 16, 14.5, 3.7], ["trait", "nuage", 3.4, 6.4, 16.5, 16, 16.5]],
+"brouillard": [["rond", "nuage", 7.4, 9.8, 3.4], ["rond", "nuage", 12, 7.0, 5], ["rond", "nuage", 17, 9.5, 3.7], ["trait", "nuage", 3.4, 7.4, 11.5, 17, 11.5], ["trait", "gris", 1.8, 5, 16, 19, 16], ["trait", "gris", 1.8, 7.5, 19.6, 17, 19.6]],
+"pluie": [["rond", "nuage", 7.4, 10.2, 3.4], ["rond", "nuage", 12, 7.4, 5], ["rond", "nuage", 17, 9.9, 3.7], ["trait", "nuage", 3.4, 7.4, 11.9, 17, 11.9], ["trait", "eau", 1.8, 8.2, 16, 6.8, 19.6], ["trait", "eau", 1.8, 13.0, 16, 11.6, 19.6], ["trait", "eau", 1.8, 17.8, 16, 16.4, 19.6]],
+"neige": [["rond", "nuage", 7.4, 10.2, 3.4], ["rond", "nuage", 12, 7.4, 5], ["rond", "nuage", 17, 9.9, 3.7], ["trait", "nuage", 3.4, 7.4, 11.9, 17, 11.9], ["rond", "nuage", 7.6, 17.2, 1.25], ["rond", "nuage", 12.2, 19.8, 1.25], ["rond", "nuage", 16.8, 17.2, 1.25]],
+"orage": [["rond", "gris", 7.4, 9.8, 3.4], ["rond", "gris", 12, 7.0, 5], ["rond", "gris", 17, 9.5, 3.7], ["trait", "gris", 3.4, 7.4, 11.5, 17, 11.5], ["trait", "soleil", 1.9, 12.9, 14.6, 10.4, 18, 13.2, 18, 11, 21.6]]
+}
+}

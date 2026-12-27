@@ -52,7 +52,7 @@ jobs:
         run: npm ci && npx playwright install --with-deps chromium
         working-directory: card
       - if: github.event_name != 'release'
-        run: node applications/essais/page.mjs essais
+        run: node applications/essais/annonce.mjs && node applications/essais/page.mjs essais
       - if: always() && github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:

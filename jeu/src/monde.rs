@@ -117,6 +117,8 @@ pub struct Phare {
     pub decoiffe: bool,
 }
 impl Phare {
+    /// La soupe de la casserole s'en va avec elle : la lumière redevient claire.
+    fn essuyer(&mut self) { if self.teinte == 3 { self.teinte = 0; } }
     fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0, depart: 0.0, croix: 0, decoiffe: false } }
 }
 
@@ -202,6 +204,8 @@ pub struct Monde {
     pub heure_forcee: Option<f32>,
     /// Le temps qu'apporte une saynète choisie au menu, et la neige au sol qu'il y avait avant.
     temps_force: Option<(Air, f32)>,
+    /// Le vrai jour et la vraie heure, quand une saynète choisie au menu en change.
+    vrai: Option<Temps>,
     /// Ce qu'il a dégagé à la pelle, d'un x à l'autre, et à quel point (1 = le sol est nu).
     /// Le gardien aussi a été tamponné.
     pub refuse: bool,
@@ -219,8 +223,8 @@ pub struct Monde {
     pub appuis: (u32, &'static str),
     /// Ce qu'il porte, et la mouette : avec depuis quand.
     pub habits: Vec<(Habit, f32)>,
-    /// Les bâtons de l'ardoise, et depuis quand le dernier y est. Les bûches du tas.
-    pub batons: (u8, f32), pub bois: u8,
+    /// Ce qui est noté sur l'ardoise. Les bûches du tas.
+    pub note: crate::ardoise::Note, pub bois: u8,
     /// La vue : où elle est, et où elle va (x, y, grossissement).
     /// Combien de fois de suite on l'a touché, et depuis quand.
     insiste: (u8, f32),
@@ -265,9 +269,9 @@ impl Monde {
         let mut m = Monde {
             t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
-            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
+            objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), vrai: None, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
-            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, insiste: (0, 9.0),
+            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], note: crate::ardoise::Note::vierge(graine % 1_000_000), bois: 4, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes: Rc::new(scenes), courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -418,6 +422,7 @@ impl Monde {
             && s.jour.map_or(true, |j| self.temps.md() == j)
             && s.pluie.map_or(true, |p| p == self.pluie() || !p && self.sous_la_pluie(s))
             && s.seulement.map_or(true, |c| self.fait(c))
+            && !(s.doux && (self.fait(Ciel::Gel) || self.fait(Ciel::Neige) || self.neige_au_sol() > 0.2))
             && s.radio.map_or(true, |n| n == self.radio && (!self.bricole || s.role == Role::Chute))
             && ![Objet::Bonhomme, Objet::Renne, Objet::Chateau].iter().any(|o| self.objets.contains_key(o) && s.etapes.iter().any(|e| matches!(e, Etape::Montrer(p, ..) if p == o)))
             && s.humeur.map_or(true, |h| if h > 0 { self.sauvegarde.humeur >= 3 } else { self.sauvegarde.humeur <= -3 })
@@ -506,8 +511,9 @@ impl Monde {
         self.ploufs.clear();
         self.phare = Phare::neuf();
         self.casses.clear(); self.sortes.clear(); self.habits.clear(); self.effets.clear();
-        (self.batons, self.bois) = ((0, 9.0), 3 + self.rng.n(3) as u8);
+        (self.note, self.bois) = (crate::ardoise::Note::vierge((self.derive * 10.0) as u32), 3 + self.rng.n(3) as u8);
         (self.heure_forcee, self.date_forcee) = (None, None);
+        if let Some(v) = self.vrai.take() { self.temps = v; }
         (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
         if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
         (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
@@ -589,7 +595,10 @@ impl Monde {
         let mut l = vec![];
         let brut = self.scenes[i].etapes.clone();
         // Avant de réparer, il note la panne sur l'ardoise.
-        if self.scenes[i].role == Role::Reparation && self.batons.0 < self.phare.compte { l.extend([Etape::Marcher(Lieu::Ardoise), Etape::Regarder(Cote::Droite), Etape::Pose(Pose::Craie, 0.5), Etape::Baton, Etape::Pose(Pose::Craie, 0.5)]); }
+        if self.scenes[i].role == Role::Reparation && self.note.n < self.phare.compte {
+            let g = self.rng.n(1_000_000); let duree = self.note.suivante(self.phare.panne, self.phare.compte, g).duree();
+            l.extend([Etape::Marcher(Lieu::Ardoise), Etape::Regarder(Cote::Droite), Etape::Noter(g), Etape::Pose(Pose::Craie, duree)]);
+        }
         self.sec = self.scenes[i].pluie == Some(false) && self.pluie();
         // Ce qui a été choisi au menu ne vaut que pour cette carte.
         if self.impose.is_some_and(|x| x.0 != i) { self.impose = None; }
@@ -712,15 +721,24 @@ impl Monde {
         self.autour(i);
         self.impose = n.map(|n| (i, n));
         // Un événement qui demande un temps particulier vient avec lui.
-        if let Some(c) = n.and_then(|n| self.scenes[i].greffes().get(n.wrapping_sub(1)).and_then(|g| g.si)) { self.imposer(c); }
+        if let Some(c) = n.and_then(|n| self.scenes[i].greffes().get(n.wrapping_sub(1)).and_then(|g| g.si)) { self.imposer(c); self.accorder(i); }
         true
     }
     /// Le temps d'une carte choisie au menu, jusqu'au prochain rideau.
     fn imposer(&mut self, c: Ciel) {
         let a = Air::pour(c);
+        self.tel_temps(a);
+        if a.neige > 0.0 { self.blanc = 1.0; }
+    }
+    fn tel_temps(&mut self, a: Air) {
         self.temps_force = Some((a, self.temps_force.map_or(self.blanc, |f| f.1)));
         (self.meteo, self.air) = (a.meteo(), a);
-        if a.neige > 0.0 { self.blanc = 1.0; }
+    }
+    /// Ni gel ni neige, et le sol est nu. Le reste du temps ne bouge pas.
+    fn degeler(&mut self) {
+        let a = self.air_voulu();
+        let b = Air { gel: 0.0, neige: 0.0, verglas: 0.0, ..a };
+        if a != b || self.blanc > 0.0 { self.tel_temps(b); self.blanc = 0.0; }
     }
     fn autour(&mut self, i: usize) {
         self.lever_de_rideau(Some(i));
@@ -728,13 +746,30 @@ impl Monde {
         if let Some(n) = self.scenes[i].etiquettes { self.etiquettes = n; }
         if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
         if let Some(c) = self.scenes[i].seulement { self.imposer(c); }
+        if self.scenes[i].doux { self.degeler(); }
         if let Some(n) = self.scenes[i].radio { self.radio = n; }
+        self.accorder(i);
+    }
+    /// Le jour et l'heure d'une saynète choisie au menu. Elle garde ceux de la maison, sauf si elle ne va pas sans les siens :
+    /// une fête, une saison, un gel en plein été. Le temps suit alors ce jour-là : pas de givre au 14 juillet.
+    fn accorder(&mut self, i: usize) {
+        let v = *self.vrai.get_or_insert(self.temps);
         let (f, s) = (self.scenes[i].fete, self.scenes[i].saison);
-        self.date_forcee = f.filter(|f| !self.temps.est(*f)).map(|f| self.temps.date(f)).or(s.filter(|s| *s != self.temps.saison()).map(|s| self.temps.jour_de(s)));
-        let m = &self.scenes[i].moments;
-        if !m.is_empty() && !m.contains(&self.temps.moment()) {
-            self.heure_forcee = Some(match m[0] { Moment::Nuit => 23.0, Moment::Soir => self.temps.coucher + 0.85, Moment::Matin => self.temps.lever + 0.6, Moment::Jour => 13.0 });
+        self.date_forcee = f.filter(|f| !v.est(*f)).map(|f| v.date(f)).or(s.filter(|s| *s != v.saison()).map(|s| v.jour_de(s)));
+        if let (None, None, Some((a, _))) = (f, s, self.temps_force) {
+            let voulue = if a.gel + a.neige > 0.0 { Some((Saison::Ete, Saison::Hiver)) } else if a.chaleur > 0.0 { Some((Saison::Hiver, Saison::Ete)) } else { None };
+            self.date_forcee = voulue.filter(|x| x.0 == v.saison()).map(|x| v.jour_de(x.1));
         }
+        if let Some(d) = self.date_forcee {
+            let a = self.air_voulu();
+            if v.au(d).saison() != Saison::Hiver { self.degeler(); } else if a.chaleur > 0.0 { self.tel_temps(Air { chaleur: 0.0, ..a }); }
+        }
+        let t = self.date_forcee.map_or(v, |d| v.au(d));
+        // Presque toutes vont à toute heure : `moments` est réservé à celles qui ne vont pas sans la nuit ou sans le soleil.
+        let m = &self.scenes[i].moments;
+        self.heure_forcee = (!m.is_empty() && !m.contains(&t.moment())).then(|| match m[0] {
+            Moment::Nuit => (t.coucher + 1.0).clamp(23.0, 23.9), Moment::Soir => t.coucher + 0.85, Moment::Matin => t.lever + 0.6, Moment::Jour => 13.0 });
+        self.temps = Temps { heure: self.heure_forcee.unwrap_or(t.heure), ..t };
     }
 
     /// Pour --scene : joue la saynète tout de suite.
@@ -793,13 +828,14 @@ impl Monde {
         }[self.rng.n(8) as usize];
         let mut v: Vec<f32> = (0..=pannes).map(|_| self.attente()).collect();
         if let Some(d) = duree {
-            // Une panne, sa réparation et le vide qui suit prennent environ 28 secondes ; la chute, le rideau et la fin d'un geste, 50.
-            let libre = (d - 50.0 - 28.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
+            // Une panne, sa réparation et le vide qui suit prennent environ 31 secondes, la note sur l'ardoise comprise ; la chute, le rideau et la fin d'un geste, 50.
+            let libre = (d - 50.0 - 31.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
             // Chacun garde un minimum, le reste se partage au hasard.
             let (mini, total) = (if self.court() { 3.2 } else { 3.0 }, v.iter().sum::<f32>());
             let plus = libre - mini * v.len() as f32;
             for c in &mut v { *c = mini + plus * *c / total; }
-        }
+        // Il prend le temps de noter chaque panne : le calme s'allonge d'autant, et garde ses deux tiers de l'histoire.
+        } else { for c in &mut v { *c += 4.5; } }
         v
     }
     /// Entre deux scénettes, les traces s'usent, et la mouette oublie un peu.
@@ -868,14 +904,14 @@ impl Monde {
             // 9 : le courant est revenu tout seul.
             Panne::Courant => self.phare.scotch = n != 9,
             // 5 : le toit du moulin. 6 : le sien, de travers. 7 : le sien, comme avant.
-            Panne::Toit => { let k = de(4); if k == 8 { self.phare.teinte = 3; } self.phare.toit = match k { 7 => 0, 8 => 1, k => k }; }
+            Panne::Toit => { let k = de(4); if k == 8 { self.phare.teinte = 3; } else { self.phare.essuyer(); } self.phare.toit = match k { 7 => 0, 8 => 1, k => k }; }
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
             // 9 : le travail du pingouin, bien d'aplomb et sans étai.
             Panne::Penche => if n != 9 { self.phare.vise = -0.045; self.phare.etai = true; },
             Panne::Casse => self.phare.pansement = true,
             Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose | Panne::Degonfle | Panne::Carton | Panne::Saisi => {
                 let f = self.phare;
-                self.phare = Phare { refait: true, compte: f.compte, teinte: f.teinte, scotch: f.scotch, ..Phare::neuf() };
+                self.phare = Phare { refait: true, compte: f.compte, teinte: if f.teinte == 3 { 0 } else { f.teinte }, scotch: f.scotch, ..Phare::neuf() };
             }
         }
         self.phare.panne = None;
@@ -930,7 +966,7 @@ impl Monde {
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         for h in &mut self.habits { h.1 += dt; }
-        self.batons.1 += dt; self.insiste.1 += dt;
+        self.note.vieillir(dt, self.heros.pose == Pose::Craie); self.insiste.1 += dt;
         if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
         self.suivre_le_seau(dt); self.seches.1 += dt;
         // La dernière étiquette s'allonge : il recule.
@@ -1055,7 +1091,7 @@ impl Monde {
             Etape::Remettre(d) => self.enleves.retain(|e| *e != d),
             Etape::Habiller(h) => { self.habits.retain(|x| x.0 != h); self.habits.push((h, 0.0)); }
             Etape::Oter(h) => self.habits.retain(|x| x.0 != h),
-            Etape::Baton => self.batons = (self.phare.compte, 0.0),
+            Etape::Noter(g) => self.note = self.note.suivante(self.phare.panne, self.phare.compte, g),
             Etape::Bois(n) => self.bois = self.bois.saturating_add_signed(n).min(9),
             Etape::Evenement(..) | Etape::Hasard(_) | Etape::Repeter(..) | Etape::Raler | Etape::Peche { .. } | Etape::ParPoisson(..) => {}
             Etape::AuSeau => { self.objets.remove(&Objet::Poisson); self.seau.poissons += 1; }
@@ -1164,8 +1200,9 @@ mod tests {
                 match s.role { Role::Panne => casse |= m.phare.panne.is_some() && !m.eclaire(), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
             }
             println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
+            // Une réparation commence par la note sur l'ardoise, cinq secondes au plus.
             // Avec son événement au bout, une scène prend son temps. Une partie de pêche, c'est plusieurs prises.
-            let max = if s.nom == "pecher" { 80.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 20.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
+            let max = if s.nom == "pecher" { 80.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 24.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
             assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
             // Une panne évitée de justesse, c'est permis, mais pas toujours.
             assert!(s.role != Role::Panne || casse && s.casse().is_some(), "{} ne casse rien", s.nom);
@@ -1397,7 +1434,8 @@ mod tests {
             let breves = tous.iter().flatten().filter(|c| calme(c.1) && c.2 < 2.0).count();
             println!("  occupations de moins de 2 s : {breves}");
             assert!(breves == 0);
-            assert!(t[0] > total * 0.69 && q(0.0) > 11.0 && q(0.9) > 1.4 * q(0.5));
+            // Mesuré sur 1500 histoires : 69,1 à 69,4 % de calme. Sur 120, le hasard en prend ou en donne un demi.
+            assert!(t[0] > total * 0.68 && q(0.0) > 11.0 && q(0.9) > 1.4 * q(0.5));
             for w in tous.windows(2) { assert_ne!(w[0].last().unwrap().0, w[1].last().unwrap().0, "même chute deux fois de suite"); }
         }
     }
@@ -1428,6 +1466,57 @@ mod tests {
         m.passer();
         for _ in 0..90 { m.avancer(1.0 / 30.0); }
         assert!(m.heure_forcee.is_none());
+    }
+
+    /// Une scène se joue à toute heure, et choisie au menu elle garde l'heure et le temps de la maison. Celles-ci seulement ne vont pas
+    /// sans la nuit (une lumière, des étoiles, un lit) ou sans le soleil.
+    #[test]
+    fn l_heure_de_la_maison() {
+        let (nuit, jour) = (["l_etoile_filante", "la_constellation", "l_aurore", "le_nouvel_an", "le_quatorze_juillet", "le_bouquet_final", "le_traineau", "la_veillee",
+            "le_somnambule", "la_boum", "les_papillons_de_nuit", "l_autre_phare"], ["l_arc_en_ciel", "le_coup_de_soleil"]);
+        for (h, exclues) in [(22.0, &jour[..]), (13.0, &nuit[..])] {
+            let mut m = monde(h, Meteo::Clair, 6);
+            m.recevoir(Ambiance::lire("nuages 0.12\nvoile 1\ngel 1"));
+            for s in m.scenes.iter().cloned().collect::<Vec<_>>() {
+                if s.titre.is_empty() { continue; }
+                assert!(m.montrer(&s.nom));
+                assert_eq!(m.heure_forcee.is_some(), exclues.contains(&s.nom.as_str()), "{} à {h} h", s.nom);
+                let degel = s.doux || m.date_forcee.is_some() && m.temps.saison() != Saison::Hiver;
+                assert_eq!(m.temps_force.is_some(), s.seulement.is_some() || degel, "{} change le temps", s.nom);
+            }
+        }
+    }
+
+    /// Une fête ou une saison choisie au menu apporte son soleil et son temps, et on peut la rejouer. Ensuite, la maison reprend sa place.
+    #[test]
+    fn un_autre_jour() {
+        // Le 27 décembre à 19 h il fait nuit, le 14 juillet il fait jour.
+        let mut m = monde(19.0, Meteo::Clair, 6);
+        m.temps = temps(19.0, (12, 27), Meteo::Clair);
+        m.recevoir(Ambiance::lire("nuages 0.12\ngel 1")); m.blanc = 0.5;
+        for _ in 0..2 {
+            assert!(m.montrer("le_quatorze_juillet"));
+            assert_eq!((m.date_forcee, m.heure_forcee, m.temps.moment()), (Some((7, 14)), Some(23.0), Moment::Nuit));
+            assert!(m.air.gel == 0.0 && m.blanc == 0.0);
+        }
+        assert!(m.montrer("la_glace") && m.temps.saison() == Saison::Ete && m.heure_forcee.is_none() && m.air.gel == 0.0);
+        // Trente degrés n'arrivent pas en décembre, ni la neige en août.
+        assert!(m.montrer("l_oeuf_sur_la_pierre") && m.temps.saison() == Saison::Ete && m.blanc == 0.0);
+        assert!(m.montrer("astiquer") && (m.temps.md(), m.temps.heure) == ((12, 27), 19.0) && m.air.gel == 1.0 && m.blanc == 0.5);
+        // Pas de lavande à arroser sous la neige, ni d'aurore derrière les nuages.
+        m.temps = temps(19.0, (12, 27), Meteo::Clair); m.vrai = None;
+        m.recevoir(Ambiance::lire("nuages 0.9\nneige 1\ngel 1")); m.blanc = 0.8;
+        for n in ["arroser", "les_papillons_de_nuit", "le_chateau_de_sable", "les_canetons", "le_coup_de_soleil", "l_aurore"] {
+            let i = m.scenes.iter().position(|s| s.nom == n).unwrap();
+            let s = m.scenes[i].clone();
+            assert!(!m.possible(&s), "{n} sous la neige");
+            assert!(m.montrer(n) && m.air.gel == 0.0 && m.air.neige == 0.0 && (m.blanc == 0.0) == s.doux && m.date_forcee.is_none(), "{n}");
+        }
+        assert!(m.montrer("astiquer") && m.air.neige == 1.0 && m.blanc == 0.8);
+        m.temps = temps(12.0, (8, 5), Meteo::Clair); m.vrai = None;
+        assert!(m.montrer("la_luge") && m.temps.saison() == Saison::Hiver);
+        assert!(m.montrer("la_baleine 2") && m.temps.saison() == Saison::Hiver && m.air.gel == 1.0);
+        assert!(m.montrer("la_baleine 1") && m.temps.saison() == Saison::Ete);
     }
 
     /// Chaque scène du menu se rejoue sans événement, ou avec celui qu'on veut, et la page sait lequel. Il ne vaut que pour elle.
@@ -1630,6 +1719,20 @@ mod tests {
         m.passer();
         for _ in 0..90 { m.avancer(1.0 / 30.0); }
         assert!(m.date_forcee.is_none());
+    }
+
+    #[test]
+    fn la_soupe_part_avec_la_casserole() {
+        let mut m = monde(12.0, Meteo::Clair, 1);
+        let mut refaire = |p: Panne, n: u8| { m.phare.panne = Some(p); m.reparer(n); (m.phare.toit, m.phare.teinte) };
+        // 8 : la casserole pleine. 1 : la casserole vide. 3 : un autre toit.
+        assert_eq!(refaire(Panne::Toit, 8), (1, 3));
+        assert_eq!(refaire(Panne::Toit, 3), (3, 0));
+        refaire(Panne::Toit, 8);
+        assert_eq!(refaire(Panne::Ecroule, 1), (0, 0));
+        // La lampe rose, elle, survit à un nouveau toit.
+        refaire(Panne::Ampoule, 1);
+        assert_eq!(refaire(Panne::Toit, 1), (1, 1));
     }
 
     #[test]

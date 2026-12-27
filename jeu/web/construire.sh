@@ -19,7 +19,7 @@ wasm = open(programme, "rb").read()
 page = lire("web/modele.html")
 page = page.replace("@@CARTE@@", lire("web/carte.js")).replace("@@GL@@", lire("web/gl.js").replace("</script", "<\\/script")).replace("@@VEILLEUR@@", lire("web/veilleur.js"))
 # La vraie météo et les réglages : partout, sauf dans la page que la carte Home Assistant affiche.
-dehors, page = page.replace("@@DEHORS@@", lire("web/dehors.html").replace("@@DEHORS@@", lire("web/dehors.js"))), page.replace("@@DEHORS@@", "")
+dehors, page = page.replace("@@DEHORS@@", lire("web/dehors.html").replace("@@LETTRES@@", base64.b64encode(open(f"{brique}/manrope-variable.woff2", "rb").read()).decode()).replace("@@ANNONCE@@", lire("web/annonce.js").replace("@@TEMPS@@", lire("assets/temps.json").strip())).replace("@@DEHORS@@", lire("web/dehors.js"))), page.replace("@@DEHORS@@", "")
 seule = dehors.replace("@@FICHIER@@", "").replace("@@PROGRAMME@@", base64.b64encode(wasm).decode())
 ecrire("web/index.html", seule)
 ecrire("web/apercu.html", page.replace("@@FICHIER@@", "").replace("@@PROGRAMME@@", base64.b64encode(wasm).decode()).replace("</title>", ", aperçu</title>", 1).replace("</body>", lire("web/apercu-reglages.html") + "</body>"))

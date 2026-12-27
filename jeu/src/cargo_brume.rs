@@ -35,14 +35,16 @@ fn marin(l: &Lumiere, i: usize, t: f32, sens: f32) {
     });
 }
 const EQUIPAGE: [(f32, f32, usize); 6] = [(150.0, -1.0, 0), (172.0, 1.0, 1), (268.0, 1.0, 2), (290.0, -1.0, 3), (311.0, 1.5, 5), (334.0, -1.0, 4)];
+/// Le blanc du brouillard. La nuit, il est gris comme le reste.
+fn laiteux(l: &Lumiere) -> Color { mix(WHITE, l.c(0xffffff), l.nuit) }
 fn cargo(m: &Monde, l: &Lumiere, v: &Vue) {
-    let t = m.t; let b = (t * 0.9).sin() * 0.8; let ciel = mix(l.ciel[3], l.ciel[4], 0.5); let ciel = mix(ciel, WHITE, 0.25);
+    let t = m.t; let b = (t * 0.9).sin() * 0.8; let ciel = mix(l.ciel[3], l.ciel[4], 0.5); let ciel = mix(ciel, laiteux(l), 0.25);
     rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, ciel); rect(v.x0, 222.0, v.x1 - v.x0, v.y1 - 222.0, l.mer[2]); for i in 0..16 { let x = v.x0 + (v.x1 - v.x0) * hasard(i); let y = 226.0 + 40.0 * hasard(i + 20); ligne(x, y, x + 12.0, y, 0.6, alpha(l.c(0xffffff), 0.35)); }
     avec(en(0.0, b), || {
         // Les conteneurs, au fond, dans le gris.
         let gris = |c: u32, k: f32| mix(l.c(c), ciel, k); for (i, (x, y, w)) in [(108.0, 171.0, 62.0), (172.0, 171.0, 62.0), (236.0, 171.0, 62.0), (108.0, 139.0, 62.0), (172.0, 139.0, 62.0), (172.0, 107.0, 62.0), (236.0, 139.0, 62.0)].into_iter().enumerate() { let c = [0xd8644c, 0x4c88a8, 0xe8a848, 0x5c9c7c, 0xc85c74, 0x7c8ca0, 0x4c88a8][i]; rect(x, y, w, 31.0, gris(c, 0.35)); for j in 0..11 { rect(x + 3.0 + j as f32 * 5.4, y + 2.0, 2.0, 27.0, gris(c, 0.5)); } rect(x, y, w, 1.4, gris(0x4a4458, 0.5)); }
         // Le château, à droite, et sa cheminée.
-        rect(312.0, 74.0, 110.0, 131.0, gris(0xf4f0e8, 0.15)); rect(384.0, 74.0, 38.0, 131.0, gris(0xd0ccc8, 0.2)); rect(304.0, 70.0, 126.0, 5.0, gris(0xd8644c, 0.15)); for y in [84.0, 116.0, 148.0] { for i in 0..5 { arrondi(320.0 + i as f32 * 13.0, y, 9.0, 11.0, 1.4, gris(0x5c88a8, 0.25)); } } rect(340.0, 40.0, 26.0, 30.0, gris(0xd8644c, 0.2)); rect(340.0, 46.0, 26.0, 6.0, gris(0xffffff, 0.2)); for i in 0..4 { let q = (t * 0.16 + i as f32 / 4.0).fract(); rond(353.0 - q * 40.0, 38.0 - q * 34.0, 5.0 + q * 13.0, alpha(gris(0x9c9cac, 0.5), 0.5 * (1.0 - q))); }
+        rect(312.0, 74.0, 110.0, 131.0, gris(0xf4f0e8, 0.15)); rect(384.0, 74.0, 38.0, 131.0, gris(0xd0ccc8, 0.2)); rect(304.0, 70.0, 126.0, 5.0, gris(0xd8644c, 0.15)); for y in [84.0, 116.0, 148.0] { for i in 0..5 { let allume = l.nuit * if (i * 3 + y as i32 / 32) % 4 == 0 { 0.0 } else { 0.85 }; if allume > 0.1 { lueur(324.5 + i as f32 * 13.0, y + 5.5, 11.0, 11.0, hex(0xffd07c), 0.35 * allume); } arrondi(320.0 + i as f32 * 13.0, y, 9.0, 11.0, 1.4, mix(gris(0x5c88a8, 0.25), hex(0xffdc90), allume)); } } rect(340.0, 40.0, 26.0, 30.0, gris(0xd8644c, 0.2)); rect(340.0, 46.0, 26.0, 6.0, gris(0xffffff, 0.2)); for i in 0..4 { let q = (t * 0.16 + i as f32 / 4.0).fract(); rond(353.0 - q * 40.0, 38.0 - q * 34.0, 5.0 + q * 13.0, alpha(gris(0x9c9cac, 0.5), 0.5 * (1.0 - q))); }
         // La coque et le pont.
         let coque: Vec<Vec2> = vec![vec2(82.0, 203.0), vec2(v.x1 + 4.0, 203.0), vec2(v.x1 + 4.0, 254.0), vec2(104.0, 254.0)]; forme(&coque, l.o(0x34405c)); rect(98.0, 246.0, v.x1 - 94.0, 9.0, l.o(0xb04c40)); poly(&[vec2(82.0, 202.0), vec2(v.x1 + 4.0, 202.0), vec2(v.x1 + 4.0, 211.0), vec2(85.0, 211.0)], l.c(0xb8604c)); ligne(82.0, 211.0, v.x1 + 4.0, 211.0, 1.0, l.o(0xf0e8d8)); for i in 0..9 { let x = 118.0 + i as f32 * 42.0; ligne(x, 203.0, x - 3.0, 210.6, 0.5, alpha(l.o(0x7c3830), 0.7)); rond(x + 12.0, 224.0, 3.4, l.o(0x202840)); rond(x + 12.0, 224.0, 2.4, l.c(0xf8e0a0)); }
         // Le bastingage, ouvert à gauche.
@@ -58,11 +60,11 @@ fn main_tendue(m: &Monde, l: &Lumiere, q: f32, a: f32, fond: Color) {
 }
 /// Devant tout. Puis lui, par-dessus le gris : on ne voit que lui.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
-    let Some((a, bord)) = puree(m) else { return }; let fond = mix(mix(l.ciel[3], l.ciel[4], 0.5), WHITE, 0.35); let h = &m.heros;
+    let Some((a, bord)) = puree(m) else { return }; let fond = mix(mix(l.ciel[3], l.ciel[4], 0.5), laiteux(l), 0.35); let h = &m.heros;
     if bord { cargo(m, l, v); }
     if a > 0.0 {
         let mur = |k: f32| rect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, alpha(fond, k)); if bord && a < 1.0 { crate::heros::dessiner(m, l); if m.gag(Gag::Pont).is_some() && matches!(h.pose, Pose::Nage) { crate::visiteurs::ecume(m, l, h.x, h.y + 1.0, 24.0); } } mur(a);
-        for i in 0..7 { let u = (m.t * 0.03 + i as f32 / 7.0).fract(); let x = v.x0 - 120.0 + (v.x1 - v.x0 + 240.0) * u; lueur(x, 60.0 + 160.0 * hasard(i), 120.0, 34.0, WHITE, 0.28 * a); }
+        for i in 0..7 { let u = (m.t * 0.03 + i as f32 / 7.0).fract(); let x = v.x0 - 120.0 + (v.x1 - v.x0 + 240.0) * u; lueur(x, 60.0 + 160.0 * hasard(i), 120.0, 34.0, laiteux(l), 0.28 * a); }
         // La chaise n'apparaît que quand il est dessus, ou presque.
         if m.gag(Gag::Eclaircie).is_none() && m.gag(Gag::Poignee).is_none() { let pres = 1.0 - ((h.x - CHAISE).abs() / 46.0).clamp(0.0, 1.0); if pres > 0.0 && m.gag(Gag::Tatonne).is_some() { avec(en(CHAISE, PONT + 1.0), || chaise(l, a * lisse(pres * 1.6))); } }
         if let Some(q) = m.gag(Gag::Poignee) { main_tendue(m, l, q, a, fond); }

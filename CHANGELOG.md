@@ -1,5 +1,28 @@
 # Nouveautés
 
+## 1.5.1 — La météo en une phrase
+
+**Hors de Home Assistant** (page web, Linux, Windows et Android) :
+- **Les réglages** disent le temps du moment en une phrase, ce qui change dans les douze heures et le temps de demain. La recherche de la ville se range derrière « Changer de ville ».
+- **Météo au-dessus de la scène** : une nouvelle option, comme sur la carte Home Assistant. L'heure, le bulletin du jour et le temps du moment s'affichent en haut de l'image, et aussi sur l'écran de veille.
+
+**Les scènes se jouent à toute heure.** Vingt-neuf scènes étaient réservées au jour, ou au soir. Choisies dans la liste à un autre moment, comme La baleine enrhumée la nuit, elles changeaient l'heure de l'île. Elles gardent maintenant l'heure qu'il est, et sortent aussi au hasard de jour comme de nuit.
+- Douze restent la nuit, ou le soir : les étoiles, l'aurore, les feux d'artifice, le traîneau, la veillée, le somnambule, la boum des crabes, les papillons de nuit et l'autre phare.
+- Deux gardent le soleil : l'arc-en-ciel et le coup de soleil.
+
+**La pancarte**, avant chaque réparation, n'est plus la même à chaque fois.
+- Il efface le dessin d'avant d'un coup de manche, prend la craie sur la tablette, dessine ce qui vient de casser, puis ajoute un bâton au compte. Sa main suit vraiment le trait, et la poudre tombe.
+- Quatorze dessins, un par panne, tracés à main levée : jamais deux fois pareils. Parfois il ajoute un point d'exclamation, le barre, le souligne ou l'entoure.
+- Tant que rien n'a cassé, c'est la mouette qui y est dessinée, à la place de la lampe barrée.
+- Six façons de faire, jamais la même deux fois de suite : normale, bâclée, appliquée, la craie qui casse, le bâton raté qu'il recommence, ou la poussière qu'il souffle.
+
+**Toutes les scènes ont été revues**, de jour, de nuit et sous la neige.
+- Une fête ou une saison choisie dans la liste apporte son vrai temps : la nuit tombe bien pour le feu d'artifice du 14 juillet, et l'été n'a plus ni neige ni gel. Elle se rejoue autant de fois qu'on veut.
+- Arroser la lavande, Le phare de sable, Les canetons, Le coup de soleil et Les papillons de nuit ne sortent plus quand il gèle ou qu'il neige. L'aurore demande un ciel dégagé.
+- Le mauvais bateau est enfin sombre la nuit, avec ses hublots allumés.
+- La mouette posée sur le tableau passe derrière le gardien, et plus devant lui. Le drone de livraison s'arrête au-dessus d'elle.
+- Après « Toit : la casserole », la lumière orange de la soupe disparaît quand le toit est refait autrement.
+
 ## 1.5.0 — Hors de Home Assistant
 
 **Le Veilleur se regarde maintenant sans Home Assistant**, gratuitement et sans compte. Au premier lancement, il demande votre ville : il fait alors sur l'île le temps qu'il fait chez vous.

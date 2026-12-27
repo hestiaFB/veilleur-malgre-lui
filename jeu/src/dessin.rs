@@ -164,6 +164,9 @@ fn ile(m: &Monde, l: &Lumiere) {
     crate::canne::posee(m, l);
     fins::saisie(m, l);
     for o in RESTENT { if let Some(a) = m.objets.get(&o) { visiteurs::objet(m, l, o, a); } }
+    // La mouette dort sur le tableau, qui est derrière lui : elle aussi.
+    let perchee = m.objets.get(&Objet::Goeland).filter(|g| au_tableau(g));
+    if let Some(g) = perchee { visiteurs::objet(m, l, Objet::Goeland, g); }
     crate::corde::derriere_lui(m, l);
     // Au sol, le héros passe devant les objets posés, mais derrière le feu.
     let h = &m.heros;
@@ -176,7 +179,7 @@ fn ile(m: &Monde, l: &Lumiere) {
     hiver::buee(m, l);
     feu(m, l);
     hiver::roussi(m, l);
-    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) && *o != Objet::Dominos { visiteurs::objet(m, l, *o, a); } }
+    for (o, a) in &m.objets { if !visiteurs::DERRIERE.contains(o) && !RESTENT.contains(o) && !SUR_L_EAU.contains(o) && *o != Objet::Dominos && !(*o == Objet::Goeland && perchee.is_some()) { visiteurs::objet(m, l, *o, a); } }
     crate::huissier::arrachee(m, l);
     effets::silhouette(m, l);
     annee::effets(m, l);
@@ -197,6 +200,8 @@ fn ile(m: &Monde, l: &Lumiere) {
     crate::soleil::chute(m, l);
     crate::soleil::devant(m);
 }
+/// Elle est posée sur le tableau, ou s'y pose. Ailleurs, elle passe devant lui.
+fn au_tableau(g: &Acteur) -> bool { (g.tx, g.ty) == PERCHOIR && (g.x - g.tx).hypot(g.y - g.ty) < 14.0 }
 /// Ce qui flotte devant l'île, et ne la suit pas.
 const SUR_L_EAU: [Objet; 1] = [Objet::Grue];
 

@@ -5,7 +5,7 @@ set -eu
 images="$1"; mkdir -p "$images"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/veilleur"; releve="${XDG_DATA_HOME:-$HOME/.local/share}/veilleur/releve.ron"
 programme="$HOME/.local/opt/veilleur/veilleur"
-mkdir -p "$config"; echo '(lieu: Some((nom: "Brest", lat: 48.39, lon: -4.49)), duree: 3)' > "$config/reglages.ron"
+mkdir -p "$config"; echo '(lieu: Some((nom: "Brest", lat: 48.39, lon: -4.49)), duree: 3, infos: true)' > "$config/reglages.ron"
 # Share of the picture painted in one colour, in thousandths.
 part() { convert "$1" -fill black +opaque "$2" -fill white -opaque "$2" -colorspace gray -format '%[fx:int(1000*mean)]' info:; }
 rm -f "$releve"; "$programme" --reglages & p=$!

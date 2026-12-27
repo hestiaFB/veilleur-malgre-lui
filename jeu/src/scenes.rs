@@ -554,8 +554,8 @@ pub enum Etape {
     Evenement(Vec<Greffe>, Vec<Etape>),
     /// Il porte quelque chose de drôle, ou la mouette. Il le garde jusqu'à la fin de l'histoire, sauf Oter.
     Habiller(Habit), Oter(Habit),
-    /// Il ajoute son bâton sur l'ardoise. Une bûche de plus sur le tas, ou une de moins.
-    Baton, Bois(i8),
+    /// Il note la panne sur l'ardoise, à sa manière (voir ardoise.rs). Une bûche de plus sur le tas, ou une de moins.
+    Noter(u32), Bois(i8),
     /// Joue une seule des suites proposées, tirée au sort.
     Hasard(Vec<Vec<Etape>>),
     Repeter(u32, Vec<Etape>),
@@ -649,6 +649,9 @@ pub struct Scene {
     /// Some(true) : seulement sous la pluie. Some(false) : seulement au sec.
     #[serde(default)]
     pub pluie: Option<bool>,
+    /// Jamais dans le gel ni la neige : il n'y a ni lavande à arroser, ni papillons. Choisie au menu, elle les enlève.
+    #[serde(default)]
+    pub doux: bool,
     /// Quatre fois plus de chances par ce temps-là. Elle reste possible par les autres.
     #[serde(default)]
     pub aime: Option<Ciel>,

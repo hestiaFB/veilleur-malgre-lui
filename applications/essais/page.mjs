@@ -25,19 +25,26 @@ async function essai(nom, options, adresse = site_en_ligne) {
   if (simule) {
     const json = (corps) => (r) => r.fulfill({ json: corps, headers: { "access-control-allow-origin": "*" } });
     await contexte.route("https://geocoding-api.open-meteo.com/**", json({ results: [{ name: "Brest", latitude: 52.09, longitude: 23.68, country: "Biélorussie", country_code: "BY" }, { name: "Brest", latitude: 48.39029, longitude: -4.48628, admin1: "Bretagne", admin2: "Finistère", country: "France", country_code: "FR" }] }));
-    await contexte.route("https://api.open-meteo.com/**", json({ current: { interval: 900, weather_code: 63, cloud_cover: 100, precipitation: 1.2, wind_speed_10m: 35, wind_gusts_10m: 60, temperature_2m: 7.4 } }));
+    const heures = Array.from({ length: 48 }, (_, i) => `2026-12-${27 + Math.floor(i / 24)}T${String(i % 24).padStart(2, "0")}:00`);
+    await contexte.route("https://api.open-meteo.com/**", json({ utc_offset_seconds: 3600, current: { time: "2026-12-27T14:15", interval: 900, weather_code: 63, cloud_cover: 100, precipitation: 1.2, wind_speed_10m: 35, wind_gusts_10m: 60, temperature_2m: 7.4, apparent_temperature: 2.1, is_day: 1 },
+      hourly: { time: heures, weather_code: heures.map((_, i) => (i < 18 ? 63 : 3)) }, daily: { weather_code: [63, 80], temperature_2m_min: [4.2, 2.6], temperature_2m_max: [11.8, 9.4] } }));
   }
   const photo = (n) => page.screenshot({ path: `${dossier}/page-${nom}-${n}.png` });
   await page.goto(adresse);
   await page.waitForSelector("html.pret", { timeout: 60000 });
   assert(await page.isVisible("#reglages"), "the settings open the first time");
+  await photo("accueil");
   await page.fill("#ville", "Brest"); await page.press("#ville", "Enter");
   await page.click("#lieux li:first-child button:has-text('Bretagne')", { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById("etat").textContent.includes("°C"), null, { timeout: 20000 });
+  await page.waitForFunction(() => / et il fait −?\d+\s°C.*\.$/.test(document.getElementById("phrase").textContent), null, { timeout: 20000 });
+  assert(!(await page.isVisible("#ville")) && (await page.textContent("#nom")) === "Brest" && /Demain\s: /.test(await page.textContent("#bulletin")), "the weather takes the place of the search");
   await page.click("#duree label:nth-child(5)");
+  assert(!(await page.isVisible("#bandeau")), "nothing over the island unless asked for");
+  await page.check("#infos");
+  assert.match(await page.textContent("#bandeau"), /^Brest.*\d\d:\d\d.*Bulletin du jour.*En ce moment.*°C/);
   await photo("reglages");
   const ambiance = await page.evaluate(() => carte.ambiance);
-  console.log(nom, await page.textContent("#etat"), ambiance);
+  console.log(nom, await page.textContent("#phrase"), await page.textContent("#bulletin"), ambiance);
   assert.match(ambiance, /^code \d+,couvert [\d.]+,mm [\d.]+,kmh [\d.]+,rafales [\d.]+,degres -?[\d.]+,latitude 48\.39,longitude -4\.49,duree 300$/);
   await page.click("#reglages .fini"); await page.waitForTimeout(5000); await photo("ile");
   if (adresse !== site_en_ligne) { assert.deepEqual(fautes, []); return contexte.close(); }
@@ -45,6 +52,10 @@ async function essai(nom, options, adresse = site_en_ligne) {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await contexte.setOffline(true); await page.reload(); await page.waitForSelector("html.pret", { timeout: 60000 });
   assert(!(await page.isVisible("#reglages")) && (await page.evaluate(() => carte.ambiance)).startsWith("code "), "the town and the weather are kept");
+  assert.match(await page.textContent("#bandeau"), /En ce moment/);
+  // As the Android screen saver: the weather stays, without any button.
+  await page.goto(`${adresse}?veille`); await page.waitForSelector("html.pret", { timeout: 60000 });
+  assert((await page.isVisible("#bandeau")) && !(await page.isVisible("nav")), "the screen saver keeps the weather"); await photo("veille");
   assert.deepEqual(fautes, []);
   await contexte.close();
 }
