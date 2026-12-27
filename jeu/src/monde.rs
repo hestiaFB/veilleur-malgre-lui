@@ -117,6 +117,8 @@ pub struct Phare {
     pub decoiffe: bool,
 }
 impl Phare {
+    /// La soupe de la casserole s'en va avec elle : la lumière redevient claire.
+    fn essuyer(&mut self) { if self.teinte == 3 { self.teinte = 0; } }
     fn neuf() -> Self { Phare { panne: None, salete: Salete::Fiente, depuis: 9.0, repare: 9.0, eteint: false, angle: 0.0, vise: 0.0, toit: 0, toit_perdu: 0, teinte: 0, trou: 0, scotch: false, etai: false, pansement: false, refait: false, retourne: false, emporte: false, compte: 0, depart: 0.0, croix: 0, decoiffe: false } }
 }
 
@@ -898,14 +900,14 @@ impl Monde {
             // 9 : le courant est revenu tout seul.
             Panne::Courant => self.phare.scotch = n != 9,
             // 5 : le toit du moulin. 6 : le sien, de travers. 7 : le sien, comme avant.
-            Panne::Toit => { let k = de(4); if k == 8 { self.phare.teinte = 3; } self.phare.toit = match k { 7 => 0, 8 => 1, k => k }; }
+            Panne::Toit => { let k = de(4); if k == 8 { self.phare.teinte = 3; } else { self.phare.essuyer(); } self.phare.toit = match k { 7 => 0, 8 => 1, k => k }; }
             Panne::Trou => { let k = de(2); self.phare.trou = k; }
             // 9 : le travail du pingouin, bien d'aplomb et sans étai.
             Panne::Penche => if n != 9 { self.phare.vise = -0.045; self.phare.etai = true; },
             Panne::Casse => self.phare.pansement = true,
             Panne::Ecroule | Panne::TombeG | Panne::TombeD | Panne::Explose | Panne::Degonfle | Panne::Carton | Panne::Saisi => {
                 let f = self.phare;
-                self.phare = Phare { refait: true, compte: f.compte, teinte: f.teinte, scotch: f.scotch, ..Phare::neuf() };
+                self.phare = Phare { refait: true, compte: f.compte, teinte: if f.teinte == 3 { 0 } else { f.teinte }, scotch: f.scotch, ..Phare::neuf() };
             }
         }
         self.phare.panne = None;
@@ -1712,6 +1714,20 @@ mod tests {
         m.passer();
         for _ in 0..90 { m.avancer(1.0 / 30.0); }
         assert!(m.date_forcee.is_none());
+    }
+
+    #[test]
+    fn la_soupe_part_avec_la_casserole() {
+        let mut m = monde(12.0, Meteo::Clair, 1);
+        let mut refaire = |p: Panne, n: u8| { m.phare.panne = Some(p); m.reparer(n); (m.phare.toit, m.phare.teinte) };
+        // 8 : la casserole pleine. 1 : la casserole vide. 3 : un autre toit.
+        assert_eq!(refaire(Panne::Toit, 8), (1, 3));
+        assert_eq!(refaire(Panne::Toit, 3), (3, 0));
+        refaire(Panne::Toit, 8);
+        assert_eq!(refaire(Panne::Ecroule, 1), (0, 0));
+        // La lampe rose, elle, survit à un nouveau toit.
+        refaire(Panne::Ampoule, 1);
+        assert_eq!(refaire(Panne::Toit, 1), (1, 1));
     }
 
     #[test]

@@ -14,6 +14,8 @@
 - Une fête ou une saison choisie dans la liste apporte son vrai temps : la nuit tombe bien pour le feu d'artifice du 14 juillet, et l'été n'a plus ni neige ni gel. Elle se rejoue autant de fois qu'on veut.
 - Arroser la lavande, Le phare de sable, Les canetons, Le coup de soleil et Les papillons de nuit ne sortent plus quand il gèle ou qu'il neige. L'aurore demande un ciel dégagé.
 - Le mauvais bateau est enfin sombre la nuit, avec ses hublots allumés.
+- La mouette posée sur le tableau passe derrière le gardien, et plus devant lui. Le drone de livraison s'arrête au-dessus d'elle.
+- Après « Toit : la casserole », la lumière orange de la soupe disparaît quand le toit est refait autrement.
 
 ## 1.5.0 — Hors de Home Assistant
 

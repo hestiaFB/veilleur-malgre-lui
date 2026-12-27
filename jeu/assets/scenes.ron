@@ -1013,9 +1013,9 @@
   // Pas de signature, pas de départ.
   (nom: "le_drone", titre: "Le drone de livraison", rayon: Pannes, numero: 129, role: Panne, poids: 2, sorte: [Vol], etapes: [
     Evenement([
-      (fait: [Montrer(Drone, 520, 60), Aller(Drone, 268, 150, 190), Marcher(Milieu), Regarder(Droite), Rejoindre(Drone), Parler(Drone, Question, 0.9), Pose(Mouais, 0.5), Pose(Ecrit, 1.4), Parler(Drone, Coeur, 0.8), Montrer(Truc(PetitColis), 268, 156), Aller(Truc(PetitColis), 260, 204, 80), Aller(Drone, 540, 0, 180), Rejoindre(Truc(PetitColis)), Pose(Accroupi, 0.9), Cacher(Truc(PetitColis)), Habiller(Main(Ampoule)), Pose(Doute, 1.4), Effet(PhareClignote, 1), Pose(TeteEnLair, 1), Pose(Mouais, 1.4), Oter(Main(Ampoule)), Penser(Idee, 1), Pose(Croise, 0.8)]),
+      (fait: [Montrer(Drone, 520, 60), Aller(Drone, 268, 137, 190), Marcher(Milieu), Regarder(Droite), Rejoindre(Drone), Parler(Drone, Question, 0.9), Pose(Mouais, 0.5), Pose(Ecrit, 1.4), Parler(Drone, Coeur, 0.8), Montrer(Truc(PetitColis), 268, 143), Aller(Truc(PetitColis), 260, 204, 80), Aller(Drone, 540, 0, 180), Rejoindre(Truc(PetitColis)), Pose(Accroupi, 0.9), Cacher(Truc(PetitColis)), Habiller(Main(Ampoule)), Pose(Doute, 1.4), Effet(PhareClignote, 1), Pose(TeteEnLair, 1), Pose(Mouais, 1.4), Oter(Main(Ampoule)), Penser(Idee, 1), Pose(Croise, 0.8)]),
     ], [
-    Montrer(Drone, 520, 60), Aller(Drone, 268, 150, 190), Marcher(Milieu), Regarder(Droite), Rejoindre(Drone), Parler(Drone, Question, 0.9), Pose(Croise, 0.8), Parler(Drone, Exclamation, 0.7), Pose(Poing, 0.6), Aller(Drone, 304, 50, 200), Rejoindre(Drone), Attendre(0.7), Casser(Toit), Montrer(Toit, 304, 62), Accrocher(Toit, Drone), Aller(Drone, 540, 0, 180), Pose(Surprise, 0.6), Raler,
+    Montrer(Drone, 520, 60), Aller(Drone, 268, 137, 190), Marcher(Milieu), Regarder(Droite), Rejoindre(Drone), Parler(Drone, Question, 0.9), Pose(Croise, 0.8), Parler(Drone, Exclamation, 0.7), Pose(Poing, 0.6), Aller(Drone, 304, 50, 200), Rejoindre(Drone), Attendre(0.7), Casser(Toit), Montrer(Toit, 304, 62), Accrocher(Toit, Drone), Aller(Drone, 540, 0, 180), Pose(Surprise, 0.6), Raler,
     ]),
   ]),
   // « Pardon, monsieur, c'est par où ? »
