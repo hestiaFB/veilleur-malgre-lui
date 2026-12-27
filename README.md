@@ -78,7 +78,7 @@ Le petit cœur, en bas à gauche, ouvre la page de soutien au projet.
 
 | Sur | Comment |
 |---|---|
-| **Tout navigateur** | Ouvrez [hestiafb.github.io/veilleur-malgre-lui](https://hestiafb.github.io/veilleur-malgre-lui/). Le navigateur propose de l'installer ; il marche ensuite sans connexion. |
+| **Tout navigateur** | Ouvrez [hestiafb.github.io/veilleur-malgre-lui](https://hestiafb.github.io/veilleur-malgre-lui/). Le navigateur propose de l'installer ; il marche ensuite sans connexion. Ou en un seul fichier, à ouvrir d'un double-clic : [Veilleur-page-web.html](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-page-web.html). |
 | **iPhone, iPad** | La même page dans Safari : bouton **Partager → Sur l'écran d'accueil**. |
 | **Mac** | La même page dans Safari : **Fichier → Ajouter au Dock**. |
 | **Windows 10 et 11** | [Veilleur-windows-installateur.exe](https://github.com/hestiaFB/veilleur-malgre-lui/releases/latest/download/Veilleur-windows-installateur.exe). Il peut devenir votre écran de veille. Windows prévient que l'éditeur est inconnu : **Informations complémentaires → Exécuter quand même**. |

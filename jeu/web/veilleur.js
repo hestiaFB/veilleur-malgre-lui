@@ -121,7 +121,10 @@ async function demarrer(octets) {
     } catch (e) {
       console.error(e);
       carte.dire("impossible");
-      $("message").textContent = "Impossible de démarrer ici. Il faut un navigateur récent avec WebGL et WebAssembly activés.";
+      // Ouverte d'un double-clic, une page n'a pas le droit de lire le fichier d'à côté.
+      $("message").textContent = location.protocol === "file:" && $("programme").dataset.fichier
+        ? "Cette page doit être mise en ligne. Pour l'ouvrir d'un double-clic, prenez Veilleur-page-web.html."
+        : "Impossible de démarrer ici. Il faut un navigateur récent avec WebGL et WebAssembly activés.";
     }
   })();
 }

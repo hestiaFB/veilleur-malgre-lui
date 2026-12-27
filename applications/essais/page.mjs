@@ -16,10 +16,10 @@ const serveur = createServer(async (q, r) => {
   try { const o = await readFile(site + nom); r.writeHead(200, { "content-type": types[nom.split(".").pop()] ?? "text/plain" }).end(o); } catch { r.writeHead(404).end(); }
 }).listen(0, "127.0.0.1");
 await new Promise((f) => serveur.once("listening", f));
-const adresse = `http://127.0.0.1:${serveur.address().port}/`;
+const site_en_ligne = `http://127.0.0.1:${serveur.address().port}/`;
 const navigateur = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 
-async function essai(nom, options) {
+async function essai(nom, options, adresse = site_en_ligne) {
   const contexte = await navigateur.newContext({ locale: "fr-FR", ...options }), page = await contexte.newPage(), fautes = [];
   page.on("pageerror", (e) => fautes.push(e.message));
   if (simule) {
@@ -40,6 +40,7 @@ async function essai(nom, options) {
   console.log(nom, await page.textContent("#etat"), ambiance);
   assert.match(ambiance, /^code \d+,couvert [\d.]+,mm [\d.]+,kmh [\d.]+,rafales [\d.]+,degres -?[\d.]+,latitude 48\.39,longitude -4\.49,duree 300$/);
   await page.click("#reglages .fini"); await page.waitForTimeout(5000); await photo("ile");
+  if (adresse !== site_en_ligne) { assert.deepEqual(fautes, []); return contexte.close(); }
   // Everything is on the device: it opens again without the network.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await contexte.setOffline(true); await page.reload(); await page.waitForSelector("html.pret", { timeout: 60000 });
@@ -47,6 +48,8 @@ async function essai(nom, options) {
   assert.deepEqual(fautes, []);
   await contexte.close();
 }
-const essais = await Promise.allSettled([essai("ordinateur", { viewport: { width: 1280, height: 720 } }), essai("telephone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })]);
+const essais = await Promise.allSettled([essai("ordinateur", { viewport: { width: 1280, height: 720 } }), essai("telephone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
+  // The page in one file, opened with a double click.
+  essai("fichier", { viewport: { width: 1280, height: 720 } }, new URL("../../jeu/web/index.html", import.meta.url).href)]);
 await navigateur.close(); serveur.close();
 for (const e of essais) if (e.status === "rejected") { console.error(e.reason); process.exitCode = 1; }
