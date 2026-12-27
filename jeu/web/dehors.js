@@ -10,7 +10,7 @@
   const lire = (c) => { try { return JSON.parse(localStorage.getItem(c)); } catch { return null; } };
   const ecrire = (c, v) => { try { localStorage.setItem(c, JSON.stringify(v)); } catch { /* navigation privée */ } };
   const tactile = matchMedia("(pointer:coarse)").matches;
-  const reglages = { lieu: null, duree: 3, cadence: tactile ? 30 : 60, vu: false, ...lire(CLES.reglages) };
+  const reglages = { lieu: null, duree: 3, cadence: tactile ? 30 : 60, infos: false, vu: false, ...lire(CLES.reglages) };
   const garder = () => ecrire(CLES.reglages, reglages);
   const dire = (t) => { $("etat").textContent = t; };
 
@@ -37,6 +37,48 @@
     carte.ambiance = `${m}${l ? `,latitude ${l.lat},longitude ${l.lon}` : ""},duree ${reglages.duree * 60}`;
     carte.nouveau = true;
   };
+  // Le temps en mots : dans les réglages, et au-dessus de l'île pour qui le demande.
+  const el = (nom, classe, ...dedans) => { const e = document.createElement(nom); if (classe) e.className = classe; e.append(...dedans.filter(Boolean)); return e; };
+  const COULEURS = { soleil: "#ffd05c", lune: "#ffe9b0", nuage: "#f4f6fc", gris: "#b9c3da", eau: "#8fd0ff" };
+  const icone = (nom) => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+    for (const [forme, couleur, ...v] of TEMPS.icones[nom] ?? []) {
+      const f = document.createElementNS(s.namespaceURI, forme === "rond" ? "circle" : "polyline");
+      const attributs = forme === "rond" ? { fill: COULEURS[couleur], cx: v[0], cy: v[1], r: v[2] } : { fill: "none", stroke: COULEURS[couleur], "stroke-width": v[0], "stroke-linecap": "round", points: v.slice(1).join(" ") };
+      for (const [k, x] of Object.entries(attributs)) f.setAttribute(k, x);
+      s.append(f);
+    }
+    return s;
+  };
+  /** Ce que dit le dernier relevé du lieu choisi. Rien s'il est trop vieux. */
+  const annonce = () => { const r = lire(CLES.releve), l = reglages.lieu; return l && r?.dit && r.lieu === `${l.lat},${l.lon}` && Date.now() - r.quand < TROP_VIEUX ? r.dit : null; };
+  const chezVous = (nom) => (nom === "Ma position" ? "Chez vous" : nom);
+  let muette = false, minute;
+  function ecrireTemps() {
+    const l = reglages.lieu, a = annonce();
+    $("ici").hidden = !l; $("ici").classList.toggle("muet", !a);
+    if (l) {
+      $("nom").textContent = chezVous(l.nom); $("bulletin").textContent = a?.bulletin ?? "";
+      $("phrase").textContent = a?.phrase ?? (muette ? "La météo ne répond pas. Nouvel essai dans quelques minutes." : "Je regarde dehors…");
+      $("ici").querySelectorAll("svg,#degres").forEach((e) => e.remove());
+      if (a) { const d = el("div", "", el("b", "", `${a.degres}°`), a.etendue && el("small", "", a.etendue)); d.id = "degres"; $("ici").prepend(icone(a.icone)); $("phrase").after(d); }
+    }
+    clearTimeout(minute);
+    $("bandeau").hidden = !reglages.infos;
+    if (!reglages.infos || document.hidden) return;
+    // L'heure du lieu choisi : celle du jour et de la nuit sur l'île.
+    const ici = new Date(), la = a?.decalage == null ? { d: ici } : { d: new Date(ici.getTime() + a.decalage * 1000), timeZone: "UTC" };
+    const dire = (o) => new Intl.DateTimeFormat("fr-FR", { ...(la.timeZone && { timeZone: la.timeZone }), ...o }).format(la.d), jour = dire({ weekday: "long", day: "numeric", month: "long" });
+    const valeur = a && el("p", "value", a.degres, el("sup", "", "°C"));
+    valeur && valeur.setAttribute("aria-label", `Température dehors : ${a.degres} °C`);
+    $("bandeau").replaceChildren(el("div", "bar",
+      el("header", "head", l && el("h2", "", chezVous(l.nom)), el("p", "", jour[0].toUpperCase() + jour.slice(1))),
+      el("p", "time", dire({ hour: "2-digit", minute: "2-digit" })),
+      a?.bulletin && el("div", "told", el("p", "kicker", "Bulletin du jour"), el("p", "text", a.bulletin)),
+      a && el("div", "now", el("p", "kicker", "En ce moment"), el("p", "words", icone(a.icone), el("span", "", a.mots)), el("div", "degrees", valeur, a.etendue && el("p", "range", a.etendue)))));
+    minute = setTimeout(ecrireTemps, 60_050 - ici.getSeconds() * 1000 - ici.getMilliseconds());
+  }
   // Un des serveurs reste parfois muet : on n'attend pas longtemps, on recommence.
   async function demander(hote, chemin, parametres, essais = 3) {
     let r;
@@ -50,31 +92,37 @@
     const l = reglages.lieu;
     if (!l || adresse.has("ambiance") || adresse.has("meteo")) return;
     const dernier = lire(CLES.releve), ici = `${l.lat},${l.lon}`;
-    if (!force && dernier?.lieu === ici && Date.now() - dernier.quand < AGE) { envoyer(dernier); return; }
+    if (!force && dernier?.dit && dernier.lieu === ici && Date.now() - dernier.quand < AGE) { envoyer(dernier); return; }
     // Hors ligne, on ne redemande pas à chaque minute.
     if (!force && Date.now() - essai < 2 * 60e3) return;
     essai = Date.now();
     try {
-      const c = (await demander("api.open-meteo.com", "forecast", { latitude: l.lat, longitude: l.lon, current: "weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m" })).current;
+      const j = await demander("api.open-meteo.com", "forecast", { latitude: l.lat, longitude: l.lon, timezone: "auto", forecast_days: 2, current: "weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m,apparent_temperature,is_day", hourly: "weather_code", daily: "weather_code,temperature_2m_max,temperature_2m_min" }), c = j.current;
       if (reglages.lieu !== l) return;
       // La pluie est celle des dernières minutes : on la ramène à une heure.
       const heure = c.precipitation * 3600 / (c.interval || 900);
       const mots = [["code", c.weather_code], ["couvert", c.cloud_cover], ["mm", heure], ["kmh", c.wind_speed_10m], ["rafales", c.wind_gusts_10m], ["degres", c.temperature_2m]].filter(([, v]) => Number.isFinite(v)).map(([k, v]) => `${k} ${Math.round(v * 100) / 100}`).join(",");
-      const r = { lieu: ici, quand: Date.now(), mots };
-      ecrire(CLES.releve, r); envoyer(r);
-      dire(`${l.nom} : ${Math.round(c.temperature_2m) || 0} °C en ce moment.`);
+      const r = { lieu: ici, quand: Date.now(), mots, dit: annoncer(j) };
+      muette = false; ecrire(CLES.releve, r); envoyer(r); ecrireTemps();
     } catch (e) {
       console.warn(e);
-      envoyer(dernier);
-      dire("La météo ne répond pas. Nouvel essai dans quelques minutes.");
+      muette = true; envoyer(dernier); ecrireTemps();
     }
   }
 
+  /** Le champ de la ville : toujours là sans lieu choisi, sinon à la demande. */
+  const changer = (oui) => {
+    const l = reglages.lieu;
+    $("choisir").hidden = Boolean(l) && !oui; $("invite").hidden = Boolean(l); $("changer").setAttribute("aria-expanded", Boolean(oui));
+    $("titre-reglages").textContent = l ? "Réglages" : "Quel temps fait‑il chez vous ?";
+    if (l && oui) $("ville").focus();
+  };
+  $("changer").onclick = () => changer($("choisir").hidden);
   const choisir = (nom, lat, lon) => {
     const rond = (x) => Math.round(x * 100) / 100;
     reglages.lieu = { nom, lat: rond(lat), lon: rond(lon) };
-    garder(); $("lieux").replaceChildren(); $("ville").value = nom;
-    dire("Je regarde dehors…"); releverTemps(true);
+    garder(); $("lieux").replaceChildren(); $("ville").value = "";
+    dire(""); muette = false; changer(false); ecrireTemps(); $("changer").focus({ focusVisible: false }); releverTemps(true);
   };
   $("cherche").onsubmit = async (e) => {
     e.preventDefault();
@@ -88,7 +136,7 @@
       $("lieux").replaceChildren(...results.map((v) => {
         const li = document.createElement("li"), b = document.createElement("button"), s = document.createElement("small");
         b.type = "button"; s.textContent = [v.admin2 !== v.name ? v.admin2 : "", v.admin1, v.country].filter(Boolean).join(", ");
-        b.append(v.name, document.createElement("br"), s); b.onclick = () => { choisir(v.name, v.latitude, v.longitude); $("ville").focus(); };
+        b.append(v.name, document.createElement("br"), s); b.onclick = () => { choisir(v.name, v.latitude, v.longitude); };
         li.append(b); return li;
       }));
       dire(results.length ? "" : `Aucune ville trouvée pour « ${q} ». Essayez la plus grande ville à côté.`);
@@ -110,6 +158,9 @@
   rangee("duree", [1, 2, 3, 4, 5].map((n) => [n, `${n} min`]), "duree", () => (reglages.lieu ? envoyer(lire(CLES.releve)) : (carte.ambiance = `nuages 0.3,duree ${reglages.duree * 60}`, carte.nouveau = true)));
   rangee("cadence", [[30, "Économe"], [60, "Fluide"]], "cadence", () => {});
 
+  $("infos").checked = reglages.infos;
+  $("infos").onchange = () => { reglages.infos = $("infos").checked; garder(); ecrireTemps(); };
+
   // Le bouton, à côté des autres.
   const bouton = Object.assign(document.createElement("button"), { id: "bouton-reglages", textContent: "Réglages", title: "Touche R" });
   bouton.setAttribute("aria-expanded", "false"); bouton.setAttribute("aria-controls", "reglages");
@@ -117,7 +168,7 @@
   const ouvrir = (oui) => {
     if (oui) fermerMenu();
     $("reglages").hidden = !oui; racine.classList.toggle("reglages", oui); bouton.setAttribute("aria-expanded", oui);
-    if (oui) { $("ville").value = reglages.lieu?.nom ?? ""; if (!tactile) $("ville").focus(); }
+    if (oui) { dire(""); $("lieux").replaceChildren(); $("ville").value = ""; changer(false); if (!tactile) $(reglages.lieu ? "changer" : "ville").focus({ focusVisible: false }); }
     else { reglages.vu = true; garder(); $("glcanvas").focus(); }
   };
   bouton.onclick = () => ouvrir($("reglages").hidden);
@@ -130,7 +181,7 @@
 
   // L'écran reste allumé tant qu'on regarde l'île. Un onglet caché le perd : on le redemande au retour.
   const eveiller = () => { if (!document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { eveiller(); releverTemps(false); } });
+  document.addEventListener("visibilitychange", () => { ecrireTemps(); if (!document.hidden) { eveiller(); releverTemps(false); } });
   addEventListener("pointerdown", eveiller, { once: true });
   eveiller();
 
@@ -143,7 +194,7 @@
   if (!app && document.querySelector("link[rel=manifest]") && isSecureContext) navigator.serviceWorker?.register("sw.js").catch((e) => console.warn(e));
 
   // Le dernier relevé tout de suite, puis un nouveau tous les quarts d'heure.
-  envoyer(lire(CLES.releve));
+  envoyer(lire(CLES.releve)); changer(false); ecrireTemps();
   releverTemps(false);
   setInterval(() => { if (!document.hidden) releverTemps(false); }, 60e3);
   if (!reglages.lieu && !reglages.vu && !veille && !adresse.has("scene") && !adresse.has("ambiance")) ouvrir(true);

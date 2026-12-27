@@ -53,6 +53,10 @@ mod memoire;
 mod memorables;
 mod monde;
 #[cfg(not(target_arch = "wasm32"))]
+mod annonce;
+#[cfg(not(target_arch = "wasm32"))]
+mod bandeau;
+#[cfg(not(target_arch = "wasm32"))]
 mod meteo;
 #[cfg(not(target_arch = "wasm32"))]
 mod panneau;
@@ -221,7 +225,7 @@ async fn jeu(o: Options) {
         for n in 0.. {
             peindre(&m);
             #[cfg(not(target_arch = "wasm32"))]
-            if panneau.ouvert { panneau.jouer(false); }
+            { panneau.annoncer(); if panneau.ouvert { panneau.jouer(false); } }
             // Force l'envoi du dessin avant de relire l'écran.
             unsafe { get_internal_gl().flush(); }
             // Même orientation que la fenêtre ; la transparence relue n'a pas de sens.
@@ -265,6 +269,8 @@ async fn jeu(o: Options) {
         }
         if bouton & 4 != 0 { if let Some(t) = plateforme::ambiance() { m.recevoir(air::Ambiance::lire(&t)); actualiser(&mut m, &o.reglages); } }
         let v = peindre(&m);
+        #[cfg(not(target_arch = "wasm32"))]
+        panneau.annoncer();
 
         let p = mouse_position();
         let clic = is_mouse_button_pressed(MouseButton::Left);

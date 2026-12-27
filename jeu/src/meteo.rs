@@ -1,5 +1,6 @@
 //! Les applications Linux et Windows : l'endroit choisi, la durée, et la vraie météo demandée à Open-Meteo.
 //! La page web fait le même travail dans web/dehors.js. Rien n'est envoyé d'autre que la ville cherchée et l'endroit, arrondi à un kilomètre.
+use crate::annonce::{annoncer, Annonce};
 use crate::plateforme::{ecrire, fichier_config, fichier_donnees};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,11 +13,11 @@ pub struct Lieu { pub nom: String, #[serde(default)] pub detail: String, pub lat
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Choix { pub lieu: Option<Lieu>, /** Durée d'une histoire, en minutes. */ pub duree: u8 }
-impl Default for Choix { fn default() -> Self { Choix { lieu: None, duree: 3 } } }
+pub struct Choix { pub lieu: Option<Lieu>, /** Durée d'une histoire, en minutes. */ pub duree: u8, /** La météo au-dessus de l'île. */ pub infos: bool }
+impl Default for Choix { fn default() -> Self { Choix { lieu: None, duree: 3, infos: false } } }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-struct Releve { ici: String, quand: u64, mots: String }
+struct Releve { ici: String, quand: u64, mots: String, #[serde(default)] dit: Option<Annonce> }
 
 const AGE: u64 = 15 * 60;
 const TROP_VIEUX: u64 = 3 * 3600;
@@ -94,21 +95,22 @@ fn une_fois(hote: &str, chemin: &str, parametres: &[(&str, &str)]) -> Result<Val
 pub fn chercher(ville: &str) -> Result<Vec<Lieu>, String> {
     demander("geocoding-api.open-meteo.com", "search", &[("name", ville), ("count", "20"), ("language", "fr")]).map(|j| villes(&j, &pays()))
 }
-fn relever(l: &Lieu) -> Result<String, String> {
+fn relever(l: &Lieu) -> Result<(String, Option<Annonce>), String> {
     let j = demander("api.open-meteo.com", "forecast", &[("latitude", &format!("{:.2}", l.lat)), ("longitude", &format!("{:.2}", l.lon)),
-        ("current", "weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m")])?;
-    mots(&j).ok_or("réponse incomplète".into())
+        ("timezone", "auto"), ("forecast_days", "2"), ("hourly", "weather_code"), ("daily", "weather_code,temperature_2m_max,temperature_2m_min"),
+        ("current", "weather_code,cloud_cover,precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m,apparent_temperature,is_day")])?;
+    Ok((mots(&j).ok_or("réponse incomplète")?, annoncer(&j)))
 }
 
 static NOUVEAU: Mutex<Option<String>> = Mutex::new(None);
-static CIEL: Mutex<Option<(String, Result<f32, ()>)>> = Mutex::new(None);
+static CIEL: Mutex<Option<(String, u64, Result<Annonce, ()>)>> = Mutex::new(None);
 static FIL: Mutex<Option<Sender<Choix>>> = Mutex::new(None);
 
 /// Une nouvelle météo attend-elle d'être lue ?
 pub fn attend() -> bool { NOUVEAU.lock().is_ok_and(|n| n.is_some()) }
 pub fn prendre() -> Option<String> { NOUVEAU.lock().ok()?.take() }
-/// Ce que le dernier relevé a donné pour ce lieu : des degrés, ou un échec. Rien tant qu'il n'est pas revenu.
-pub fn dernier(l: &Lieu) -> Option<Result<f32, ()>> { CIEL.lock().ok()?.as_ref().filter(|(i, _)| *i == ici(l)).map(|(_, r)| *r) }
+/// Ce que dit le dernier relevé de ce lieu, ou un échec. Rien tant qu'il n'est pas revenu, ou s'il est trop vieux.
+pub fn dernier(l: &Lieu) -> Option<Result<Annonce, ()>> { CIEL.lock().ok()?.as_ref().filter(|(i, quand, _)| *i == ici(l) && maintenant().saturating_sub(*quand) < TROP_VIEUX).map(|(_, _, r)| r.clone()) }
 
 /// Lance la veille du temps, ou lui donne un nouveau réglage.
 pub fn suivre(c: &Choix) {
@@ -123,24 +125,24 @@ fn veiller(rx: Receiver<Choix>) {
     let Ok(mut choix) = rx.recv() else { return };
     let mut essai = 0;
     let publier = |c: &Choix, r: Option<&Releve>| if let (Some(t), Ok(mut n)) = (c.ambiance(r, maintenant()), NOUVEAU.lock()) { *n = Some(t); };
-    let noter = |l: &Lieu, r: Result<&Releve, ()>| if let Ok(mut c) = CIEL.lock() {
-        *c = Some((ici(l), r.and_then(|r| r.mots.split(',').find_map(|m| m.strip_prefix("degres ")).and_then(|d| d.parse().ok()).ok_or(()))));
+    let noter = |l: &Lieu, r: Option<&Releve>| if let Ok(mut c) = CIEL.lock() {
+        *c = Some(match r.filter(|r| r.ici == ici(l) && maintenant().saturating_sub(r.quand) < TROP_VIEUX).and_then(|r| Some((r.quand, r.dit.clone()?))) { Some((quand, dit)) => (ici(l), quand, Ok(dit)), None => (ici(l), maintenant(), Err(())) });
     };
     publier(&choix, releve.as_ref());
     loop {
         if let Some(l) = choix.lieu.clone() {
-            let frais = releve.as_ref().filter(|r| r.ici == ici(&l) && maintenant().saturating_sub(r.quand) < AGE);
-            if let Some(r) = frais { noter(&l, Ok(r)); }
+            let frais = releve.as_ref().filter(|r| r.dit.is_some() && r.ici == ici(&l) && maintenant().saturating_sub(r.quand) < AGE);
+            if let Some(r) = frais { noter(&l, Some(r)); }
             // Hors ligne, on ne redemande pas à chaque minute.
             else if maintenant().saturating_sub(essai) >= 2 * 60 {
                 essai = maintenant();
                 match relever(&l) {
-                    Ok(mots) => {
-                        let r = Releve { ici: ici(&l), quand: maintenant(), mots };
+                    Ok((mots, dit)) => {
+                        let r = Releve { ici: ici(&l), quand: maintenant(), mots, dit };
                         if let (Some(f), Ok(t)) = (&cache, ron::to_string(&r)) { ecrire(f, &t); }
-                        noter(&l, Ok(&r)); releve = Some(r);
+                        noter(&l, Some(&r)); releve = Some(r);
                     }
-                    Err(e) => { eprintln!("Météo : {e}"); noter(&l, Err(())); }
+                    Err(e) => { eprintln!("Météo : {e}"); noter(&l, releve.as_ref()); }
                 }
                 publier(&choix, releve.as_ref());
             }
@@ -178,8 +180,10 @@ mod tests {
     fn en_ligne() {
         let l = chercher("Brest").unwrap();
         assert!(l.iter().any(|l| l.nom == "Brest" && l.detail.contains("France")), "{l:?}");
-        let m = relever(&l[0]).unwrap();
-        println!("{m}");
+        let (m, dit) = relever(&l[0]).unwrap();
+        println!("{m}\n{dit:?}");
+        let dit = dit.unwrap();
+        assert!(!dit.bulletin.is_empty() && !dit.etendue.is_empty() && dit.decalage.is_some());
         for k in ["code ", "couvert ", "mm ", "kmh ", "rafales ", "degres "] { assert!(m.contains(k), "{k} manque : {m}"); }
     }
     /// Un vieux relevé, ou celui d'une autre ville, ne fait plus le temps de l'île.
@@ -191,7 +195,7 @@ mod tests {
         c.duree = 5;
         assert_eq!(c.ambiance(None, 0).unwrap(), "nuages 0.3,duree 300");
         c.lieu = Some(l);
-        let r = Releve { ici: "48.39,-4.49".into(), quand: 1000, mots: "code 3".into() };
+        let r = Releve { ici: "48.39,-4.49".into(), quand: 1000, mots: "code 3".into(), dit: None };
         assert_eq!(c.ambiance(Some(&r), 2000).unwrap(), "code 3,latitude 48.39,longitude -4.49,duree 300");
         assert!(c.ambiance(Some(&r), 1000 + TROP_VIEUX).unwrap().starts_with("nuages 0.3,"));
         assert!(c.ambiance(Some(&Releve { ici: "0.00,0.00".into(), ..r }), 2000).unwrap().starts_with("nuages 0.3,"));

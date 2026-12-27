@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.5.1 — La météo en une phrase
+
+**Hors de Home Assistant** (page web, Linux, Windows et Android) :
+- **Les réglages** disent le temps du moment en une phrase, ce qui change dans les douze heures et le temps de demain. La recherche de la ville se range derrière « Changer de ville ».
+- **Météo au-dessus de la scène** : une nouvelle option, comme sur la carte Home Assistant. L'heure, le bulletin du jour et le temps du moment s'affichent en haut de l'image, et aussi sur l'écran de veille.
+
 ## 1.5.0 — Hors de Home Assistant
 
 **Le Veilleur se regarde maintenant sans Home Assistant**, gratuitement et sans compte. Au premier lancement, il demande votre ville : il fait alors sur l'île le temps qu'il fait chez vous.
