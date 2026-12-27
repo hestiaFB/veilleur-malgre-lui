@@ -32,13 +32,8 @@ pub fn cadrer(l: f32, h: f32) -> Vue {
     Vue { x0: xc - w / 2.0, y0, x1: xc + w / 2.0, y1: y0 + haut }
 }
 
-/// Où se pose la vue, et de combien elle se rapproche, sans jamais montrer le bord du décor.
-pub fn plan(m: &Monde, v: &Vue, z: f32) -> (Vec2, f32) {
-    // Sur un écran étroit, l'île remplit déjà la largeur : on ne s'approche pas.
-    let (x, y, g) = m.plan; let g = g.min((v.x1 - v.x0) / 340.0).max(1.0); let c = vec2((v.x0 + v.x1) * 0.5, (v.y0 + v.y1) * 0.5); let k = lisse((g - 1.0) / 0.25);
-    let (w, h) = ((v.x1 - v.x0) * 0.5, (v.y1 - v.y0) * 0.5); let d = 1.0 - 1.0 / g.max(1.0);
-    let p = c.lerp(vec2(x, y), k); (vec2(p.x.clamp(c.x - w * d, c.x + w * d), p.y.clamp(c.y - h * d, c.y + h * d)), z * g.max(1.0))
-}
+/// Le milieu de l'image. La vue ne s'approche jamais : l'île et le phare restent en entier à l'écran.
+pub fn milieu(v: &Vue) -> Vec2 { vec2((v.x0 + v.x1) * 0.5, (v.y0 + v.y1) * 0.5) }
 
 /// Force du grain de papier selon la largeur affichée : rien jusqu'à 1000 points, entier à partir de 1400.
 fn grain(largeur: f32) -> f32 { lisse((largeur - 1000.0) / 400.0) }

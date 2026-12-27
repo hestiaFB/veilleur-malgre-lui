@@ -10,7 +10,11 @@
 
 La météo vient d'Open-Meteo.com. Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre.
 
-**Dans Home Assistant, rien ne change** : la météo reste celle de Hestia Weather, et rien ne sort de chez vous.
+**Dans Home Assistant**, la météo reste celle de Hestia Weather, et rien ne sort de chez vous.
+
+**Plus aucun zoom** : l'île et le phare restent toujours en entier à l'image.
+
+**9 scènes améliorées** : Astiquer la lampe ; Jouer de l'harmonica ; Jouer aux dames avec la mouette ; Trop chaud ; La casserole sur la tête ; Le coup de soleil ; L'établi : il commence une radio ; La radio : quelqu'un répond ; L'œuf, 3 : l'éclosion.
 
 ## 1.4.1 — Un vrai plongeon
 

@@ -552,8 +552,6 @@ pub enum Etape {
     Remettre(Decor),
     /// De temps en temps, un de ces événements prend la place de la suite normale.
     Evenement(Vec<Greffe>, Vec<Etape>),
-    /// La vue se rapproche de (x, y), N fois plus près. (240, 135, 1) revient au plan large.
-    Plan(f32, f32, f32),
     /// Il porte quelque chose de drôle, ou la mouette. Il le garde jusqu'à la fin de l'histoire, sauf Oter.
     Habiller(Habit), Oter(Habit),
     /// Il ajoute son bâton sur l'ardoise. Une bûche de plus sur le tas, ou une de moins.

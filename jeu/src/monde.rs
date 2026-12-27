@@ -222,7 +222,6 @@ pub struct Monde {
     /// Les bâtons de l'ardoise, et depuis quand le dernier y est. Les bûches du tas.
     pub batons: (u8, f32), pub bois: u8,
     /// La vue : où elle est, et où elle va (x, y, grossissement).
-    pub plan: (f32, f32, f32), plan_vise: (f32, f32, f32),
     /// Combien de fois de suite on l'a touché, et depuis quand.
     insiste: (u8, f32),
     /// Les traces visibles dans cette scénette, et où en est le nid (0 : pas de nid). Rien ne change sous nos yeux.
@@ -252,10 +251,6 @@ pub struct Monde {
     rng: Rng,
 }
 
-/// Le plan d'ensemble.
-pub const LARGE: (f32, f32, f32) = (240.0, 135.0, 1.0);
-/// De combien la vue s'approche, au plus.
-const PLAN_MAX: f32 = 1.3;
 /// Entre deux événements, rien : de une à dix secondes, tirées au hasard.
 const VIDE: (f32, f32) = (1.0, 10.0);
 /// Une bulle reste au moins le temps d'être lue.
@@ -272,7 +267,7 @@ impl Monde {
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
             objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
-            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, plan: LARGE, plan_vise: LARGE, insiste: (0, 9.0),
+            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes: Rc::new(scenes), courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -407,7 +402,6 @@ impl Monde {
         self.effets.retain(|e| matches!(e.0, Effet::Gag(g) if g.reste()));
         self.habits.retain(|h| !h.0.passe());
         self.enleves.clear();
-        self.plan_vise = LARGE;
         let h = &mut self.heros;
         h.escalier = 0.0;
         h.suit = None;
@@ -512,7 +506,7 @@ impl Monde {
         self.ploufs.clear();
         self.phare = Phare::neuf();
         self.casses.clear(); self.sortes.clear(); self.habits.clear(); self.effets.clear();
-        (self.batons, self.bois, self.plan, self.plan_vise) = ((0, 9.0), 3 + self.rng.n(3) as u8, LARGE, LARGE);
+        (self.batons, self.bois) = ((0, 9.0), 3 + self.rng.n(3) as u8);
         (self.heure_forcee, self.date_forcee) = (None, None);
         (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
         if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
@@ -937,7 +931,6 @@ impl Monde {
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         for h in &mut self.habits { h.1 += dt; }
         self.batons.1 += dt; self.insiste.1 += dt;
-        { let k = 1.0 - (-dt * 3.2).exp(); let (p, v) = (&mut self.plan, self.plan_vise); p.0 += (v.0 - p.0) * k; p.1 += (v.1 - p.1) * k; p.2 += (v.2 - p.2) * k; }
         if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
         self.suivre_le_seau(dt); self.seches.1 += dt;
         // La dernière étiquette s'allonge : il recule.
@@ -990,7 +983,7 @@ impl Monde {
         if self.calme() {
             self.reste -= dt;
             // L'ennui n'attend pas la fin de ce qu'il fait. Seulement qu'il soit redescendu du phare.
-            let libre = self.scene().is_some_and(|s| s.histoire.is_none() && !s.rare) && self.plan_vise == LARGE && !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && !self.effets.iter().any(|e| e.2 > 8.0) && self.charge.is_none() && self.seau.poissons == 0 && !self.perchee && self.heros.pose != Pose::Cache;
+            let libre = self.scene().is_some_and(|s| s.histoire.is_none() && !s.rare) && !self.heros.haut && self.heros.escalier <= 0.0 && self.objets.keys().filter(|o| !RESTENT.contains(o)).count() <= 1 && !self.etapes.iter().any(|e| matches!(e, Etape::Montrer(Objet::Bonhomme, ..))) && !self.effets.iter().any(|e| e.2 > 8.0) && self.charge.is_none() && self.seau.poissons == 0 && !self.perchee && self.heros.pose != Pose::Cache;
             if self.reste <= 0.0 && libre && !self.patient && !self.programme.is_empty() {
                 let avant = &self.etapes[..self.etape.min(self.etapes.len())];
                 let mut suite: Vec<Etape> = avant.iter().rev().find(|e| matches!(e, Etape::Marcher(_))).cloned().into_iter().collect();
@@ -1060,8 +1053,6 @@ impl Monde {
             Etape::Lacher => self.heros.suit = None,
             Etape::Enlever(d) => self.enleves.push(d),
             Etape::Remettre(d) => self.enleves.retain(|e| *e != d),
-            // La vue s'approche un peu, jamais plus : l'île et le phare restent toujours en entier à l'écran.
-            Etape::Plan(x, _, z) => self.plan_vise = if z > 1.0 { (x.clamp(222.0, 258.0), 141.0, z.min(PLAN_MAX)) } else { LARGE },
             Etape::Habiller(h) => { self.habits.retain(|x| x.0 != h); self.habits.push((h, 0.0)); }
             Etape::Oter(h) => self.habits.retain(|x| x.0 != h),
             Etape::Baton => self.batons = (self.phare.compte, 0.0),

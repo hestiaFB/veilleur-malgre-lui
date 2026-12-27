@@ -196,7 +196,7 @@ async fn jeu(o: Options) {
     let peindre = |m: &Monde| {
         let v = dessin::cadrer(screen_width(), screen_height());
         // Un choc fait trembler le plan. Le léger zoom cache les bords pendant ce temps.
-        let (d, z) = effets::tremblement(m); let (c, z) = dessin::plan(m, &v, z);
+        let (d, z) = effets::tremblement(m); let c = dessin::milieu(&v);
         // Le haut de l'image est en haut de l'écran : zoom vertical positif avec macroquad 0.4.
         set_camera(&Camera2D { target: c + d, zoom: vec2(2.0 / (v.x1 - v.x0), 2.0 / (v.y1 - v.y0)) * z, ..Default::default() });
         dessin::tout(m, &atelier, &v);

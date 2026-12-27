@@ -168,8 +168,18 @@ pub fn sur_l_ile(m: &Monde, l: &Lumiere) {
 /// Devant toute l'île, et parfois tout près de nous.
 pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
     crate::numeros::devant(m, l, v); crate::degats::devant(m, l, v); crate::chutes::devant(m, l, v); crate::vague::devant(m, l, v); crate::ballon::devant(m, l, v); crate::belles::devant(m, l); crate::cargo_brume::devant(m, l, v);
-    if let Some(q) = m.gag(Gag::Reflet) { let k = passage(q, 4.4); let (x, y) = (PHARE_X, GALERIE_Y - 8.0); avec(crate::decor::pivot(m) * en(x + 1.0, y) * ech(-0.62 * k, 0.62 * k), || { rond(0.4, -0.4, 12.0, alpha(hex(0xd8f0fc), 0.85)); crate::heros::buste(m, l, m.heros.pose, m.depuis); }); eclat(x + 7.0, y - 7.0, 3.4 * k * (0.7 + 0.3 * (m.t * 5.0).sin()), WHITE); }
+    if let Some(q) = m.gag(Gag::Reflet) { reflet(m, l, passage(q, 6.3)); }
     for (g, patte) in [(Gag::Page, false), (Gag::Signature, true)] { if let Some(q) = m.gag(g) { page(m, v, q, patte); } }
+}
+/// La vitre si propre qu'elle fait miroir : tout reste dans les carreaux de la lanterne, derrière leurs montants.
+fn reflet(m: &Monde, l: &Lumiere, k: f32) {
+    avec(crate::decor::pivot(m) * en(PHARE_X, GALERIE_Y), || {
+        rect(-6.8, -17.0, 13.6, 17.0, alpha(hex(0xbfe0f2), 0.94 * k));
+        avec(en(0.6, -6.6) * ech(-0.6 * k, 0.6 * k), || crate::heros::buste(m, l, m.heros.pose, m.depuis));
+        poly(&[vec2(-5.4, -16.6), vec2(-3.4, -16.6), vec2(-6.2, -6.0), vec2(-6.6, -9.0)], alpha(WHITE, 0.55 * k));
+        for x in [-6.8, 6.8] { ligne(x, -17.0, x, 0.0, 0.8, alpha(l.c(0x59606e), k)); }
+        eclat(6.4, -16.0, 3.4 * k * (0.7 + 0.3 * (m.t * 5.0).sin()), WHITE);
+    });
 }
 /// Lundi, rien. Mardi, rien. Mercredi, rien.
 fn page(m: &Monde, v: &Vue, q: f32, patte: bool) {
