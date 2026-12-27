@@ -286,27 +286,9 @@ pub fn plantes(m: &Monde, l: &Lumiere) {
     }
 }
 
-/// L'ardoise : un bâton de craie par panne. La mouette habite dessus.
+/// L'ardoise, et ce que les grandes scènes écrivent par-dessus.
 fn ardoise(m: &Monde, l: &Lumiere) {
-    // Le phare lui est tombé dessus.
-    if m.phare.panne == Some(Panne::TombeG) && m.phare.depuis > 0.93 { return; }
-    let (x, y) = (271.0, sol(271.0) + 1.0);
-    let tremble = if m.phare.panne == Some(Panne::Ecroule) && m.phare.depuis < 1.6 { (m.t * 50.0).sin() * 0.6 } else { 0.0 };
-    avec(en(x + tremble, y) * rot(-0.02), || {
-        ovale(1.5, 0.4, 11.0, 1.5, alpha(l.o(0x4c5040), 0.4));
-        for d in [-8.0, 8.0] { ligne(d, 0.6, d, -27.0, 1.6, l.o(0xa87c54)); }
-        arrondi(-11.0, -28.5, 22.0, 20.0, 1.4, l.c(0xc8966a)); arrondi(-9.6, -27.1, 19.2, 17.2, 0.8, l.o(0x3f5a52)); arrondi(-9.6, -27.1, 19.2, 17.2, 0.8, alpha(l.c(0x55776a), 0.8));
-        trace("M-13 -28L0 -34.500L13 -28L13 -26.200L0 -32.400L-13 -26.200Z", l.c(0xe1907a));
-        // Une ampoule barrée, puis le compte.
-        let craie = mix(l.c(0xfffdf0), hex(0xfffdf0), 0.4);
-        avec(en(0.0, -22.6) * ech(0.34, 0.34), || crate::bulles::dessin(Icone::Idee, 0.0));
-        ligne(-3.2, -25.6, 3.2, -19.8, 0.7, mix(l.c(0xf0705c), hex(0xf0705c), 0.4));
-        // Un bâton n'y est que quand il l'a écrit.
-        for k in 0..m.batons.0.min(5) as i32 {
-            let q = if k + 1 == m.batons.0 as i32 { lisse(m.batons.1 / 0.35) } else { 1.0 };
-            if k == 4 { ligne(-6.4, -12.4, -6.4 + 12.0 * q, -12.4 - 4.0 * q, 0.9, craie); } else { let x = -4.6 + k as f32 * 2.9; ligne(x, -17.4, x + 0.3, -17.4 + 6.0 * q, 0.9, craie); }
-        }
-    });
+    crate::ardoise::dessiner(m, l);
     crate::belles::sur_l_ardoise(m, l); crate::visites::sur_l_ardoise(m, l); crate::jeux::sur_l_ardoise(m, l);
 }
 /// Éclats quand ça casse, lumière quand ça repart.

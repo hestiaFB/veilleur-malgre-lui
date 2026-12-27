@@ -554,8 +554,8 @@ pub enum Etape {
     Evenement(Vec<Greffe>, Vec<Etape>),
     /// Il porte quelque chose de drôle, ou la mouette. Il le garde jusqu'à la fin de l'histoire, sauf Oter.
     Habiller(Habit), Oter(Habit),
-    /// Il ajoute son bâton sur l'ardoise. Une bûche de plus sur le tas, ou une de moins.
-    Baton, Bois(i8),
+    /// Il note la panne sur l'ardoise, à sa manière (voir ardoise.rs). Une bûche de plus sur le tas, ou une de moins.
+    Noter(u32), Bois(i8),
     /// Joue une seule des suites proposées, tirée au sort.
     Hasard(Vec<Vec<Etape>>),
     Repeter(u32, Vec<Etape>),

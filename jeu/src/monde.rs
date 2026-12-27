@@ -223,8 +223,8 @@ pub struct Monde {
     pub appuis: (u32, &'static str),
     /// Ce qu'il porte, et la mouette : avec depuis quand.
     pub habits: Vec<(Habit, f32)>,
-    /// Les bâtons de l'ardoise, et depuis quand le dernier y est. Les bûches du tas.
-    pub batons: (u8, f32), pub bois: u8,
+    /// Ce qui est noté sur l'ardoise. Les bûches du tas.
+    pub note: crate::ardoise::Note, pub bois: u8,
     /// La vue : où elle est, et où elle va (x, y, grossissement).
     /// Combien de fois de suite on l'a touché, et depuis quand.
     insiste: (u8, f32),
@@ -271,7 +271,7 @@ impl Monde {
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
             objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), vrai: None, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
-            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], batons: (0, 9.0), bois: 4, insiste: (0, 9.0),
+            sortes: vec![], sec: false, greffe: None, impose: None, variante: 0, appuis: (0, ""), habits: vec![], note: crate::ardoise::Note::vierge(), bois: 4, insiste: (0, 9.0),
             programme: VecDeque::new(), casses: vec![], rideau: Rideau::Ouvre, rideau_t: 0.0, iris: true,
             persistant: false,
             scenes: Rc::new(scenes), courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
@@ -511,7 +511,7 @@ impl Monde {
         self.ploufs.clear();
         self.phare = Phare::neuf();
         self.casses.clear(); self.sortes.clear(); self.habits.clear(); self.effets.clear();
-        (self.batons, self.bois) = ((0, 9.0), 3 + self.rng.n(3) as u8);
+        (self.note, self.bois) = (crate::ardoise::Note::vierge(), 3 + self.rng.n(3) as u8);
         (self.heure_forcee, self.date_forcee) = (None, None);
         if let Some(v) = self.vrai.take() { self.temps = v; }
         (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
@@ -595,7 +595,10 @@ impl Monde {
         let mut l = vec![];
         let brut = self.scenes[i].etapes.clone();
         // Avant de réparer, il note la panne sur l'ardoise.
-        if self.scenes[i].role == Role::Reparation && self.batons.0 < self.phare.compte { l.extend([Etape::Marcher(Lieu::Ardoise), Etape::Regarder(Cote::Droite), Etape::Pose(Pose::Craie, 0.5), Etape::Baton, Etape::Pose(Pose::Craie, 0.5)]); }
+        if self.scenes[i].role == Role::Reparation && self.note.n < self.phare.compte {
+            let g = self.rng.n(1_000_000); let duree = self.note.suivante(self.phare.panne, self.phare.compte, g).duree();
+            l.extend([Etape::Marcher(Lieu::Ardoise), Etape::Regarder(Cote::Droite), Etape::Noter(g), Etape::Pose(Pose::Craie, duree)]);
+        }
         self.sec = self.scenes[i].pluie == Some(false) && self.pluie();
         // Ce qui a été choisi au menu ne vaut que pour cette carte.
         if self.impose.is_some_and(|x| x.0 != i) { self.impose = None; }
@@ -825,13 +828,14 @@ impl Monde {
         }[self.rng.n(8) as usize];
         let mut v: Vec<f32> = (0..=pannes).map(|_| self.attente()).collect();
         if let Some(d) = duree {
-            // Une panne, sa réparation et le vide qui suit prennent environ 28 secondes ; la chute, le rideau et la fin d'un geste, 50.
-            let libre = (d - 50.0 - 28.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
+            // Une panne, sa réparation et le vide qui suit prennent environ 31 secondes, la note sur l'ardoise comprise ; la chute, le rideau et la fin d'un geste, 50.
+            let libre = (d - 50.0 - 31.0 * pannes as f32).max(if self.court() { 3.2 } else { 3.0 } * v.len() as f32);
             // Chacun garde un minimum, le reste se partage au hasard.
             let (mini, total) = (if self.court() { 3.2 } else { 3.0 }, v.iter().sum::<f32>());
             let plus = libre - mini * v.len() as f32;
             for c in &mut v { *c = mini + plus * *c / total; }
-        }
+        // Il prend le temps de noter chaque panne : le calme s'allonge d'autant, et garde ses deux tiers de l'histoire.
+        } else { for c in &mut v { *c += 4.5; } }
         v
     }
     /// Entre deux scénettes, les traces s'usent, et la mouette oublie un peu.
@@ -962,7 +966,7 @@ impl Monde {
         }
         self.effets.retain_mut(|e| { e.1 += dt; e.1 < e.2 });
         for h in &mut self.habits { h.1 += dt; }
-        self.batons.1 += dt; self.insiste.1 += dt;
+        self.note.vieillir(dt, self.heros.pose == Pose::Craie); self.insiste.1 += dt;
         if let Some(q) = &mut self.touche { q.1 += dt; if q.1 > q.0.duree() { self.touche = None; } }
         self.suivre_le_seau(dt); self.seches.1 += dt;
         // La dernière étiquette s'allonge : il recule.
@@ -1087,7 +1091,7 @@ impl Monde {
             Etape::Remettre(d) => self.enleves.retain(|e| *e != d),
             Etape::Habiller(h) => { self.habits.retain(|x| x.0 != h); self.habits.push((h, 0.0)); }
             Etape::Oter(h) => self.habits.retain(|x| x.0 != h),
-            Etape::Baton => self.batons = (self.phare.compte, 0.0),
+            Etape::Noter(g) => self.note = self.note.suivante(self.phare.panne, self.phare.compte, g),
             Etape::Bois(n) => self.bois = self.bois.saturating_add_signed(n).min(9),
             Etape::Evenement(..) | Etape::Hasard(_) | Etape::Repeter(..) | Etape::Raler | Etape::Peche { .. } | Etape::ParPoisson(..) => {}
             Etape::AuSeau => { self.objets.remove(&Objet::Poisson); self.seau.poissons += 1; }
@@ -1196,8 +1200,9 @@ mod tests {
                 match s.role { Role::Panne => casse |= m.phare.panne.is_some() && !m.eclaire(), Role::Vie | Role::Travail => assert!(m.eclaire(), "{}", s.nom), Role::Reparation => assert!(m.eclaire(), "{} ne répare rien", s.nom), _ => {} }
             }
             println!("{:<22} {:?} {long:.1} s", s.nom, s.role);
+            // Une réparation commence par la note sur l'ardoise, cinq secondes au plus.
             // Avec son événement au bout, une scène prend son temps. Une partie de pêche, c'est plusieurs prises.
-            let max = if s.nom == "pecher" { 80.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 20.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
+            let max = if s.nom == "pecher" { 80.0 } else if s.rare { 45.0 } else { match s.role { Role::Ouverture => 8.0, Role::Vie | Role::Travail => 35.0, Role::Panne => 22.0, Role::Reparation => 24.0, Role::Clic => 12.0, Role::Chute => 29.0, Role::Fin => 32.0 } };
             assert!(long <= max, "{} dure {long:.1} s, maximum {max}", s.nom);
             // Une panne évitée de justesse, c'est permis, mais pas toujours.
             assert!(s.role != Role::Panne || casse && s.casse().is_some(), "{} ne casse rien", s.nom);

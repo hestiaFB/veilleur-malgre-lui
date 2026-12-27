@@ -3,6 +3,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod air;
 mod annee;
+mod ardoise;
 mod balai;
 mod bernard;
 mod bulles;

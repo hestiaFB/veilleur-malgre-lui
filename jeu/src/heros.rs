@@ -406,6 +406,14 @@ fn corps(m: &Monde, pose: Pose, k: f32) -> Corps {
         // Le marteau monte lentement et tombe vite.
         Pose::Marteau => { let q = (t * 2.7).fract(); let y = if q < 0.68 { 3.4 - 10.0 * lisse(q / 0.68) } else { -6.6 + 10.0 * ((q - 0.68) / 0.32).powi(2) }; c.mains = [v(6.6, 3.6), v(7.0 + (y < 0.0) as i32 as f32 * 0.0 - y.min(0.0) * 0.16, y)]; c.pente = 0.12 + (y + 3.0) * 0.008; }
         Pose::Peint => { c.mains = [balance(-0.05, 0.4), v(8.2, 1.6 + (t * 3.2).sin() * 5.4)]; c.cou = -0.02; }
+        // Il note la panne : un pas en avant, et la main suit la craie.
+        Pose::Craie if crate::ardoise::tenue(m).is_some() => if let Some(g) = crate::ardoise::tenue(m) {
+            let bas = lisse((g.main.y - m.heros.y + 19.0) / 9.0); let (a, b) = (lisse(g.pas * 1.6), lisse(g.pas * 1.6 - 0.6));
+            c.pieds = [(v(-2.8 + 3.0 * b, -((b * 3.14).sin()) * 1.4), 0.0), (v(3.4 + 3.0 * a, -((a * 3.14).sin()) * 1.4), 0.0)];
+            c.hanche = v(1.4 + 3.0 * a - 1.8 * g.recul, -11.2 + 1.9 * bas); c.pente = 0.2 + 0.36 * bas - 0.3 * g.recul + 0.14 * g.souffle + 0.02 * g.tremble; c.cou = 0.02 + 0.16 * bas - 0.12 * g.recul + if g.grogne { (t * 9.0).sin() * 0.05 } else { 0.0 };
+            let ep = c.hanche + v(c.pente.sin() * 9.6, -9.6 * c.pente.cos() + c.epaules); let o = ep + v(1.4, 1.2);
+            let p = v((g.main.x - m.heros.x) / ECH, (g.main.y - m.heros.y) / ECH) - o; c.mains = [balance(-0.2, 0.4), p.clamp_length_max(BRAS * 1.96) + o - ep - v(1.0, 1.0)];
+        },
         Pose::Craie => { c.pente = 0.3; c.hanche.x = 1.6; c.pieds[1].0.x = 5.0; c.mains = [balance(-0.2, 0.4), v(9.6, -2.6 + 5.0 * lisse(k / 0.4))]; c.cou = 0.1; }
         Pose::Salue => { let q = lisse(k / 0.2); c.mains = [balance(-0.05, 0.3), v(2.0 + 2.6 * q, 7.0 - 15.4 * q)]; c.pente = -0.06; c.epaules = -0.6; c.cou = -0.08; }
         Pose::Applaudit => { let q = (t * 16.0).sin().abs(); c.mains = [v(6.0 - q * 1.8, 0.6 - q * 1.6), v(6.4 + q * 1.8, 1.4 + q * 1.6)]; c.cou = -0.06; }
@@ -512,6 +520,8 @@ fn mine(m: &Monde, pose: Pose, k: f32) -> Mine {
         Pose::Poing => Mine { bouche: Bouche::Crie(0.6 + 0.35 * (t * 17.0).sin().abs()), sourcil: 1.2, haut: -0.9, rouge: 0.4 + 0.35 * lisse(k / 0.4), ..BOUGON },
         Pose::Trepigne => Mine { yeux: if (t * 2.2).fract() < 0.5 { Yeux::Plisses } else { Yeux::Las }, bouche: Bouche::Dents, sourcil: 1.2, haut: -0.8, rouge: 0.45 + 0.35 * lisse(k / 0.4), chapeau: (t * 14.0).sin().abs() * 1.4, ..BOUGON },
         Pose::JetteCap => Mine { bouche: if k < 0.4 { Bouche::Dents } else { Bouche::Crie(0.5 + 0.35 * (t * 13.0).sin().abs()) }, sourcil: 1.2, haut: -0.8, rouge: 0.4 + 0.35 * lisse(k / 0.5), ..BOUGON },
+        Pose::Craie if crate::ardoise::tenue(m).is_some_and(|g| g.souffle > 0.0) => Mine { yeux: Yeux::Plisses, bouche: Bouche::Parle(0.8), sourcil: 0.3, ..BOUGON },
+        Pose::Craie if crate::ardoise::tenue(m).is_some_and(|g| g.grogne) => Mine { bouche: Bouche::Dents, sourcil: 1.2, rouge: 0.3, ..BOUGON },
         Pose::Craie => Mine { bouche: Bouche::Moue, sourcil: 0.8, ..BOUGON },
         Pose::Souleve => Mine { yeux: Yeux::Plisses, bouche: Bouche::Dents, rouge: 0.4 * lisse(k / 1.2), ..BOUGON },
         Pose::Guitare => Mine { yeux: Yeux::Fermes, bouche: Bouche::Crie(0.35 + 0.35 * (t * 7.6).sin().abs()), sourcil: 0.2, haut: 0.4, ..BOUGON },
@@ -734,6 +744,7 @@ fn debout(m: &Monde, l: &Lumiere, f: f32, coiffe: Coiffe) {
     }
     avec(en(ct.x, ct.y) * rot(c.cou), || crate::greffes::sur_la_tete(m, l, f));
     crate::greffes::en_main(m, l, mains, ep, f);
+    crate::ardoise::en_main(m, l, mains[1], f, ECH);
     crate::huissier::en_main(m, l, mains, f);
     crate::dominos::en_main(m, l, mains, f, ECH);
     if m.refuse { let e = ep + (c.hanche - ep) * 0.45; avec(en(e.x + 0.6, e.y) * rot(c.pente), || crate::decor::croix(0.0, 0.0, 4.2, 0.12)); }
