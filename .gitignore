@@ -4,6 +4,11 @@ target/
 __pycache__/
 *.pyc
 .DS_Store
-# Built by jeu/web/construire.sh: the game alone, in one page.
+# Built by jeu/web/construire.sh: the web page, with the real weather.
+jeu/web/site/
 jeu/web/index.html
 jeu/web/apercu.html
+# Built by applications/: the Android and Windows files.
+applications/android/sortie/
+applications/windows/sortie/
+applications/windows/contenu/

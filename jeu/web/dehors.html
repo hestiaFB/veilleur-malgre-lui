@@ -1,0 +1,53 @@
+<style>
+#reglages{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 68px);width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow-y:auto;overscroll-behavior:contain;padding:20px;border-radius:24px;background:#fffdf6;color:#34405c;box-shadow:0 10px 40px #1a1a2573;transform:translateX(-50%)}
+#reglages[hidden]{display:none}
+#reglages h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+#reglages p{margin:0 0 14px;font-weight:500;font-size:14px}
+#reglages fieldset{margin:0 0 16px;padding:0;border:0;min-width:0}
+#reglages legend,#reglages .nom{display:block;margin:0 0 6px;padding:0;font-size:14px}
+#cherche{display:flex;gap:6px}
+#cherche input{flex:1;min-width:0;min-height:44px;padding:0 14px;border:2px solid #d9cbb4;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:16px}
+#cherche input:focus-visible{outline:3px solid #f79a4c;outline-offset:1px;border-color:#34405c}
+#cherche button,#reglages .fini{background:#34405c;color:#fffdf6}
+#cherche button:hover,#reglages .fini:hover{background:#46557a}
+#lieux{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+#lieux:empty{display:none}
+#lieux button,#position{width:100%;border-radius:14px;background:#ffeed6;text-align:left;white-space:normal;line-height:1.25;padding:6px 14px}
+#lieux button:hover,#position:hover{background:#ffd9ac}
+#lieux small{font-weight:500}
+#position{margin-top:8px}
+#etat{min-height:20px;margin:8px 0 0!important}
+.choix{display:flex;gap:4px}
+.choix label{flex:1;position:relative}
+.choix input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.choix span{display:grid;place-items:center;min-height:44px;padding:0 6px;border-radius:14px;background:#ffeed6;text-align:center;line-height:1.15}
+.choix input:checked+span{background:#34405c;color:#fffdf6}
+.choix input:focus-visible+span{outline:3px solid #f79a4c;outline-offset:1px}
+#reglages .pied{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#reglages .pied p{margin:0;font-size:12.5px;line-height:1.35}
+#reglages a{color:inherit}
+#installer{width:100%;margin:0 0 14px;background:#ffeed6}
+.reglages nav{transform:translate(-50%,0)}
+.veille nav,.veille #reglages,.app #plein{display:none!important}
+html.veille #glcanvas{cursor:none!important}
+@media(max-width:420px){nav button{padding:0 11px;font-size:14px}}
+</style>
+<section id="reglages" role="dialog" aria-labelledby="titre-reglages" hidden>
+<h2 id="titre-reglages">Quel temps fait-il chez vous ?</h2>
+<p>Il fera le même sur l'île, avec le même jour et la même nuit.</p>
+<fieldset>
+<label class="nom" for="ville">Votre ville</label>
+<form id="cherche"><input id="ville" name="ville" type="search" autocomplete="off" enterkeyhint="search" maxlength="80"><button>Chercher</button></form>
+<ul id="lieux"></ul>
+<button type="button" id="position" hidden>Utiliser ma position</button>
+<p id="etat" role="status"></p>
+</fieldset>
+<fieldset><legend>Durée d'une histoire</legend><div class="choix" id="duree"></div></fieldset>
+<fieldset><legend>Image</legend><div class="choix" id="cadence"></div></fieldset>
+<button type="button" id="installer" hidden>Installer sur cet appareil</button>
+<p id="pomme" hidden>Sur iPhone et iPad : bouton Partager, puis « Sur l'écran d'accueil ». Sur Mac, dans Safari : Fichier, puis « Ajouter au Dock ».</p>
+<div class="pied"><p>Météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>). Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre.</p><button type="button" class="fini">Fermer</button></div>
+</section>
+<script>
+@@DEHORS@@
+</script>

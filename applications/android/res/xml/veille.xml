@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La roue dentée, dans la liste des écrans de veille d'Android : elle ouvre les réglages de l'application. -->
+<dream xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="io.github.hestiafb.veilleur/.Ile" />

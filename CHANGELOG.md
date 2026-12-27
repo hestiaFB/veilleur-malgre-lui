@@ -1,5 +1,21 @@
 # Nouveautés
 
+## 1.5.0 — Hors de Home Assistant
+
+**Le Veilleur se regarde maintenant sans Home Assistant**, gratuitement et sans compte. Au premier lancement, il demande votre ville : il fait alors sur l'île le temps qu'il fait chez vous.
+- **Page web** : à ouvrir dans un navigateur. Elle s'installe et marche ensuite sans connexion.
+- **Linux et Windows** : une application, et un écran de veille.
+- **Android** : une application (un fichier APK), et un écran de veille.
+- **iPhone, iPad et Mac** : la page web, posée sur l'écran d'accueil ou dans le Dock.
+
+La météo vient d'Open-Meteo.com. Il ne reçoit que la ville cherchée et l'endroit choisi, arrondi à un kilomètre.
+
+**Dans Home Assistant**, la météo reste celle de Hestia Weather, et rien ne sort de chez vous.
+
+**Plus aucun zoom** : l'île et le phare restent toujours en entier à l'image.
+
+**9 scènes améliorées** : Astiquer la lampe ; Jouer de l'harmonica ; Jouer aux dames avec la mouette ; Trop chaud ; La casserole sur la tête ; Le coup de soleil ; L'établi : il commence une radio ; La radio : quelqu'un répond ; L'œuf, 3 : l'éclosion.
+
 ## 1.4.1 — Un vrai plongeon
 
 **Le plongeon** : pendant la chute, le gardien n'avait plus de tête ni de bras. Il bascule maintenant en entier, la tête la première, et disparaît dans l'eau à mesure qu'il y entre.
