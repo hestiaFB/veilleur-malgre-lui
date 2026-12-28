@@ -260,7 +260,7 @@ pub fn sous_le_doigt(m: &Monde, x: f32, y: f32) -> Option<Touche> {
     if pres(141.0, 154.0, 32.0, 14.0) && m.effet(Effet::PinTombe).is_none() { return Some(Touche::Pin); }
     if pres(164.0, 190.0, 27.0, 17.0) && !m.enleves.contains(&Decor::Tente) { return Some(Touche::Tente); }
     if pres(334.0, 191.0, 18.0, 22.0) && !m.enleves.contains(&Decor::Maison) && m.phare.panne != Some(Panne::TombeD) { return Some(Touche::Maison); }
-    if pres(ax, ay, 24.0, 24.0) && ay < HORIZON - 4.0 && m.gris() < 0.5 { return Some(Touche::Astre); }
+    if pres(ax, ay, 24.0, 24.0) && ay < HORIZON - 4.0 && crate::decor::astre_leve(m) && m.gris() < 0.5 { return Some(Touche::Astre); }
     if y < 130.0 { return Some(Touche::Ciel); }
     None
 }
