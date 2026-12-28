@@ -3,7 +3,7 @@
 Un **complément visuel de Hestia Weather** (domaine `hestia_keeper`, page `/hestia/veilleur`), pas une brique Hestia-FB : un gardien de phare ronchon, animé, sous la vraie météo de la maison. **Stable depuis la 1.0.1** (23 décembre 2026). Il lit la météo et ne commande rien, n'ajoute ni capteur ni conseil.
 
 ## Où est quoi
-- `jeu/` : le jeu, en Rust (macroquad). `assets/scenes.ron` contient toutes les saynètes, `src/air.rs` ce que la météo fait au décor. `web/` : la page qui l'affiche.
+- `jeu/` : le jeu, en Rust (macroquad). `assets/scenes.ron` contient toutes les saynètes, `src/air.rs` ce que la météo fait au décor, `src/astres.rs` la vraie place du soleil et de la lune. `web/` : la page qui l'affiche.
 - `custom_components/hestia_keeper/` : le Python. `sky.py` lit la météo, `websocket.py` la donne à la carte. Son dossier `frontend/` est **compilé**.
 - `card/` : la carte (JavaScript, sans Lit). Elle affiche `veilleur.html` dans un cadre et lui envoie la météo.
 - `frontend/` : sa page dans le panneau Hestia-FB (TypeScript), rangée sous Météo par `complement_of` (socle 1.29), qui réutilise la carte. `words.ts` : ses mots en anglais et en allemand.

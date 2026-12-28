@@ -12,14 +12,27 @@ pub const HORIZON: f32 = 158.0;
 #[derive(Clone, Copy)]
 pub struct Vue { pub x0: f32, pub y0: f32, pub x1: f32, pub y1: f32 }
 
-/// Position du soleil ou de la lune : (x, y, est-ce le soleil).
-pub fn astre(m: &Monde) -> (f32, f32, bool) {
-    let t = &m.temps;
-    let arc = |k: f32| (52.0 + k * 376.0, HORIZON + 6.0 - (k * std::f32::consts::PI).sin().max(0.0) * 112.0);
-    let k = (t.heure - t.lever) / (t.coucher - t.lever);
-    if (-0.03..=1.03).contains(&k) { let (x, y) = arc(k); (x, y, true) }
-    else { let (x, y) = arc((t.heure - t.coucher).rem_euclid(24.0) / (24.0 - t.coucher + t.lever)); (x, y, false) }
+/// Un astre à l'écran. De gauche à droite de son lever à son coucher, l'inverse au sud de l'équateur.
+/// Sa hauteur est la vraie, un peu étirée vers l'horizon pour que le soleil d'hiver ne disparaisse pas derrière l'île.
+fn a_l_ecran(m: &Monde, a: crate::astres::Astre) -> (f32, f32) {
+    let k = if a.haut > 0.0 { 1.0 - (-a.haut / 15.0).exp() } else { a.haut / 15.0 };
+    let sens = if m.temps.lieu.0 < 0.0 { -1.0 } else { 1.0 };
+    (240.0 + sens * a.course.clamp(-1.2, 1.2) * 188.0, HORIZON + 6.0 - k * 113.0)
 }
+/// Sous cette hauteur, en degrés, tout son disque est derrière l'horizon.
+const COUCHE: f32 = -2.2;
+/// Sa clarté s'en va avec lui.
+fn leve(a: crate::astres::Astre) -> f32 { lisse((a.haut - COUCHE) / 2.0) }
+/// Celui des deux qui éclaire : (x, y, est-ce le soleil). Une nuit sans lune, la place qu'elle aurait : les scènes qui en ont besoin l'y trouvent.
+pub fn astre(m: &Monde) -> (f32, f32, bool) {
+    let (so, lu) = (crate::astres::soleil(&m.temps), crate::astres::lune(&m.temps));
+    if so.haut > COUCHE { let (x, y) = a_l_ecran(m, so); return (x, y, true); }
+    if lu.haut > COUCHE { let (x, y) = a_l_ecran(m, lu); return (x, y, false); }
+    let t = &m.temps; let k = (t.heure - t.coucher).rem_euclid(24.0) / (24.0 - t.coucher + t.lever).max(1.0);
+    (52.0 + k.min(1.0) * 376.0, HORIZON - 20.0 - (k * std::f32::consts::PI).sin().max(0.0) * 86.0, false)
+}
+/// Y a-t-il un astre dans le ciel ? Certaines nuits, la lune n'est pas levée, ou pas encore.
+pub fn astre_leve(m: &Monde) -> bool { crate::astres::soleil(&m.temps).haut > COUCHE || crate::astres::lune(&m.temps).haut > COUCHE }
 
 pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
     let ys = [v.y0.min(0.0), 45.0, 92.0, 132.0, HORIZON + 1.0];
@@ -38,9 +51,9 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
         }
     }
     // L'astre s'efface en douceur derrière la grisaille.
-    let (mut x, y, soleil) = astre(m);
+    let (mut x, y, soleil) = astre(m); let (so, lu) = (crate::astres::soleil(&m.temps), crate::astres::lune(&m.temps));
     // Un voile pâlit le soleil. La lune, elle, reste nette.
-    let k = m.air.astre() * if soleil { 1.0 - 0.3 * m.air.voile } else { 1.0 } * (1.0 - crate::degats::noir_partout(m));
+    let k = m.air.astre() * if soleil { 1.0 - 0.3 * m.air.voile } else { pale(m, l) } * (1.0 - crate::degats::noir_partout(m));
     if k <= 0.02 { return; }
     if let Some(t) = m.effet(Effet::Extinction) {
         // Éteint. Puis quelque chose lâche, là-haut.
@@ -48,8 +61,15 @@ pub fn ciel(m: &Monde, l: &Lumiere, v: &Vue) {
         if t < crate::geants::TOMBE { crate::geants::etincelles(x, y, t); let k = 1.0 - crate::geants::gresille(t); if !soleil { let on = lisse(t / 0.6); lueur(x, y, 44.0, 44.0, l.halo, 0.5 * on * (1.0 - k)); rond(x, y, 15.0, alpha(mix(hex(0xfffcf0), hex(0x6c6a80), k), on)); return; } for (r, a) in [(38.0, 0.1), (15.0, 1.0)] { rond(x, y, r, alpha(mix(if r > 20.0 { l.halo } else { l.orbe[1] }, hex(0x6c6a80), k), a * if r > 20.0 { 1.0 - k } else { 1.0 })); } }
         return;
     }
+    // La lune se lève aussi en plein jour : pâle, plus petite, sans halo, et perdue tout près du soleil.
+    if lu.haut > COUCHE {
+        let (lx, ly) = a_l_ecran(m, lu); let loin = if soleil { lisse(((lx - x).hypot(ly - y) - 30.0) / 20.0) } else { 1.0 };
+        let vu = m.air.astre() * (1.0 - crate::degats::noir_partout(m)) * loin * pale(m, l);
+        if soleil && vu > 0.02 { lune(m, l, lx, ly, vu); }
+    }
+    if !astre_leve(m) { return; }
     // Les grands anneaux concentriques autour de l'astre. Une nouvelle lune n'éclaire presque rien.
-    let halo = if soleil { k } else { k * (0.15 + 0.85 * pleine(m)) };
+    let halo = if soleil { k * leve(so) } else { k * leve(lu) * l.nuit * (0.15 + 0.85 * pleine(m)) };
     for (r, a) in [(88.0, 0.05), (62.0, 0.07), (38.0, 0.10)] { rond(x, y, r + (m.t * 0.4 + r).sin() * 1.2, alpha(l.halo, a * halo)); }
     lueur(x, y, 70.0, 70.0, l.halo, 0.32 * halo);
     if soleil { rond(x, y, 15.0, P::V(y - 15.0, alpha(l.orbe[0], k), y + 15.0, alpha(l.orbe[1], k))); } else { lune(m, l, x, y, k); }
@@ -67,29 +87,38 @@ pub fn voile(m: &Monde, l: &Lumiere, v: &Vue) {
         avec(en(x, haut + (HORIZON - haut) * y) * rot(-0.087), || lueur(0.0, 0.0, rx * w, ry, WHITE, 0.4 * k));
     }
     let f = k * m.air.astre(); if f < 0.02 || m.effet(Effet::Extinction).is_some() { return; }
-    let (x, y, soleil) = astre(m); let f = if soleil { f } else { f * (0.3 + 0.7 * pleine(m)) };
+    if !astre_leve(m) { return; }
+    let (x, y, soleil) = astre(m); let f = if soleil { f } else { f * l.nuit * (0.3 + 0.7 * pleine(m)) };
     // De l'intérieur vers le dehors : la clarté du centre, le creux, puis l'anneau, un peu chaud en dedans.
     let chaud = mix(l.halo, hex(0xffd9a8), 0.4);
     let bords = [(0.0, WHITE, 0.3), (17.0, WHITE, 0.16), (29.0, WHITE, 0.02), (32.0, chaud, 0.05), (34.4, chaud, 0.44), (36.6, WHITE, 0.42), (40.0, WHITE, 0.0)];
     nappe(72, bords.len() - 1, |i, j| { let (r, c, a) = bords[j]; (vec2(x, y) + Vec2::from_angle(i as f32 / 72.0 * std::f32::consts::TAU) * r, alpha(c, a * f)) });
 }
 
+/// De jour, le ciel la délave.
+fn pale(m: &Monde, l: &Lumiere) -> f32 { 1.0 - (1.0 - l.nuit) * (0.3 + 0.5 * m.air.voile) }
 /// La part éclairée de la lune, de 0 à 1.
 fn pleine(m: &Monde) -> f32 { ((1.0 - (m.temps.lune() * std::f32::consts::TAU).cos()) / 2.0).sqrt() }
 
 pub fn lune(m: &Monde, l: &Lumiere, x: f32, y: f32, vu: f32) {
-    let r = 15.0;
+    let jour = 1.0 - l.nuit; let r = 15.0 - 3.0 * jour;
     let p = m.temps.lune();
     let f = (p * std::f32::consts::TAU).cos();
-    rond(x, y, r, alpha(mix(l.ciel[0], l.ciel[2], 0.5), (0.3 + 0.6 * pleine(m)) * vu));
+    // En plein jour, son côté sombre a la couleur du ciel : on ne le voit pas.
+    rond(x, y, r, alpha(mix(l.ciel[0], l.ciel[2], 0.5), (0.3 + 0.6 * pleine(m)) * vu * l.nuit));
     let n = 26;
     let mut v = Vec::new();
     // Un bord rond et un terminateur en ellipse.
     let s = if p < 0.5 { 1.0 } else { -1.0 };
-    for i in 0..=n { let a = -1.5708 + i as f32 / n as f32 * 3.1416; v.push(vec2(x + s * a.cos() * r, y + a.sin() * r)); }
-    for i in 1..n { let a = 1.5708 - i as f32 / n as f32 * 3.1416; v.push(vec2(x + s * a.cos() * r * f, y + a.sin() * r)); }
-    if (1.0 - f) > 0.03 { forme(&v, { let (a, b) = if annee::lune_rousse(m) { (0xffc470, 0xf08a3c) } else { (0xfffcf0, 0xe9dfc2) }; P::V(y - r, alpha(hex(a), vu), y + r, alpha(hex(b), vu)) }); }
-    if (1.0 - f) / 2.0 > 0.6 { for (dx, dy, q) in [(-4.0, -4.5, 3.0), (5.0, 1.0, 3.8), (-3.0, 5.5, 2.2), (3.5, -8.0, 1.6), (-8.5, 1.5, 1.5)] { rond(x + dx, y + dy, q, alpha(hex(0xc9c0a4), 0.5 * vu)); } }
+    // Elle penche : son côté éclairé regarde le soleil, même couché.
+    let tour = crate::astres::penche(&m.temps) - if s > 0.0 { 0.0 } else { std::f32::consts::PI };
+    avec(en(x, y) * rot(tour), || {
+        for i in 0..=n { let a = -1.5708 + i as f32 / n as f32 * 3.1416; v.push(vec2(s * a.cos() * r, a.sin() * r)); }
+        for i in 1..n { let a = 1.5708 - i as f32 / n as f32 * 3.1416; v.push(vec2(s * a.cos() * r * f, a.sin() * r)); }
+        if (1.0 - f) > 0.03 { forme(&v, { let (a, b) = if annee::lune_rousse(m) { (0xffc470, 0xf08a3c) } else { (0xfffcf0, if jour > 0.5 { 0xf6f4ee } else { 0xe9dfc2 }) }; P::V(-r, alpha(hex(a), vu), r, alpha(hex(b), vu)) }); }
+        // Seulement les cratères entiers du côté éclairé.
+        if (1.0 - f) / 2.0 > 0.6 { for (dx, dy, q) in [(-4.0, -4.5, 3.0), (5.0, 1.0, 3.8), (-3.0, 5.5, 2.2), (3.5, -8.0, 1.6), (-8.5, 1.5, 1.5)] { let e = r / 15.0; let bord = -f * (225.0_f32 - dy * dy).sqrt(); if q - s * dx < bord { rond(dx * e, dy * e, q * e, alpha(mix(hex(0xc9c0a4), l.ciel[1], jour * 0.7), 0.5 * vu)); } } }
+    });
 }
 
 /// Un nuage. Chaque touffe a un bord légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
@@ -208,9 +237,10 @@ pub fn mer(m: &Monde, l: &Lumiere, v: &Vue) {
     // Le chemin de lumière sous l'astre.
     let net = lisse((0.6 - l.gris) / 0.3) * m.air.astre();
     if net <= 0.0 { return; }
-    let (x, y, soleil) = astre(m);
+    if !astre_leve(m) { return; }
+    let (x, y, soleil) = astre(m); let net = net * leve(if soleil { crate::astres::soleil(&m.temps) } else { crate::astres::lune(&m.temps) });
     let bas = ((y - 40.0) / 110.0).clamp(0.0, 1.0);
-    let f = net * if soleil { 0.25 + 0.65 * bas } else { 0.5 * m.temps.eclairee() };
+    let f = net * if soleil { 0.25 + 0.65 * bas } else { 0.5 * l.nuit * m.temps.eclairee() };
     lueur(x, HORIZON + 8.0, 46.0, 16.0, l.halo, 0.4 * f);
     for j in 0..19 {
         let k = j as f32 / 18.0;

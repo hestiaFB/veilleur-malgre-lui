@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 1.5.2 — Le soleil et la lune à leur vraie place
+
+**Le soleil et la lune sont calculés pour votre ville, le jour et l'heure**, sans Internet.
+- **La lune se voit aussi en plein jour**, comme dehors : pâle, avec le soleil. Avant, elle ne sortait que la nuit.
+- **Elle se lève et se couche à ses vraies heures.** Certaines nuits, elle n'est pas là, ou pas encore. Avant, elle traversait le ciel toutes les nuits, du coucher au lever du soleil.
+- **Leur hauteur est la vraie** : le soleil de midi reste bas en hiver et monte haut en été.
+- La lune penche comme dans le ciel, et son côté éclairé regarde le soleil.
+- Le lever et le coucher du soleil sont plus justes : ils se trompaient d'un quart d'heure début novembre et mi-février.
+- Au sud de l'équateur, ils vont de la droite vers la gauche.
+
 ## 1.5.1 — La météo en une phrase
 
 **Hors de Home Assistant** (page web, Linux, Windows et Android) :

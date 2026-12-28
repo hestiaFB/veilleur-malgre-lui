@@ -46,7 +46,10 @@ pub fn soleil(jour_annee: f32, utc: f32, (latitude, longitude): (f32, f32)) -> (
     let decl = (23.44f32.to_radians()) * ((jour_annee - 81.0) / 365.0 * std::f32::consts::TAU).sin();
     let c = (-latitude.to_radians().tan() * decl.tan()).clamp(-1.0, 1.0);
     let demi = c.acos().to_degrees() / 15.0 + 0.07;
-    let midi = 12.0 + utc - longitude / 15.0;
+    // Le soleil n'est pas une horloge : il avance ou retarde jusqu'à un quart d'heure selon la saison.
+    let b = (jour_annee - 81.0) / 364.0 * std::f32::consts::TAU;
+    let avance = (9.87 * (2.0 * b).sin() - 7.53 * b.cos() - 1.5 * b.sin()) / 60.0;
+    let midi = 12.0 + utc - longitude / 15.0 - avance;
     (midi - demi, midi + demi)
 }
 
@@ -97,7 +100,7 @@ impl Temps {
         else { Moment::Jour }
     }
     /// 0 = nouvelle lune, 0.5 = pleine lune.
-    pub fn lune(&self) -> f32 { ((self.num as f64 - 730_125.76) / 29.530_588).rem_euclid(1.0) as f32 }
+    pub fn lune(&self) -> f32 { crate::astres::phase(self) }
     /// Part éclairée de la lune, de 0 à 1.
     pub fn eclairee(&self) -> f32 { (1.0 - (self.lune() * std::f32::consts::TAU).cos()) / 2.0 }
     pub fn md(&self) -> (u32, u32) { (self.mois, self.jour) }
