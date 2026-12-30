@@ -27,6 +27,12 @@ Ce n'est pas une brique Hestia-FB de plus : il n'ajoute ni mesure, ni conseil, n
 
 Pas de Home Assistant ? Il existe aussi [en page web et en application](#sans-home-assistant).
 
+## Un clin d'œil à Johnny Castaway
+
+L'idée vient d'un souvenir d'enfance : **Johnny Castaway**, mon tout premier écran de veille, sorti en 1992. Un naufragé sur son île, et de petites histoires qu'on guettait pendant des heures. Le Veilleur lui rend hommage à sa façon : une autre île, un autre grincheux, et votre météo au-dessus. Son histoire, ses dessins et son code sont à lui.
+
+*In English: this keeper is a tribute to Johnny Castaway, the 1992 screen saver I grew up with. Story, drawings and code are all original.*
+
 ## Ce qu'il faut
 
 - Home Assistant **2026.7** ou plus récent.
