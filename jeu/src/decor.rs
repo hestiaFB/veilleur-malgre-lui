@@ -121,31 +121,72 @@ pub fn lune(m: &Monde, l: &Lumiere, x: f32, y: f32, vu: f32) {
     });
 }
 
-/// Un nuage. Chaque touffe a un bord légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
+/// Un nuage : des touffes rondes, coupées droit à la base. Celles du fond plus sombres, celles de devant plus claires.
 pub fn nuage(x: f32, y: f32, e: f32, g: i32, haut: Color, bas: Color, fond: Color, a: f32) {
-    // Deux touffes, coupées droit à la base : celle du fond plus sombre, celle de devant plus claire.
-    let boule = |cx: f32, cy: f32, r: f32, y0: f32, c0: Color, c1: Color| {
-        for (d, k) in [(0.45, 0.22), (0.3, 0.3), (0.15, 0.45), (0.0, 1.0)] { rond(cx, cy, r + d, P::V(y0, alpha(c0, k * a), y, alpha(c1, k * a))); }
-    };
-    coupe(y, || {
-        for (dx, dy, r) in [(-0.62, -0.05, 0.27), (-0.32, -0.24, 0.36), (0.06, -0.36, 0.44), (0.42, -0.16, 0.34), (0.70, -0.04, 0.22)] {
-            let r = r * (0.88 + hasard(g + (dx * 50.0) as i32) * 0.24);
-            boule(x + dx * e, y + dy * e, r * e, y - 0.8 * e, mix(haut, bas, 0.45), mix(bas, fond, 0.55));
+    let r = |dx: f32, r: f32| r * (0.88 + hasard(g + (dx * 50.0) as i32) * 0.24);
+    let arriere = [(-0.62, -0.05, 0.27), (-0.32, -0.24, 0.36), (0.06, -0.36, 0.44), (0.42, -0.16, 0.34), (0.70, -0.04, 0.22)].map(|(dx, dy, q)| (x + dx * e, y + dy * e, r(dx, q) * e));
+    let avant = [(-0.48, 0.0, 0.20), (-0.22, -0.10, 0.26), (0.10, -0.12, 0.25), (0.34, 0.0, 0.19)].map(|(dx, dy, q)| (x + dx * e - 0.06 * e, y + dy * e, q * e));
+    touffes(&arriere, y, y - 0.8 * e, mix(haut, bas, 0.45), mix(bas, fond, 0.55), a);
+    touffes(&avant, y, y - 0.4 * e, haut, mix(haut, bas, 0.8), a);
+}
+/// Des ronds (x, y, rayon) réunis en une seule forme, d'une couleur `c0` à la hauteur `y0` à `c1` à la base `y`. D'un seul tenant, elle coûte bien moins que des ronds
+/// posés les uns sur les autres, et reste belle transparente. Son bord est légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
+fn touffes(ronds: &[(f32, f32, f32)], y: f32, y0: f32, c0: Color, c1: Color, a: f32) {
+    // Le dessus de chaque rond, là où aucun autre ne le dépasse, et le creux exact entre deux ronds.
+    let dessus = |(cx, cy, r): (f32, f32, f32), x: f32| { let d = r * r - (x - cx) * (x - cx); (d >= 0.0).then(|| cy - d.sqrt()) };
+    let mut bord: Vec<(Vec2, Vec2)> = Vec::with_capacity(80);
+    for (i, &(cx, cy, r)) in ronds.iter().enumerate() {
+        let mut ajoute = |x: f32, y1: f32| { if y1 <= y && ronds.iter().enumerate().all(|(j, &q)| j == i || dessus(q, x).is_none_or(|t| t >= y1 - 1e-3)) { let p = vec2(x, y1); bord.push((p, (p - vec2(cx, cy)) / r)); } };
+        for k in 0..=20 { let t = k as f32 / 20.0 * std::f32::consts::PI; ajoute(cx - r * t.cos(), cy - r * t.sin()); }
+        for &(bx, by, q) in &ronds[i + 1..] {
+            let (dx, dy) = (bx - cx, by - cy); let d = dx.hypot(dy); if d >= r + q || d <= (r - q).abs() { continue; }
+            let u = (d * d + r * r - q * q) / (2.0 * d); let h = (r * r - u * u).max(0.0).sqrt();
+            for s in [-1.0, 1.0] { let (px, py) = (cx + (dx * u - s * dy * h) / d, cy + (dy * u + s * dx * h) / d); if py <= cy.min(by) { ajoute(px, py); } }
         }
-        for (dx, dy, r) in [(-0.48, 0.0, 0.20), (-0.22, -0.10, 0.26), (0.10, -0.12, 0.25), (0.34, 0.0, 0.19)] {
-            boule(x + dx * e - 0.06 * e, y + dy * e, r * e, y - 0.4 * e, haut, mix(haut, bas, 0.8));
-        }
+    }
+    if bord.len() < 3 { return; }
+    bord.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
+    nappe(bord.len() - 1, 2, |i, j| {
+        let (p, n) = bord[i]; let c = mix(c0, c1, ((p.y - y0) / (y - y0)).clamp(0.0, 1.0));
+        match j { 0 => { let q = p + n * 0.4; (vec2(q.x, q.y.min(y)), alpha(c, 0.0)) } 1 => (p, alpha(c, a)), _ => (vec2(p.x, y), alpha(c1, a)) }
     });
 }
 pub fn nuages(m: &Monde, l: &Lumiere, v: &Vue) {
+    plafond(m, l, v);
     let large = v.x1 - v.x0 + 200.0;
-    let couvert = m.air.couvert();
+    // Sous un ciel bouché, il n'en faut plus que quelques-uns devant.
+    let couvert = m.air.couvert(); let couvert = couvert.min(couvert + (4.0 - couvert) * m.air.plafond());
     for i in 0..couvert.ceil() as i32 {
-        let loin = hasard(i * 7 + 5);
+        // Deux vitesses, et dans chacune des places bien réparties (le nombre d'or) : jamais tous du même côté.
+        let loin = hasard(i * 7 + 5); let (j, vite) = (i / 2, if i % 2 == 0 { 1.4 } else { 2.3 });
         // Calcul en f64 : les pas restent réguliers même après des heures.
-        let x = ((hasard(i * 7 + 2) * large) as f64 + m.derive * (1.1 + loin * 1.9) as f64).rem_euclid(large as f64) as f32 + v.x0 - 100.0;
+        let x = (((j as f32 * 0.618 + (i % 2) as f32 * 0.31 + 0.24).fract() * large) as f64 + m.derive * vite).rem_euclid(large as f64) as f32 + v.x0 - 100.0;
         let y = 40.0 + hasard(i * 7 + 3) * 78.0;
-        nuage(x, y, 20.0 + loin * 26.0, i * 13, l.nuage[0], l.nuage[1], mix(l.ciel[1], l.ciel[3], (y - 40.0) / 90.0), (couvert - i as f32).min(1.0));
+        nuage(x, y, 24.0 + loin * 28.0, i * 13, l.nuage[0], l.nuage[1], mix(l.ciel[1], l.ciel[3], (y - 40.0) / 90.0), (couvert - i as f32).min(1.0));
+    }
+}
+/// Ciel couvert : de gros nuages serrés, sur trois rangs, qui se recouvrent et ne laissent plus de trou en haut.
+/// Il ne se fond pas : il descend. Des nuages transparents les uns sur les autres laisseraient voir leurs traits.
+fn plafond(m: &Monde, l: &Lumiere, v: &Vue) {
+    let k = m.air.plafond(); if k <= 0.0 { return; }
+    let w = v.x1 - v.x0; let monte = (1.0 - k) * 150.0;
+    let (haut, bas) = (l.nuage[0], l.nuage[1]);
+    // Au-dessus du premier rang, plus de ciel : la couleur du nuage du fond.
+    let y0 = v.y0.min(0.0) - 4.0; let fond = mix(bas, l.ciel[1], 0.45); let bord = 26.0 - monte;
+    if bord > y0 { rect(v.x0, y0, w, bord - y0, P::V(y0, fond, bord, fond)); }
+    // Entre les rangs aussi, un gris qui s'éclaircit vers l'horizon : pas de carré de ciel bleu entre deux nuages.
+    let fin = 112.0 - monte; let b0 = bord.max(y0); if fin > b0 { rect(v.x0, b0, w, fin - b0, P::V(b0, fond, fin, alpha(fond, 0.0))); }
+    // Du fond vers l'avant : plus petits et plus bas en venant vers l'horizon, comme un vrai plafond qui s'éloigne.
+    for (rang, (base, taille, pas, vite)) in [(52.0, 78.0, 88.0, 0.9), (78.0, 56.0, 92.0, 1.5), (100.0, 38.0, 104.0, 1.2)].into_iter().enumerate() {
+        let n = ((w + 2.0 * taille) / pas).ceil() as i32 + 1; let tour = (n as f32 * pas) as f64;
+        for i in 0..n {
+            let g = rang as i32 * 101 + i * 17 + 300; let e = taille * (0.86 + 0.32 * hasard(g));
+            let x = ((i as f32 * pas + (hasard(g + 1) - 0.5) * pas * 0.4) as f64 + m.derive * vite + rang as f64 * 37.0).rem_euclid(tour) as f32 + v.x0 - taille - pas * 0.5;
+            let y = base + (hasard(g + 2) - 0.5) * 14.0 - monte;
+            if y < v.y0 { continue; }
+            let f = [0.5, 0.25, 0.1][rang];
+            nuage(x, y, e, g, mix(haut, l.ciel[1], f), mix(bas, l.ciel[2], f * 0.6), mix(l.ciel[1], l.ciel[3], 0.3), 1.0);
+        }
     }
 }
 

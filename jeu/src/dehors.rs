@@ -64,7 +64,7 @@ impl Releve {
             _ => Air { nuages: 0.4, ..z },
         };
         // La couverture mesurée n'affine que le temps sec : sous la pluie, le ciel reste couvert.
-        if let (Some(1..=3), Some(c)) = (self.code, self.couvert) { a.nuages = (c / 100.0).max(0.2); }
+        if let (Some(1..=3), Some(c)) = (self.code, self.couvert) { a.nuages = (c / 100.0).max(if self.code == Some(3) { 0.95 } else { 0.2 }); }
         a.vent = ((self.vent.max(self.rafales * 0.7) - 10.0) / 60.0).clamp(0.0, 1.0);
         if a.pluie > 0.0 && self.pluie > 0.0 && a.bruine == 0.0 { a.pluie = a.pluie.max((0.4 + self.pluie / 6.0).min(1.8)); }
         if self.degres.is_some_and(|d| d >= CHAUD) { a.chaleur = 1.0; }

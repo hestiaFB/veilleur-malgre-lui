@@ -1559,6 +1559,8 @@ mod tests {
     fn les_nuages_de_weather() {
         for (t, n) in [("nuages 0.08", 0.0), ("nuages 0.12\nvoile 1", 0.0), ("nuages 0\nbrume 1", 0.0)] { assert_eq!(Ambiance::lire(t).air.couvert(), n, "{t}"); }
         assert!(Ambiance::lire("nuages 0.2").air.couvert() > 3.0 && Ambiance::lire("nuages 0.4").air.couvert() > 5.0);
+        // Le ciel n'est bouché que par temps couvert ou sous ce qui tombe.
+        for (t, a, b) in [("nuages 0.4", 0.0, 0.0), ("nuages 0.7", 0.0, 0.0), ("nuages 0.12,voile 1", 0.0, 0.0), ("nuages 0.6,pluie 0.4", 0.7, 0.9), ("nuages 0.75,pluie 0.9", 0.7, 0.9), ("nuages 0.85", 1.0, 1.0), ("nuages 1,pluie 0.8", 1.0, 1.0), ("nuages 0.9,neige 1", 1.0, 1.0), ("code 3,couvert 60", 1.0, 1.0)] { let p = Ambiance::lire(t).air.plafond(); assert!((a..=b).contains(&p), "{t} : {p}"); }
     }
 
     #[test]

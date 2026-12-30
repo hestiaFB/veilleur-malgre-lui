@@ -41,7 +41,7 @@ impl Air {
             Ciel::Pluie => Air { nuages: 1.0, pluie: 1.0, ..Air::default() },
             Ciel::Grele => Air { nuages: 1.0, grele: 1.0, ..Air::default() },
             Ciel::Beau => Air { nuages: 0.08, ..Air::default() },
-            Ciel::Couvert => Air { nuages: 0.78, ..Air::default() },
+            Ciel::Couvert => Air { nuages: 0.85, ..Air::default() },
             Ciel::Eclaircie => Air { nuages: 0.35, ..Air::default() },
             Ciel::Gel => Air { nuages: 0.12, gel: 1.0, ..Air::default() },
         }
@@ -58,6 +58,12 @@ impl Air {
         let k = ((self.nuages - 0.1) / 0.1).clamp(0.0, 1.0);
         (1.5 + 9.5 * self.nuages) * k * k * (3.0 - 2.0 * k) * (1.0 - self.voile.clamp(0.0, 1.0))
     }
+    /// Le plafond de nuages, de 0 (aucun) à 1 (tout est bouché). Rien par éclaircies. Sous des averses, il reste des trous.
+    pub fn plafond(&self) -> f32 {
+        let doux = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
+        let averse = 0.8 * doux((self.pluie + self.neige + self.grele + self.orage) / 0.3) * doux((self.nuages - 0.45) / 0.15);
+        doux((self.nuages - 0.7) / 0.12).max(averse) * (1.0 - self.voile.clamp(0.0, 1.0))
+    }
     /// Grisaille du ciel, de 0 à 1.
     pub fn gris(&self) -> f32 {
         let pluie = if self.pluie < 1.0 { 0.86 * self.pluie.max(0.0).sqrt() } else { 0.86 + 0.14 * (self.pluie - 1.0) };
@@ -68,7 +74,7 @@ impl Air {
     pub fn astre(&self) -> f32 {
         let voile = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
         // Dans le brouillard dense, on ne sait même plus où il est.
-        (1.0 - voile((self.brume - 1.0) / 0.4)) * voile((0.88 - self.gris()) / 0.4) * (1.0 - 0.9 * voile((self.nuages - 0.7) / 0.25))
+        (1.0 - voile((self.brume - 1.0) / 0.4)) * voile((0.88 - self.gris()) / 0.4) * (1.0 - voile((self.nuages - 0.7) / 0.25))
     }
     /// Ce que le gardien en comprend, pour choisir ses occupations.
     pub fn meteo(&self) -> Meteo {
