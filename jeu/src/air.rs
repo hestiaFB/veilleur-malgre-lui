@@ -58,7 +58,7 @@ impl Air {
         let k = ((self.nuages - 0.1) / 0.1).clamp(0.0, 1.0);
         (1.5 + 9.5 * self.nuages) * k * k * (3.0 - 2.0 * k) * (1.0 - self.voile.clamp(0.0, 1.0))
     }
-    /// Le plafond de nuages, de 0 (aucun) à 1 (tout est bouché). Rien par éclaircies. Sous des averses, il reste des trous.
+    /// Le plafond de nuages, de 0 (aucun) à 1 (tout est bouché). Rien par éclaircies. Sous des averses, il est un peu moins serré.
     pub fn plafond(&self) -> f32 {
         let doux = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
         let averse = 0.8 * doux((self.pluie + self.neige + self.grele + self.orage) / 0.3) * doux((self.nuages - 0.45) / 0.15);

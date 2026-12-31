@@ -155,7 +155,7 @@ pub fn nuages(m: &Monde, l: &Lumiere, v: &Vue) {
     plafond(m, l, v);
     let large = v.x1 - v.x0 + 200.0;
     // Sous un ciel bouché, il n'en faut plus que quelques-uns devant.
-    let couvert = m.air.couvert(); let couvert = couvert.min(couvert + (4.0 - couvert) * m.air.plafond());
+    let couvert = m.air.couvert(); let couvert = couvert.min(couvert + (4.0 - couvert) * m.plafond);
     for i in 0..couvert.ceil() as i32 {
         // Deux vitesses, et dans chacune des places bien réparties (le nombre d'or) : jamais tous du même côté.
         let loin = hasard(i * 7 + 5); let (j, vite) = (i / 2, if i % 2 == 0 { 1.4 } else { 2.3 });
@@ -166,26 +166,25 @@ pub fn nuages(m: &Monde, l: &Lumiere, v: &Vue) {
     }
 }
 /// Ciel couvert : de gros nuages serrés, sur trois rangs, qui se recouvrent et ne laissent plus de trou en haut.
-/// Il ne se fond pas : il descend. Des nuages transparents les uns sur les autres laisseraient voir leurs traits.
+/// Il ne descend pas d'un bloc : chaque nuage se forme à sa place, l'un après l'autre, le fond d'abord.
 fn plafond(m: &Monde, l: &Lumiere, v: &Vue) {
-    let k = m.air.plafond(); if k <= 0.0 { return; }
-    let w = v.x1 - v.x0; let monte = (1.0 - k) * 150.0;
+    let k = m.plafond; if k <= 0.0 { return; }
+    let w = v.x1 - v.x0;
     let (haut, bas) = (l.nuage[0], l.nuage[1]);
-    // Au-dessus du premier rang, plus de ciel : la couleur du nuage du fond.
-    let y0 = v.y0.min(0.0) - 4.0; let fond = mix(bas, l.ciel[1], 0.45); let bord = 26.0 - monte;
-    if bord > y0 { rect(v.x0, y0, w, bord - y0, P::V(y0, fond, bord, fond)); }
-    // Entre les rangs aussi, un gris qui s'éclaircit vers l'horizon : pas de carré de ciel bleu entre deux nuages.
-    let fin = 112.0 - monte; let b0 = bord.max(y0); if fin > b0 { rect(v.x0, b0, w, fin - b0, P::V(b0, fond, fin, alpha(fond, 0.0))); }
+    // Derrière eux, un gris qui remplace le ciel bleu et s'éclaircit vers l'horizon. Il se fond sur place : aucun bord ne se voit.
+    let y0 = v.y0.min(0.0) - 4.0; let (plein, fin) = (62.0, 122.0); let fond = |a: f32| alpha(mix(bas, l.ciel[1], 0.25), a * k);
+    rect(v.x0, y0, w, plein - y0, fond(1.0)); rect(v.x0, plein, w, fin - plein, P::V(plein, fond(1.0), fin, fond(0.0)));
     // Du fond vers l'avant : plus petits et plus bas en venant vers l'horizon, comme un vrai plafond qui s'éloigne.
     for (rang, (base, taille, pas, vite)) in [(52.0, 78.0, 88.0, 0.9), (78.0, 56.0, 92.0, 1.5), (100.0, 38.0, 104.0, 1.2)].into_iter().enumerate() {
         let n = ((w + 2.0 * taille) / pas).ceil() as i32 + 1; let tour = (n as f32 * pas) as f64;
         for i in 0..n {
             let g = rang as i32 * 101 + i * 17 + 300; let e = taille * (0.86 + 0.32 * hasard(g));
             let x = ((i as f32 * pas + (hasard(g + 1) - 0.5) * pas * 0.4) as f64 + m.derive * vite + rang as f64 * 37.0).rem_euclid(tour) as f32 + v.x0 - taille - pas * 0.5;
-            let y = base + (hasard(g + 2) - 0.5) * 14.0 - monte;
-            if y < v.y0 { continue; }
+            let y = base + (hasard(g + 2) - 0.5) * 14.0;
+            // Son tour de se former : il gonfle en apparaissant. Sous des averses, les derniers restent plus petits.
+            let ne = lisse(k * 3.0 - rang as f32 * 0.3 - hasard(g + 3) * 1.4); if ne <= 0.0 { continue; }
             let f = [0.5, 0.25, 0.1][rang];
-            nuage(x, y, e, g, mix(haut, l.ciel[1], f), mix(bas, l.ciel[2], f * 0.6), mix(l.ciel[1], l.ciel[3], 0.3), 1.0);
+            nuage(x, y, e * (0.6 + 0.4 * ne), g, mix(haut, l.ciel[1], f), mix(bas, l.ciel[2], f * 0.6), mix(l.ciel[1], l.ciel[3], 0.3), (ne * 2.0).min(1.0));
         }
     }
 }
