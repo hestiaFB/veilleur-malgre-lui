@@ -2,12 +2,14 @@
 
 ## 1.5.3 — Un vrai ciel couvert
 
-- **Par temps nuageux et sous la pluie, le ciel est rempli** : de gros nuages serrés, sur trois rangs, à la place de quelques petits nuages épars. Pareil sous l'orage, la neige et la grêle.
-- **Huit formes de nuages** au lieu d'une : dômes, tours, bancs, traînes, deux bosses, moutons, bouffées, filets.
-- **Quand le temps change**, chaque nuage se forme à sa place, puis s'efface de la même façon.
-- **Par éclaircies**, les nuages sont un peu plus gros et mieux répartis : ils ne se retrouvent plus tous du même côté.
-- Derrière un ciel couvert, on ne devine plus le soleil ni la lune.
-- « Nuageux » donne toujours un ciel plein, comme sur la carte Hestia Weather, même si le service mesure un peu moins de nuages.
+### 🚀 Nouveautés
+- Ciel rempli de gros nuages par temps couvert, sous la pluie, l'orage, la neige et la grêle (#30)
+- Huit formes de nuages au lieu d'une (#30)
+- Nuages qui se forment et s'effacent un par un quand le temps change (#30)
+
+### 🐛 Corrections
+- Soleil et lune encore visibles derrière un ciel couvert (#30)
+- Nuages parfois tous du même côté par éclaircies (#30)
 
 ## 1.5.2 — Le soleil et la lune à leur vraie place
 
