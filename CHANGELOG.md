@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.5.3 — Un vrai ciel couvert
+
+### 🚀 Nouveautés
+- Ciel rempli de gros nuages par temps couvert, sous la pluie, l'orage, la neige et la grêle (#30)
+- Huit formes de nuages au lieu d'une (#30)
+- Nuages qui se forment et s'effacent un par un quand le temps change (#30)
+
+### 🐛 Corrections
+- Soleil et lune encore visibles derrière un ciel couvert (#30)
+- Nuages parfois tous du même côté par éclaircies (#30)
+
 ## 1.5.2 — Le soleil et la lune à leur vraie place
 
 **Le soleil et la lune sont calculés pour votre ville, le jour et l'heure**, sans Internet.

@@ -141,6 +141,8 @@ pub struct Monde {
     pub t: f32,
     /// Dérive des nuages, en secondes. En f64, et jamais liée à l'heure : ils glissent sans à-coup.
     pub derive: f64,
+    /// Le plafond de nuages affiché, de 0 à 1 : il suit celui du temps qu'il fait, sans à-coup.
+    pub plafond: f32,
     /// Le petit voilier, lui, garde son cap quel que soit le vent.
     pub cap: f64,
     /// L'air qu'on voit : il rejoint en douceur le temps qu'il fait.
@@ -267,7 +269,7 @@ pub struct Choix { pub nom: String, pub titre: String, pub rayon: Rayon, pub num
 impl Monde {
     pub fn new(scenes: Vec<Scene>, sauvegarde: Sauvegarde, temps: Temps, ambiance: Option<Ambiance>, graine: u32) -> Self {
         let mut m = Monde {
-            t: 0.0, derive: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
+            t: 0.0, derive: 0.0, plafond: 0.0, cap: 0.0, air: Air::default(), blanc: 0.0, souffle: 0.0, houle: 0.0, eclair: (9.0, 0), prochain_eclair: 4.0, ambiance, meteo: temps.meteo, temps,
             heros: Heros { x: FEU_X + 14.0, y: sol(FEU_X + 14.0), gauche: false, pose: Pose::Debout, haut: false, escalier: 0.0, suit: None, chemin: 0.0, avant: Pose::Debout },
             objets: BTreeMap::new(), bulle: None, dits: std::array::from_fn(|i| (crate::pinceau::hasard(graine as i32 % 9000 + i as i32 * 37) * 200.0) as u8), enleves: vec![], ploufs: vec![], depuis: 0.0, attitude_prec: Pose::Debout, dernier_rale: 9, vide: (0.0, 0.0), patient: false, reste: 0.0, coupee: None, charge: None, seau: crate::seau::Seau::neuf(), seches: (0, 9.0), friture: 1, prises: 0, fleurie: None, aplatie: None, perchee: false, echarpe: false, mouille: 0.0, date_forcee: None, radio: 0, bricole: false, rase: false, alea: 0, crepuscule: 9.0, decalage: (0.0, 0.0), vrai: None, heure_forcee: None, temps_force: None, refuse: false, toit_nu: false, degage: None, recouvre: false, effets: vec![], sauvegarde, phare: Phare::neuf(),
             traces: vec![], couvee: 0, etiquettes: 0, arrache: 0, affublee: false, touche: None,
@@ -277,7 +279,7 @@ impl Monde {
             scenes: Rc::new(scenes), courante: None, etapes: vec![], etape: 0, chrono: 0.0, recentes: vec![],
             rng: Rng::new(graine),
         };
-        m.air = m.air_voulu();
+        m.changer_d_air();
         m.blanc = if m.air.neige > 0.0 { m.tapis() } else { 0.0 };
         m.lever_de_rideau(None);
         m
@@ -515,7 +517,7 @@ impl Monde {
         (self.heure_forcee, self.date_forcee) = (None, None);
         if let Some(v) = self.vrai.take() { self.temps = v; }
         (self.degage, self.recouvre, self.toit_nu, self.refuse) = (None, false, false, false);
-        if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.air = self.air_voulu(); }
+        if let Some((_, blanc)) = self.temps_force.take() { self.blanc = blanc; self.changer_d_air(); }
         (self.heros.x, self.heros.haut) = (FEU_X + 14.0, false);
         self.heros.y = sol(self.heros.x);
         self.courante = None;
@@ -524,7 +526,7 @@ impl Monde {
         self.rideau_t = 0.0;
         self.meteo = if let Some(a) = &self.ambiance { a.air.meteo() } else if self.temps.meteo_fixe { self.temps.meteo } else { match self.rng.n(10) { 0..=4 => Meteo::Clair, 5..=7 => Meteo::Nuages, _ => Meteo::Pluie } };
         // Derrière le rideau, le temps tiré au sort s'installe d'un coup. Le vrai, lui, continue sa vie.
-        if self.ambiance.is_none() { self.air = self.air_voulu(); }
+        if self.ambiance.is_none() { self.changer_d_air(); }
         (self.souffle, self.houle, self.eclair.0) = (0.0, 0.0, 9.0);
         self.derive += 137.0;
         self.iris = self.rng.n(4) > 0;
@@ -744,7 +746,7 @@ impl Monde {
         self.lever_de_rideau(Some(i));
         if let Some(h) = self.scenes[i].humeur { self.sauvegarde.humeur = 4 * h; }
         if let Some(n) = self.scenes[i].etiquettes { self.etiquettes = n; }
-        if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.air = self.air_voulu(); } } }
+        if let Some(p) = self.scenes[i].pluie { if p != self.pluie() { self.meteo = if p { Meteo::Pluie } else { Meteo::Clair }; if self.ambiance.is_none() { self.changer_d_air(); } } }
         if let Some(c) = self.scenes[i].seulement { self.imposer(c); }
         if self.scenes[i].doux { self.degeler(); }
         if let Some(n) = self.scenes[i].radio { self.radio = n; }
@@ -1037,10 +1039,13 @@ impl Monde {
         if self.executer(e, debut, dt) { self.etape += 1; self.chrono = 0.0; self.bulle = None; }
     }
 
+    /// Le temps voulu, tout de suite.
+    fn changer_d_air(&mut self) { self.air = self.air_voulu(); self.plafond = self.air.plafond(); }
     /// L'air rejoint le temps qu'il fait : en quelques secondes, ou d'un coup de tempête.
     fn respirer(&mut self, dt: f32) {
         let but = self.air_voulu();
-        self.air.vers(&but, dt, if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() || self.effet(Effet::Eclaircie).is_some() { 1.0 } else { 8.0 });
+        let duree = if self.ambiance.is_none() || self.effet(Effet::Tempete).is_some() || self.effet(Effet::Eclaircie).is_some() { 1.0 } else { 8.0 };
+        self.air.vers(&but, dt, duree); self.plafond += (but.plafond() - self.plafond).clamp(-dt / duree, dt / duree);
         // Quelques flocons ne font pas un tapis. Et tant qu'il gèle, la neige tombée reste.
         self.blanc = if self.air.neige > 0.05 { let tapis = self.tapis(); if self.blanc < tapis { (self.blanc + dt * self.air.neige / 90.0).min(tapis) } else { self.blanc } }
             else if self.air.gel > 0.5 { self.blanc } else { (self.blanc - dt / 600.0).max(0.0) };
@@ -1559,6 +1564,19 @@ mod tests {
     fn les_nuages_de_weather() {
         for (t, n) in [("nuages 0.08", 0.0), ("nuages 0.12\nvoile 1", 0.0), ("nuages 0\nbrume 1", 0.0)] { assert_eq!(Ambiance::lire(t).air.couvert(), n, "{t}"); }
         assert!(Ambiance::lire("nuages 0.2").air.couvert() > 3.0 && Ambiance::lire("nuages 0.4").air.couvert() > 5.0);
+        // Le ciel n'est bouché que par temps couvert ou sous ce qui tombe.
+        for (t, a, b) in [("nuages 0.4", 0.0, 0.0), ("nuages 0.7", 0.0, 0.0), ("nuages 0.12,voile 1", 0.0, 0.0), ("nuages 0.6,pluie 0.4", 0.7, 0.9), ("nuages 0.75,pluie 0.9", 0.7, 0.9), ("nuages 0.85", 1.0, 1.0), ("nuages 1,pluie 0.8", 1.0, 1.0), ("nuages 0.9,neige 1", 1.0, 1.0), ("code 3,couvert 60", 1.0, 1.0)] { let p = Ambiance::lire(t).air.plafond(); assert!((a..=b).contains(&p), "{t} : {p}"); }
+    }
+
+    /// Le ciel couvert s'installe peu à peu, en huit secondes, et se retire de même. Au démarrage, il est déjà là.
+    #[test]
+    fn le_ciel_se_couvre_en_douceur() {
+        let mut m = carte("nuages 0.95", 3); assert_eq!(m.plafond, 1.0);
+        for (t, but) in [("nuages 0.08", 0.0), ("nuages 1,pluie 0.8", 1.0)] {
+            m.recevoir(Ambiance::lire(t));
+            for i in 0..270 { let avant = m.plafond; m.avancer(1.0 / 30.0); assert!((m.plafond - avant).abs() < 0.005); if i == 120 { assert!((0.4..0.6).contains(&m.plafond), "{t} : {}", m.plafond); } }
+            assert!((m.plafond - but).abs() < 1e-3, "{t} : {}", m.plafond);
+        }
     }
 
     #[test]

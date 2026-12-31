@@ -51,6 +51,8 @@ class Air(unittest.TestCase):
         # A clear sky stays clear, and bright spells always keep a few clouds: as on Hestia Weather's card.
         self.assertEqual([sky.air(c, cover=60) for c in ("sunny", "clear-night")], [sky.air(c) for c in ("sunny", "clear-night")])
         self.assertEqual(sky.air("partlycloudy", cover=2)["nuages"], .2)
+        # Cloudy is a full sky, even when the service measures a little less.
+        self.assertEqual([sky.air("cloudy", cover=c)["nuages"] for c in (60, 100)], [.95, 1])
 
     def test_the_rain_measured_never_makes_rain_alone(self):
         self.assertEqual(sky.air("rainy", rain=9)["pluie"], 1.8)

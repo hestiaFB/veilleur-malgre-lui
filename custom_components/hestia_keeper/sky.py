@@ -28,7 +28,7 @@ CONDITIONS = {
     "pouring": {"nuages": 1, "pluie": 1.8}, "lightning": {"nuages": 1, "orage": 1},
     "lightning-rainy": {"nuages": 1, "pluie": 1.2, "orage": 1}, "hail": {"nuages": 1, "grele": 1, "pluie": .3},
     "snowy": {"nuages": .9, "neige": 1}, "snowy-rainy": {"nuages": 1, "neige": .5, "pluie": .5},
-    "windy": {"nuages": .2, "vent": .8}, "windy-variant": {"nuages": .75, "vent": .8},
+    "windy": {"nuages": .2, "vent": .8}, "windy-variant": {"nuages": .95, "vent": .8},
 }
 # Hestia Weather's nuance of the condition (`detail`, from its 4.7.0): what it changes on the island. An older one says none,
 # and an unknown one changes nothing. « A risk of storms » is no storm: dark clouds, never a bolt.
@@ -55,9 +55,10 @@ def air(condition, *, detail=None, cover=None, wind=None, gust=None, rain=None, 
     nuance = NUANCES.get(detail, {})
     a = {**CALM, **CONDITIONS.get(condition, {}), **nuance}
     # A thin veil counts as clouds for the weather service: it must not hide the sky it only blurs. Hestia Weather draws no
-    # cloud under a veil or in a clear sky, whatever the cover says, and always some otherwise: the island shows the same.
+    # cloud under a veil or in a clear sky, whatever the cover says, always some otherwise, and a full sky of them when it
+    # says cloudy: the island shows the same.
     if condition in DRY and cover is not None and detail != "veil":
-        a["nuages"] = max(.2, cover / 100)
+        a["nuages"] = max(.95 if condition == "cloudy" else .2, cover / 100)
     # A breeze already ruffles the sea; from 70 km/h it blows a gale.
     a["vent"] = max(a["vent"], min(1, max(0, (max(wind or 0, (gust or 0) * .7) - 10) / 60)))
     if a["pluie"] and rain and not a["bruine"]:

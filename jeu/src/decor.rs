@@ -121,31 +121,111 @@ pub fn lune(m: &Monde, l: &Lumiere, x: f32, y: f32, vu: f32) {
     });
 }
 
-/// Un nuage. Chaque touffe a un bord légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
-pub fn nuage(x: f32, y: f32, e: f32, g: i32, haut: Color, bas: Color, fond: Color, a: f32) {
-    // Deux touffes, coupées droit à la base : celle du fond plus sombre, celle de devant plus claire.
-    let boule = |cx: f32, cy: f32, r: f32, y0: f32, c0: Color, c1: Color| {
-        for (d, k) in [(0.45, 0.22), (0.3, 0.3), (0.15, 0.45), (0.0, 1.0)] { rond(cx, cy, r + d, P::V(y0, alpha(c0, k * a), y, alpha(c1, k * a))); }
-    };
-    coupe(y, || {
-        for (dx, dy, r) in [(-0.62, -0.05, 0.27), (-0.32, -0.24, 0.36), (0.06, -0.36, 0.44), (0.42, -0.16, 0.34), (0.70, -0.04, 0.22)] {
-            let r = r * (0.88 + hasard(g + (dx * 50.0) as i32) * 0.24);
-            boule(x + dx * e, y + dy * e, r * e, y - 0.8 * e, mix(haut, bas, 0.45), mix(bas, fond, 0.55));
-        }
-        for (dx, dy, r) in [(-0.48, 0.0, 0.20), (-0.22, -0.10, 0.26), (0.10, -0.12, 0.25), (0.34, 0.0, 0.19)] {
-            boule(x + dx * e - 0.06 * e, y + dy * e, r * e, y - 0.4 * e, haut, mix(haut, bas, 0.8));
+/// Une forme de nuage : ses touffes du fond, celles de devant (x, y, rayon), et le ventre qui pend sous la base.
+/// Chaque touffe naît dans sa voisine, sinon le contour ferait des marches : un test y veille.
+struct Allure { fond: &'static [(f32, f32, f32)], devant: &'static [(f32, f32, f32)], ventre: f32 }
+/// Les allures d'un ciel, mélangées pour que deux nuages côte à côte diffèrent.
+const ALLURES: [Allure; 8] = [
+    // Le dôme.
+    Allure { fond: &[(-0.62, -0.05, 0.27), (-0.32, -0.24, 0.36), (0.06, -0.36, 0.44), (0.42, -0.16, 0.34), (0.7, -0.04, 0.22)], devant: &[(-0.54, 0.0, 0.2), (-0.28, -0.1, 0.26), (0.04, -0.12, 0.25), (0.28, 0.0, 0.19)], ventre: 0.04 },
+    // Le banc : long et bas, plein de petites bosses.
+    Allure { fond: &[(-1.16, 0.0, 0.16), (-0.92, -0.06, 0.24), (-0.6, -0.09, 0.3), (-0.2, -0.16, 0.31), (0.16, -0.08, 0.29), (0.52, -0.14, 0.32), (0.86, -0.05, 0.25), (1.12, 0.0, 0.16)], devant: &[(-0.7, 0.0, 0.17), (-0.46, -0.04, 0.21), (-0.2, 0.0, 0.17), (0.02, 0.0, 0.12), (0.18, 0.0, 0.12), (0.36, 0.0, 0.17), (0.58, -0.03, 0.2), (0.8, 0.0, 0.14)], ventre: 0.05 },
+    // La tour : un chou-fleur qui monte.
+    Allure { fond: &[(-0.54, 0.0, 0.27), (-0.32, -0.2, 0.31), (-0.16, -0.44, 0.32), (0.06, -0.7, 0.29), (0.26, -0.44, 0.32), (0.42, -0.18, 0.31), (0.6, 0.0, 0.26)], devant: &[(-0.38, 0.0, 0.23), (-0.16, -0.16, 0.27), (0.02, -0.36, 0.25), (0.2, -0.14, 0.27), (0.38, 0.0, 0.2)], ventre: 0.04 },
+    // La traîne : une grosse tête, puis de plus en plus petit.
+    Allure { fond: &[(-0.72, -0.02, 0.27), (-0.42, -0.26, 0.4), (-0.02, -0.18, 0.34), (0.32, -0.08, 0.27), (0.6, -0.03, 0.21), (0.84, 0.0, 0.16), (1.03, 0.0, 0.1)], devant: &[(-0.6, -0.02, 0.22), (-0.32, -0.12, 0.28), (-0.02, -0.02, 0.22), (0.22, 0.0, 0.15)], ventre: 0.04 },
+    // La bouffée : petite et toute ronde, dessous compris.
+    Allure { fond: &[(-0.4, -0.05, 0.21), (-0.12, -0.17, 0.29), (0.22, -0.12, 0.27), (0.46, -0.02, 0.18)], devant: &[(-0.24, -0.02, 0.16), (0.0, -0.06, 0.19), (0.2, 0.0, 0.14)], ventre: 0.13 },
+    // Les deux bosses, avec un creux entre elles.
+    Allure { fond: &[(-0.86, 0.0, 0.23), (-0.56, -0.24, 0.36), (-0.2, -0.04, 0.3), (0.12, -0.06, 0.3), (0.46, -0.34, 0.36), (0.76, -0.1, 0.3), (0.98, 0.0, 0.18)], devant: &[(-0.68, 0.0, 0.22), (-0.42, -0.09, 0.24), (-0.18, 0.0, 0.16), (0.08, 0.0, 0.16), (0.28, -0.02, 0.22), (0.52, -0.15, 0.26), (0.76, 0.0, 0.19)], ventre: 0.04 },
+    // Le mouton : bosselé dessus, bosselé dessous.
+    Allure { fond: &[(-0.74, -0.04, 0.2), (-0.5, -0.18, 0.27), (-0.17, -0.28, 0.29), (0.18, -0.27, 0.3), (0.49, -0.17, 0.27), (0.74, -0.04, 0.21)], devant: &[(-0.46, -0.04, 0.19), (-0.2, -0.12, 0.22), (0.1, -0.11, 0.22), (0.36, -0.03, 0.18)], ventre: 0.11 },
+    // Le filet : très étiré, presque plat.
+    Allure { fond: &[(-1.28, 0.0, 0.08), (-1.06, 0.0, 0.14), (-0.74, -0.02, 0.19), (-0.38, -0.05, 0.21), (-0.02, -0.02, 0.2), (0.36, -0.04, 0.21), (0.74, -0.01, 0.18), (1.06, 0.0, 0.13), (1.26, 0.0, 0.07)], devant: &[(-0.56, 0.0, 0.11), (-0.34, -0.01, 0.13), (-0.1, 0.0, 0.12), (0.12, 0.0, 0.1), (0.28, 0.0, 0.09), (0.46, 0.0, 0.1)], ventre: 0.06 },
+];
+/// Les touffes d'un nuage précis, chacune un peu plus grosse que sur le modèle.
+fn garnir(t: &[(f32, f32, f32)], g: i32) -> Vec<(f32, f32, f32)> { t.iter().enumerate().map(|(i, &(x, y, r))| (x, y, r * (1.0 + 0.1 * hasard(g + i as i32)))).collect() }
+/// Un nuage : des touffes rondes. Celles du fond plus sombres, celles de devant plus claires. `g` le rend unique : ses touffes, son sens, sa largeur, sa hauteur.
+#[allow(clippy::too_many_arguments)]
+pub fn nuage(x: f32, y: f32, e: f32, g: i32, allure: usize, haut: Color, bas: Color, fond: Color, a: f32) { for devant in [false, true] { couche(devant, x, y, e, g, allure, haut, bas, fond, a); } }
+/// Une seule des deux couches d'un nuage. Dans un rang serré, on pose tous les fonds puis tous les devants : un voisin ne coupe pas les touffes claires.
+#[allow(clippy::too_many_arguments)]
+fn couche(devant: bool, x: f32, y: f32, e: f32, g: i32, allure: usize, haut: Color, bas: Color, fond: Color, a: f32) {
+    let f = &ALLURES[allure % ALLURES.len()]; let sens = if hasard(g + 71) < 0.5 { -1.0 } else { 1.0 };
+    let place = (vec2(x, y), vec2(sens * e * (0.92 + 0.26 * hasard(g + 72)), e * (0.88 + 0.24 * hasard(g + 73))));
+    if !devant { touffes(&garnir(f.fond, g), place, f.ventre, mix(haut, bas, 0.45), mix(bas, fond, 0.55 - 2.0 * f.ventre), a); }
+    else { touffes(&garnir(f.devant, g + 20), place, f.ventre * 0.5, haut, mix(haut, bas, 0.8), a); }
+}
+/// Des ronds (x, y, rayon) réunis en une seule forme, d'une couleur `c0` au sommet à `c1` en bas, coupée à y = 0 ; `ventre` : de combien son dessous pend, en bosses douces.
+/// `place` : où la poser, et son échelle. D'un seul tenant, elle coûte bien moins que des ronds posés les uns sur les autres, et reste belle transparente.
+/// Son bord est légèrement fondu : à cette lenteur, un bord net avancerait par petits crans.
+fn touffes(ronds: &[(f32, f32, f32)], (ou, ech): (Vec2, Vec2), ventre: f32, c0: Color, c1: Color, a: f32) {
+    let bord = contour(ronds); if bord.len() < 3 { return; }
+    let (g, d, sommet) = (bord[0].0.x, bord[bord.len() - 1].0.x, bord.iter().map(|b| b.0.y).fold(0.0, f32::min));
+    let bosses = ((d - g) / 0.42).round();
+    let dessous = |x: f32| { let k = (x - g) / (d - g) * std::f32::consts::PI; ventre * k.sin().max(0.0).sqrt() * (0.6 + 0.4 * (k * bosses).sin().abs()) };
+    nappe(bord.len() - 1, 3, |i, j| {
+        let (p, n) = bord[i]; let pose = |p: Vec2| ou + p * ech;
+        match j {
+            0 => { let q = pose(p) + vec2(n.x * ech.x.signum(), n.y) * 0.4; (vec2(q.x, q.y.min(ou.y)), alpha(c0, 0.0)) }
+            1 => (pose(p), alpha(mix(c0, c1, 1.0 - p.y / sommet), a)),
+            2 => (pose(vec2(p.x, dessous(p.x))), alpha(c1, a)),
+            _ => (pose(vec2(p.x, dessous(p.x))) + vec2(0.0, 0.35), alpha(c1, 0.0)),
         }
     });
 }
+/// Le contour du dessus, de gauche à droite : chaque point avec la direction de son bord.
+fn contour(ronds: &[(f32, f32, f32)]) -> Vec<(Vec2, Vec2)> {
+    // Le dessus de chaque rond, là où aucun autre ne le dépasse, et le creux exact entre deux ronds.
+    let dessus = |(cx, cy, r): (f32, f32, f32), x: f32| { let d = r * r - (x - cx) * (x - cx); (d >= 0.0).then(|| cy - d.sqrt()) };
+    let mut bord: Vec<(Vec2, Vec2)> = Vec::with_capacity(80);
+    for (i, &(cx, cy, r)) in ronds.iter().enumerate() {
+        let mut ajoute = |x: f32, y1: f32| { if y1 <= 0.0 && ronds.iter().enumerate().all(|(j, &q)| j == i || dessus(q, x).is_none_or(|t| t >= y1 - 1e-4)) { let p = vec2(x, y1); bord.push((p, (p - vec2(cx, cy)) / r)); } };
+        for k in 0..=20 { let t = k as f32 / 20.0 * std::f32::consts::PI; ajoute(cx - r * t.cos(), cy - r * t.sin()); }
+        for &(bx, by, q) in &ronds[i + 1..] {
+            let (dx, dy) = (bx - cx, by - cy); let d = dx.hypot(dy); if d >= r + q || d <= (r - q).abs() { continue; }
+            let u = (d * d + r * r - q * q) / (2.0 * d); let h = (r * r - u * u).max(0.0).sqrt();
+            for s in [-1.0, 1.0] { let (px, py) = (cx + (dx * u - s * dy * h) / d, cy + (dy * u + s * dx * h) / d); if py <= cy.min(by) { ajoute(px, py); } }
+        }
+    }
+    bord.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
+    bord
+}
 pub fn nuages(m: &Monde, l: &Lumiere, v: &Vue) {
+    plafond(m, l, v);
     let large = v.x1 - v.x0 + 200.0;
-    let couvert = m.air.couvert();
+    // Sous un ciel bouché, il n'en faut plus que quelques-uns devant.
+    let couvert = m.air.couvert(); let couvert = couvert.min(couvert + (4.0 - couvert) * m.plafond);
     for i in 0..couvert.ceil() as i32 {
-        let loin = hasard(i * 7 + 5);
+        // Deux vitesses, et dans chacune des places bien réparties (le nombre d'or) : jamais tous du même côté.
+        let loin = hasard(i * 7 + 5); let (j, vite) = (i / 2, if i % 2 == 0 { 1.4 } else { 2.3 });
         // Calcul en f64 : les pas restent réguliers même après des heures.
-        let x = ((hasard(i * 7 + 2) * large) as f64 + m.derive * (1.1 + loin * 1.9) as f64).rem_euclid(large as f64) as f32 + v.x0 - 100.0;
+        let x = (((j as f32 * 0.618 + (i % 2) as f32 * 0.31 + 0.24).fract() * large) as f64 + m.derive * vite).rem_euclid(large as f64) as f32 + v.x0 - 100.0;
         let y = 40.0 + hasard(i * 7 + 3) * 78.0;
-        nuage(x, y, 20.0 + loin * 26.0, i * 13, l.nuage[0], l.nuage[1], mix(l.ciel[1], l.ciel[3], (y - 40.0) / 90.0), (couvert - i as f32).min(1.0));
+        nuage(x, y, 24.0 + loin * 28.0, i * 13, (i * 3 + 3) as usize, l.nuage[0], l.nuage[1], mix(l.ciel[1], l.ciel[3], (y - 40.0) / 90.0), (couvert - i as f32).min(1.0));
+    }
+}
+/// Ciel couvert : de gros nuages serrés, sur trois rangs, qui se recouvrent et ne laissent plus de trou en haut.
+/// Il ne descend pas d'un bloc : chaque nuage se forme à sa place, l'un après l'autre, le fond d'abord.
+fn plafond(m: &Monde, l: &Lumiere, v: &Vue) {
+    let k = m.plafond; if k <= 0.0 { return; }
+    let w = v.x1 - v.x0;
+    let (haut, bas) = (l.nuage[0], l.nuage[1]);
+    // Derrière eux, un gris qui remplace le ciel bleu et s'éclaircit vers l'horizon. Il a la couleur du bas des nuages du fond, et se fond sur place : aucun bord ne se voit.
+    let y0 = v.y0.min(0.0) - 4.0; let (plein, fin) = (62.0, 122.0); let fond = |a: f32| alpha(mix(mix(bas, l.ciel[2], 0.3), mix(l.ciel[1], l.ciel[3], 0.3), 0.5), a * k);
+    rect(v.x0, y0, w, plein - y0, fond(1.0)); rect(v.x0, plein, w, fin - plein, P::V(plein, fond(1.0), fin, fond(0.0)));
+    // Du fond vers l'avant : plus petits et plus bas en venant vers l'horizon, comme un vrai plafond qui s'éloigne.
+    for (rang, (base, taille, pas, vite)) in [(52.0, 78.0, 88.0, 0.9), (78.0, 56.0, 92.0, 1.5), (100.0, 38.0, 104.0, 1.2)].into_iter().enumerate() {
+        let n = ((w + 2.0 * taille) / pas).ceil() as i32 + 1; let tour = (n as f32 * pas) as f64;
+        for (devant, i) in (0..n).map(|i| (false, i)).chain((0..n).map(|i| (true, i))) {
+            let g = rang as i32 * 101 + i * 17 + 300; let e = taille * (0.86 + 0.32 * hasard(g));
+            let x = ((i as f32 * pas + (hasard(g + 1) - 0.5) * pas * 0.4) as f64 + m.derive * vite + rang as f64 * 37.0).rem_euclid(tour) as f32 + v.x0 - taille - pas * 0.5;
+            let y = base + (hasard(g + 2) - 0.5) * 14.0;
+            // Son tour de se former : il gonfle en apparaissant. Sous des averses, les derniers restent plus petits.
+            let ne = lisse(k * 3.0 - rang as f32 * 0.3 - hasard(g + 3) * 1.4); if ne <= 0.0 { continue; }
+            let f = [0.5, 0.25, 0.1][rang];
+            couche(devant, x, y, e * (0.6 + 0.4 * ne), g, (i * 3 + rang as i32 * 2) as usize, mix(haut, l.ciel[1], f), mix(bas, l.ciel[2], f * 0.6), mix(l.ciel[1], l.ciel[3], 0.3), (ne * 2.0).min(1.0));
+        }
     }
 }
 
@@ -951,4 +1031,17 @@ pub fn devant(m: &Monde, l: &Lumiere, v: &Vue) {
             for k in 0..15 { let a = k as f32 * 0.42 + hasard(x as i32 + 200) + s * 0.03; let r = r * (0.75 + hasard(k + x as i32 + 300) * 0.4); courbe(vec2(x, y), vec2(x + a.cos() * r * 0.5, y + a.sin() * r * 0.5 + 0.6), vec2(x + a.cos() * r, y + a.sin() * r + 1.6), 0.9, 0.15, l.devant); }
         }
     });
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    /// Un nuage n'a pas de marche ni de trou dans son contour, quel que soit son tirage.
+    #[test]
+    fn des_nuages_bien_ronds() {
+        for (n, f) in ALLURES.iter().enumerate() { for g in 0..200 { for t in [garnir(f.fond, g), garnir(f.devant, g)] {
+            let b = contour(&t);
+            for w in b.windows(2) { let (p, q) = (w[0].0, w[1].0); assert!(q.x - p.x < 0.08 && ((q.y - p.y).abs() < 0.08), "allure {n}, tirage {g} : {p} puis {q}"); }
+        } } }
+    }
 }
