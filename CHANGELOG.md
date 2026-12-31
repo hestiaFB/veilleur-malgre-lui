@@ -3,6 +3,7 @@
 ## 1.5.3 — Un vrai ciel couvert
 
 - **Par temps nuageux et sous la pluie, le ciel est rempli** : de gros nuages serrés, sur trois rangs, à la place de quelques petits nuages épars. Pareil sous l'orage, la neige et la grêle.
+- **Huit formes de nuages** au lieu d'une : dômes, tours, bancs, traînes, deux bosses, moutons, bouffées, filets.
 - **Quand le temps change**, chaque nuage se forme à sa place, puis s'efface de la même façon.
 - **Par éclaircies**, les nuages sont un peu plus gros et mieux répartis : ils ne se retrouvent plus tous du même côté.
 - Derrière un ciel couvert, on ne devine plus le soleil ni la lune.

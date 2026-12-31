@@ -184,7 +184,7 @@ fn nuage_lui(m: &Monde, l: &Lumiere, a: &Acteur) {
     let k = pleut.map_or(0.0, |t| lisse(t / 0.5)); let (x, y) = (a.x, a.y + (m.t * 0.9).sin() * 1.2);
     let c = |a: Color, b: u32| mix(a, l.o(b), 0.75 * k);
     if pleut.is_some() { for i in 0..34 { let q = (m.t * 1.7 + hasard(i)).fract(); let px = x - 21.0 + hasard(i + 40) * 44.0; ligne(px, y + 2.0 + q * (196.0 - y), px - 0.8, y + 8.0 + q * (196.0 - y), 0.7, alpha(mix(l.c(0x8cc4ec), WHITE, 0.3), 0.8)); } }
-    nuage(x, y, 40.0, 77, c(mix(l.nuage[0], WHITE, 0.35), 0x8a8ca4), c(l.nuage[1], 0x6c6e88), l.ciel[2], 1.0);
+    nuage(x, y, 40.0, 77, 0, c(mix(l.nuage[0], WHITE, 0.35), 0x8a8ca4), c(l.nuage[1], 0x6c6e88), l.ciel[2], 1.0);
     avec(en(x - 4.0, y - 13.5) * ech(2.5, 2.5), || {
         avec(en(-0.6, 0.4) * rot(-0.06), || crate::heros::casquette(l));
         let n = l.o(0x2a3450); if pleut.is_some() { for ex in [0.4, 4.4] { ovale(ex, 0.1, 1.5, 1.6, l.c(0xf4f4fa)); } }
